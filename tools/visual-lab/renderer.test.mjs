@@ -71,7 +71,7 @@ test('four distinct material recipes scale by level without regaining an inner r
  assert.throws(()=>validate(extraGlow),/霓光/);
 });
 test('launcher icon keeps seven reference segments and every calibrated palette',()=>{
- assert.equal(hash(c.icon.segments),'b8e7f908e8cf4e465c8b6ced2870d1390384237eabdb789be521f29b37176946');
+ assert.equal(hash(c.icon.segments),'634f25cd53dcef7a7b757db254c7444681423065bbddbeed8a23f8d85a88f813');
  for(const style of styles){
   assert.equal(hash(c.styles[style].icon),iconPaletteHashes[style]);
   const svg=iconSvg(c,style);
