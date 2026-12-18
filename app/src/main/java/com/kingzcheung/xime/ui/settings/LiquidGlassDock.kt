@@ -116,7 +116,7 @@ internal fun LiquidGlassDock(
     // 选中项变化时镜片滑向新位置（travel spring 400ms, bounce 0.15 近似）
     LaunchedEffect(selected) {
         if (pressedIndex == null) {
-            lens.animateTo(selected.toFloat(), spring(dampingRatio = 0.76f, stiffness = 250f))
+            scope.launch { lens.animateTo(selected.toFloat(), spring(dampingRatio = 0.76f, stiffness = 250f)) }
         }
     }
 
@@ -128,8 +128,8 @@ internal fun LiquidGlassDock(
     ) {
         BoxWithConstraints(
             modifier = Modifier
-                .fillMaxWidth()
                 .widthIn(max = 360.dp)
+                .fillMaxWidth()
                 .height(62.dp)
                 .graphicsLayer {
                     val s = 1f + 0.012f * swell.value
@@ -252,7 +252,8 @@ internal fun LiquidGlassDock(
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             if (pressedIndex != null) return@awaitEachGesture
-                            val downPos = positionAt(down.position.x)
+                            val downX = down.position.x
+                            val downPos = positionAt(downX / density.density)
                             val downIndex = layout.indexAt(downPos)
                             pressedIndex = downIndex
                             scope.launch { swell.animateTo(1f, spring(dampingRatio = 0.593f, stiffness = 311f)) }
@@ -269,28 +270,35 @@ internal fun LiquidGlassDock(
                                     val releaseIndex = pressedIndex
                                     pressedIndex = null
                                     finished = true
+                                    val target = if (commit && releaseIndex != null) releaseIndex else currentSelected
                                     if (commit && releaseIndex != null && releaseIndex != currentSelected) {
                                         onSelect(releaseIndex)
+                                    } else {
+                                        // 选中项没变（拖回原位或按下同一项）时自己把镜片送回原位
+                                        scope.launch {
+                                            lens.animateTo(target.toFloat(), spring(dampingRatio = 0.76f, stiffness = 250f))
+                                        }
                                     }
-                                    val target = if (commit && releaseIndex != null) releaseIndex else currentSelected
+                                    // 各自动画放独立协程：lens 的动画互相抢占取消时不能把 lift 卡在 1
+                                    scope.launch { stretch.animateTo(0f, spring(dampingRatio = 0.593f, stiffness = 311f)) }
+                                    scope.launch { swell.animateTo(0f, spring(dampingRatio = 0.593f, stiffness = 311f)) }
                                     scope.launch {
-                                        lens.animateTo(target.toFloat(), spring(dampingRatio = 0.76f, stiffness = 250f))
-                                        stretch.animateTo(0f, spring(dampingRatio = 0.593f, stiffness = 311f))
-                                        swell.animateTo(0f, spring(dampingRatio = 0.593f, stiffness = 311f))
+                                        // 等选中切换触发的 LaunchedEffect 启动完再回落，视觉上镜片先到位再落下
+                                        kotlinx.coroutines.delay(140)
                                         lift.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = 300f))
                                     }
                                 } else {
-                                    val dx = change.position.x
-                                    if (!dragging && abs(dx - pressX) >= viewConfiguration.touchSlop) dragging = true
+                                    val dxPx = change.position.x
+                                    if (!dragging && abs(dxPx - pressX) >= viewConfiguration.touchSlop) dragging = true
                                     if (dragging) {
-                                        val overshoot = dx - dx.coerceIn(0f, innerWidth.toPx())
+                                        val overshoot = dxPx - dxPx.coerceIn(0f, innerWidth.toPx())
                                         scope.launch {
                                             stretch.animateTo(
                                                 rubberBand(overshoot, 54f * 7f / 32f * density.density),
                                                 spring(dampingRatio = 0.6f, stiffness = 500f),
                                             )
                                         }
-                                        val pos = positionAt(dx)
+                                        val pos = positionAt(dxPx / density.density)
                                         scope.launch { lens.animateTo(pos, spring(dampingRatio = 0.9f, stiffness = 1024f)) }
                                         val idx = layout.indexAt(pos).coerceIn(0, currentItems.lastIndex.coerceAtLeast(0))
                                         if (idx != pressedIndex) {
@@ -448,7 +456,9 @@ private data class DockLayout(
         if (i >= last) return lenses[last]
         return lenses[i] + (lenses[i + 1] - lenses[i]) * (clamped - i)
     }
-    fun indexAt(centerX: Float): Int {
+    /** position 是目的地坐标（0..last 可带小数），先换算成横坐标再找所在单元。 */
+    fun indexAt(position: Float): Int {
+        val centerX = centerAt(position)
         var end = inset
         for (i in 0 until last) {
             end += cells[i]
