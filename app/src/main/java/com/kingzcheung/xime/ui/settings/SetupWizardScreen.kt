@@ -8,8 +8,20 @@ import com.kingzcheung.xime.platform.AndroidPlatform
 import com.kingzcheung.xime.platform.DeviceVendor
 import android.util.Log
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
+import com.kingzcheung.xime.settings.FrostedGlassPreferences
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsStyle
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
+import com.kingzcheung.xime.ui.settings.theme.SettingsStyleHost
+import com.kingzcheung.xime.ui.settings.theme.SettingsSurfaceLevel
 import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -278,7 +290,6 @@ fun SetupWizardScreen(
 internal fun showSkipDetection(visitedSystemSettings: Boolean, status: SetupStatus): Boolean =
     visitedSystemSettings && status.ready && !status.complete
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SetupWizardContent(
     status: SetupStatus,
@@ -297,110 +308,155 @@ internal fun SetupWizardContent(
     showSkipDetection: Boolean = false,
     onSkipDetection: () -> Unit = {},
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text("设置向导") }) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).settingsVerticalScroll()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("按顺序完成下面三项，即可开始输入。", style = MaterialTheme.typography.bodyLarge)
-            SetupCard(1, "启用 CyIME", status.imeEnabled,
-                if (status.imeEnabled) "已启用" else "待启用") {
-                if (!status.imeEnabled) {
-                    Text("在系统输入法列表中打开 CyIME，返回后会自动检查。")
-                    Button(onClick = onEnable) { Text("去系统设置启用") }
+    val dark = FrostedGlassPreferences.isDark(LocalContext.current)
+    SettingsStyleHost(dark = dark) {
+        val tokens = LocalSettingsTokens.current
+        val style = LocalSettingsStyle.current
+        Scaffold(containerColor = tokens.pageBackground) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).settingsVerticalScroll()
+                .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("设置向导", color = tokens.onSurface, fontSize = tokens.pageTitleSize.sp,
+                        fontWeight = FontWeight.SemiBold, lineHeight = tokens.pageTitleSize.sp * 1.18f)
+                    Text("按顺序完成下面三项，即可开始输入。", color = tokens.onSurfaceVariant,
+                        fontSize = tokens.pageSubtitleSize.sp)
                 }
-            }
-            SetupCard(2, "准备输入方案", status.ready,
-                when { status.preparing -> "准备中"; status.error != null -> "需要处理"; status.ready -> "已就绪"; else -> "待准备" }) {
-                when {
-                    status.preparing -> {
-                        val step = progress.step?.takeIf { it != PreparationProgress.Step.DONE }
-                        if (step == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        else LinearProgressIndicator(progress = { PreparationProgress.fraction(progress) }, modifier = Modifier.fillMaxWidth())
-                        Text("正在准备词库，首次使用可能需要几分钟…")
-                        // 现在在做哪一步、哪个文件、这一步用了多久：卡住时一眼看出停在哪（11-20 用户反馈）。
-                        if (step != null) {
-                            Text("第 ${step.ordinal + 1}/${PreparationProgress.Step.entries.size - 1} 步：${step.label}（${stepElapsedMs / 1000} 秒）",
-                                style = MaterialTheme.typography.bodyMedium)
-                            if (step == PreparationProgress.Step.COMPILE && progress.total > 0)
-                                Text("已编译词典 ${progress.done}/${progress.total}", style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (progress.detail.isNotEmpty()) Text(progress.detail, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SetupCard(1, "启用 CyIME", status.imeEnabled,
+                    if (status.imeEnabled) "已启用" else "待启用") {
+                    if (!status.imeEnabled) {
+                        Text("在系统输入法列表中打开 CyIME，返回后会自动检查。", color = tokens.onSurfaceVariant,
+                            fontSize = 14.sp)
+                        WizardButton("去系统设置启用", onEnable)
+                    }
+                }
+                SetupCard(2, "准备输入方案", status.ready,
+                    when { status.preparing -> "准备中"; status.error != null -> "需要处理"; status.ready -> "已就绪"; else -> "待准备" }) {
+                    when {
+                        status.preparing -> {
+                            val step = progress.step?.takeIf { it != PreparationProgress.Step.DONE }
+                            val indicator = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
+                            if (step == null) LinearProgressIndicator(modifier = indicator, color = tokens.primary, trackColor = tokens.field)
+                            else LinearProgressIndicator(progress = { PreparationProgress.fraction(progress) }, modifier = indicator,
+                                color = tokens.primary, trackColor = tokens.field)
+                            Text("正在准备词库，首次使用可能需要几分钟…", color = tokens.onSurface, fontSize = 14.sp)
+                            if (step != null) {
+                                Text("第 ${step.ordinal + 1}/${PreparationProgress.Step.entries.size - 1} 步：${step.label}（${stepElapsedMs / 1000} 秒）",
+                                    color = tokens.onSurface, fontSize = 13.sp)
+                                if (step == PreparationProgress.Step.COMPILE && progress.total > 0)
+                                    Text("已编译词典 ${progress.done}/${progress.total}", color = tokens.onSurfaceVariant, fontSize = 12.5.sp)
+                                if (progress.detail.isNotEmpty()) Text(progress.detail, color = tokens.onSurfaceVariant, fontSize = 12.5.sp)
+                            }
+                            status.detail?.let {
+                                Text(it, color = tokens.onSurfaceVariant, fontSize = 12.5.sp)
+                            }
+                            stall?.let { PreparationStallNotice(it, onExportLog, onRestart) }
                         }
-                        status.detail?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        status.error != null -> {
+                            Text(status.error, color = tokens.error, fontSize = 14.sp)
+                            WizardOutlinedButton("重试准备", onRetry)
                         }
-                        stall?.let { PreparationStallNotice(it, onExportLog, onRestart) }
+                        else -> Text(status.schemas.joinToString(" · "), color = tokens.onSurface, fontSize = 14.sp)
                     }
-                    status.error != null -> {
-                        Text(status.error, color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = onRetry) { Text("重试准备") }
-                    }
-                    else -> Text(status.schemas.joinToString(" · "))
+                    if (!com.kingzcheung.xime.BuildConfig.ELDER) Text("用全拼、双拼还是五笔，26 键、14 键还是九键，完成后下一页会问你。",
+                        color = tokens.onSurfaceVariant, fontSize = 13.sp)
+                    WizardTextButton("选择其他方案(可选)", onSchemas, enabled = !status.preparing)
                 }
-                // 老人包不出下一页（按设备推荐配置）。
-                if (!com.kingzcheung.xime.BuildConfig.ELDER) Text("用全拼、双拼还是五笔，26 键、14 键还是九键，完成后下一页会问你。",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = onSchemas, enabled = !status.preparing) { Text("选择其他方案(可选)") }
-            }
-            SetupCard(3, "切换到 CyIME", status.imeEnabled && status.imeSelected,
-                if (status.imeEnabled && status.imeSelected) "已切换" else "待切换") {
-                if (!status.imeEnabled || !status.imeSelected) {
-                    val canSwitch = status.imeEnabled && status.ready
-                    if (pickerFallbackHint == null) {
-                        Text("启用并准备完成后，在输入法选择器中选中 CyIME。")
-                        Button(onClick = onSwitch, enabled = canSwitch) { Text("选择 CyIME") }
-                    } else {
-                        Text(pickerFallbackHint)
-                        Button(onClick = onOpenImeSettings, enabled = canSwitch) { Text("去系统设置选择 CyIME") }
-                        TextButton(onClick = onSwitch, enabled = canSwitch) { Text("仍用输入法选择框") }
+                SetupCard(3, "切换到 CyIME", status.imeEnabled && status.imeSelected,
+                    if (status.imeEnabled && status.imeSelected) "已切换" else "待切换") {
+                    if (!status.imeEnabled || !status.imeSelected) {
+                        val canSwitch = status.imeEnabled && status.ready
+                        if (pickerFallbackHint == null) {
+                            Text("启用并准备完成后，在输入法选择器中选中 CyIME。", color = tokens.onSurfaceVariant, fontSize = 14.sp)
+                            WizardButton("选择 CyIME", onSwitch, enabled = canSwitch)
+                        } else {
+                            Text(pickerFallbackHint, color = tokens.onSurfaceVariant, fontSize = 14.sp)
+                            WizardButton("去系统设置选择 CyIME", onOpenImeSettings, enabled = canSwitch)
+                            WizardTextButton("仍用输入法选择框", onSwitch, enabled = canSwitch)
+                        }
                     }
                 }
-            }
-            if (status.complete) {
-                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
-                    Text("✓ 设置成功，可以开始输入了", Modifier.fillMaxWidth().padding(16.dp),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
+                if (status.complete) {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(tokens.cardCorner))
+                        .background(tokens.primaryContainer).padding(16.dp)) {
+                        Text("✓ 设置成功，可以开始输入了", color = tokens.onPrimaryContainer,
+                            fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    }
                 }
-            }
-            Button(onClick = onFinish, enabled = status.complete, modifier = Modifier.fillMaxWidth()) {
-                Text(if (status.complete) "开始使用" else "完成三项后即可开始使用")
-            }
-            if (showSkipDetection) {
-                Text("部分设备无法读取启用状态。若已在系统设置中启用 CyIME 且可正常输入，可跳过此步骤。",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = onSkipDetection, modifier = Modifier.fillMaxWidth()) { Text("跳过检测并开始使用") }
+                WizardButton(if (status.complete) "开始使用" else "完成三项后即可开始使用", onFinish,
+                    enabled = status.complete, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp))
+                if (showSkipDetection) {
+                    Text("部分设备无法读取启用状态。若已在系统设置中启用 CyIME 且可正常输入，可跳过此步骤。",
+                        color = tokens.onSurfaceVariant, fontSize = 12.5.sp)
+                    WizardTextButton("跳过检测并开始使用", onSkipDetection, modifier = Modifier.fillMaxWidth())
+                }
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
 }
 
 @Composable
+private fun WizardButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
+    val tokens = LocalSettingsTokens.current
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 46.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = tokens.primary, contentColor = tokens.onPrimary,
+            disabledContainerColor = tokens.field, disabledContentColor = tokens.outline),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)) {
+        Text(text, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun WizardOutlinedButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
+    val tokens = LocalSettingsTokens.current
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 46.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, if (enabled) tokens.outlineVariant else tokens.outlineVariant.copy(alpha = 0.5f)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.primary, disabledContentColor = tokens.outline),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)) {
+        Text(text, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun WizardTextButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
+    val tokens = LocalSettingsTokens.current
+    TextButton(onClick = onClick, enabled = enabled, modifier = modifier,
+        colors = ButtonDefaults.textButtonColors(contentColor = tokens.primary, disabledContentColor = tokens.outline),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+        Text(text, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
 private fun PreparationStallNotice(stall: PreparationStall, onExportLog: () -> Unit, onRestart: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val tokens = LocalSettingsTokens.current
+    val shape = RoundedCornerShape(tokens.tileCorner)
+    Box(Modifier.fillMaxWidth().clip(shape).background(tokens.error.copy(alpha = 0.10f))
+        .border(1.dp, tokens.error.copy(alpha = 0.35f), shape).padding(12.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val minutes = stall.seconds / 60
             Text(if (minutes > 0) "超时了：已经 $minutes 分钟没有新进展" else "超时了：已经 ${stall.seconds} 秒没有新进展",
-                color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.SemiBold)
-            Text("停在：${stall.where}", color = MaterialTheme.colorScheme.onErrorContainer)
+                color = tokens.error, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text("停在：${stall.where}", color = tokens.onSurface, fontSize = 13.sp)
             if (stall.logTail.isNotEmpty()) {
-                Text("最近的日志：", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onErrorContainer)
-                Text(stall.logTail.joinToString("\n"), style = MaterialTheme.typography.bodySmall,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onErrorContainer)
+                Text("最近的日志：", color = tokens.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(stall.logTail.joinToString("\n"), color = tokens.onSurfaceVariant, fontSize = 12.sp,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
             }
-            Text("可以这样做：", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text("可以这样做：", color = tokens.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             stall.advice.forEach { line ->
                 Row {
-                    Text("•", Modifier.padding(end = 6.dp), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer)
-                    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                    Text("•", Modifier.padding(end = 6.dp), color = tokens.onSurfaceVariant, fontSize = 12.5.sp)
+                    Text(line, color = tokens.onSurfaceVariant, fontSize = 12.5.sp)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onRestart) { Text("重新开始准备") }
-                OutlinedButton(onClick = onExportLog) { Text("导出日志") }
+                WizardButton("重新开始准备", onRestart)
+                WizardOutlinedButton("导出日志", onExportLog)
             }
         }
     }
@@ -408,14 +464,26 @@ private fun PreparationStallNotice(stall: PreparationStall, onExportLog: () -> U
 
 @Composable
 private fun SetupCard(number: Int, title: String, complete: Boolean, state: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = if (complete)
-        MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val tokens = LocalSettingsTokens.current
+    val style = LocalSettingsStyle.current
+    style.Surface(level = SettingsSurfaceLevel.Card, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (complete) "✓" else number.toString(), fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(end = 12.dp))
-                Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Text(state, style = MaterialTheme.typography.labelLarge)
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(tokens.tileCorner))
+                    .background(if (complete) tokens.primaryContainer else tokens.secondaryContainer),
+                    contentAlignment = Alignment.Center) {
+                    Text(if (complete) "✓" else number.toString(), fontWeight = FontWeight.Bold,
+                        color = if (complete) tokens.onPrimaryContainer else tokens.onSecondaryContainer)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(title, modifier = Modifier.weight(1f), color = tokens.onSurface,
+                    fontSize = tokens.rowTitleSize.sp, fontWeight = FontWeight.SemiBold)
+                Box(Modifier.clip(RoundedCornerShape(tokens.fieldCorner))
+                    .background(if (complete) tokens.primaryContainer else tokens.field)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)) {
+                    Text(state, fontSize = tokens.rowSubtitleSize.sp,
+                        color = if (complete) tokens.onPrimaryContainer else tokens.onSurfaceVariant)
+                }
             }
             content()
         }

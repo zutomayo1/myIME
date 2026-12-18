@@ -27,6 +27,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
+import com.kingzcheung.xime.settings.FrostedGlassPreferences
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsStyle
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
+import com.kingzcheung.xime.ui.settings.theme.SettingsStyleHost
+import com.kingzcheung.xime.ui.settings.theme.SettingsSurfaceLevel
 import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -243,6 +248,7 @@ internal fun SetupGuideContent(
     onOpenMore: (() -> Unit)? = null,
     scroll: ScrollState = rememberScrollState(),
 ) {
+    SettingsStyleHost(dark = FrostedGlassPreferences.isDark(LocalContext.current)) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -302,6 +308,7 @@ internal fun SetupGuideContent(
             }
         }
     }
+    }
 }
 
 /** 引导页字号：比普通设置页大一档。 */
@@ -320,7 +327,8 @@ private fun GuideHeading(text: String) {
 
 @Composable
 private fun GuideCard(content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    val style = LocalSettingsStyle.current
+    style.Surface(level = SettingsSurfaceLevel.Card, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().animateContentSize(tween(CyMotion.GUIDE, easing = CyMotion.Standard)), content = content)
     }
 }
@@ -377,16 +385,16 @@ private fun FactLine(text: String) {
 @Composable
 private fun GuideOption(selected: Boolean, title: String, subtitle: String, tag: String, multi: Boolean = false,
     extra: (@Composable (Color) -> Unit)? = null, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val container by animateColorAsState(if (selected) colors.primaryContainer else colors.surfaceContainerLow,
+    val tokens = LocalSettingsTokens.current
+    val container by animateColorAsState(if (selected) tokens.primaryContainer else tokens.card,
         tween(CyMotion.GUIDE, easing = CyMotion.Standard), label = "guide-option-container")
-    val edge by animateColorAsState(if (selected) colors.primary else colors.outlineVariant,
+    val edge by animateColorAsState(if (selected) tokens.primary else tokens.outlineVariant,
         tween(CyMotion.GUIDE, easing = CyMotion.Standard), label = "guide-option-edge")
     val edgeWidth by animateDpAsState(if (selected) 2.dp else 1.dp, tween(CyMotion.GUIDE, easing = CyMotion.Standard),
         label = "guide-option-edge-width")
-    val content by animateColorAsState(if (selected) colors.onPrimaryContainer else colors.onSurface,
+    val content by animateColorAsState(if (selected) tokens.onPrimaryContainer else tokens.onSurface,
         tween(CyMotion.GUIDE, easing = CyMotion.Standard), label = "guide-option-content")
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(tokens.cardCorner)
     Surface(shape = shape, color = container, border = BorderStroke(edgeWidth, edge),
         modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp).testTag(tag).clip(shape)
             .then(if (multi) Modifier.toggleable(selected, role = Role.Checkbox, onValueChange = { onClick() })
@@ -730,6 +738,7 @@ internal fun SetupMoreContent(
     onOpenRoute: ((String) -> Unit)? = null,
     scroll: ScrollState = rememberScrollState(),
 ) {
+    SettingsStyleHost(dark = FrostedGlassPreferences.isDark(LocalContext.current)) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -801,6 +810,7 @@ internal fun SetupMoreContent(
                 Spacer(Modifier.height(24.dp))
             }
         }
+    }
     }
 }
 
