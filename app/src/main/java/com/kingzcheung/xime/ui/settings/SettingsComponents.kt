@@ -80,7 +80,9 @@ fun SettingsSection(
         SettingsGroupTitle(title)
         style.Surface(
             level = SettingsSurfaceLevel.Card,
-            modifier = Modifier.fillMaxWidth().settingsSearchAnchor(searchKey),
+            modifier = Modifier.fillMaxWidth().then(
+                if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier
+            ),
         ) {
             Column(content = content)
         }
@@ -176,7 +178,7 @@ fun SettingsItem(
     val tokens = LocalSettingsTokens.current
     Row(
         modifier = Modifier
-            .settingsSearchAnchor(searchKey)
+            .then(if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier)
             .fillMaxWidth()
             .heightIn(min = tokens.rowMinHeight)
             .clickable(onClick = onClick)
@@ -264,7 +266,7 @@ fun SettingsToggleItem(
     val locked = lockMessage != null || !enabled
     Row(
         modifier = Modifier
-            .settingsSearchAnchor(searchKey)
+            .then(if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier)
             .fillMaxWidth()
             .heightIn(min = tokens.rowMinHeight)
             .then(

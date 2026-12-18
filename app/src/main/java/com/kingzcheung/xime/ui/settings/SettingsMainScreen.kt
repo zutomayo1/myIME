@@ -293,11 +293,16 @@ fun SettingsMainTabsContent(
     val context = LocalContext.current
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-    var entryStatus by remember { mutableStateOf(readMainEntryStatus(context)) }
+    var entryStatus by remember { mutableStateOf(MainEntryStatus()) }
+    var entryLoaded by remember { mutableStateOf(false) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
-            while (true) { entryStatus = readMainEntryStatus(context); kotlinx.coroutines.delay(500) }
+            while (true) {
+                val fresh = withContext(Dispatchers.IO) { readMainEntryStatus(context) }
+                if (fresh != entryStatus || !entryLoaded) { entryStatus = fresh; entryLoaded = true }
+                kotlinx.coroutines.delay(1500)
+            }
         }
     }
     val waitingModelBytes by com.kingzcheung.xime.model.DefaultModelInstaller.waitingForWifiBytes.collectAsState()
@@ -397,7 +402,7 @@ fun SettingsMainTabsContent(
                         },
                     )
                 }
-                if (!entryStatus.imeEnabled || !entryStatus.imeSelected) item {
+                if (entryLoaded && (!entryStatus.imeEnabled || !entryStatus.imeSelected)) item {
                     SettingsSection(title = stringResource(R.string.section_setup), searchKey = "配置选择", content = {
                         SettingsItem(
                             icon = Icons.TwoTone.AppSettingsAlt,

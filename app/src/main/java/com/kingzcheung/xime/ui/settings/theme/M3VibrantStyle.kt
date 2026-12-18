@@ -134,6 +134,7 @@ fun SettingsStyleHost(
     }
     val style = SettingsStyles.byId(selected)
     val tokens = style.tokens(dark)
+    val scheme = remember(style.id, dark) { style.colorScheme(dark) }
     CompositionLocalProvider(
         LocalSettingsTokens provides tokens,
         LocalSettingsStyle provides style,
@@ -142,7 +143,7 @@ fun SettingsStyleHost(
             selected = id
         },
     ) {
-        MaterialTheme(colorScheme = style.colorScheme(dark)) {
+        MaterialTheme(colorScheme = scheme) {
             style.Root {
                 Box(Modifier.fillMaxSize().background(tokens.pageBackground)) {
                     content()
