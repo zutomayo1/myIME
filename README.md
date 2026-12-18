@@ -4,8 +4,8 @@
   <a href="README.en.md">English</a> · <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
-> **墨竹输入法（MozhuIME）**：本项目是 [CyIME](https://github.com/Cyletix/CyIME)（GPL-3.0）的修改版，基于上游 1.16.13。
-> 与上游的差异：应用名 / applicationId（`com.mozhu.ime`）/ 版本号 / APK 命名、应用内更新地址指向本 fork、设置中心 UI 重做。
+> **Zuto 输入法（ZutoIME）**：本项目是 [CyIME](https://github.com/Cyletix/CyIME)（GPL-3.0）的修改版，基于上游 1.16.13。
+> 与上游的差异：应用名 / applicationId（`com.zuto.ime`）/ 版本号 / APK 命名、应用内更新地址指向本 fork、设置中心 UI 重做。
 > 键盘与引擎代码跟随上游。
 
 **CyIME** 是 Cyletix 开发的 Android 输入法，基于 [Rime](https://rime.im/) 引擎，fork自Xime。中文拼音九键双拼五笔笔画仓颉注音英日西俄法德意越，离线语音手写拍照OCR识别，另有给听障人士用的实时字幕。

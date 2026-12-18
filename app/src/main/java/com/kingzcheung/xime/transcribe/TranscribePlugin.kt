@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
  * 插件安装并启用时才放出键盘菜单「录音转文字」、语音设置入口和可选桌面图标；停用或卸载即收起入口。
  */
 object TranscribePlugin {
-    const val ID = "com.mozhu.ime.plugin.transcribe"
+    const val ID = "com.zuto.ime.plugin.transcribe"
     val BUTTON_ID: String = ToolbarButton.TRANSCRIBE.id
 
     private const val TAG = "TranscribePlugin"

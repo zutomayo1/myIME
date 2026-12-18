@@ -85,7 +85,7 @@ object AppUpdateCatalog {
 
     private val androidTag = Regex("""^v?(\d+\.\d+\.\d+)$""")
     // CyIME-1.14.156-arm64-v8a.apk / CyIME-1.14.156-full-arm64-v8a.apk（1.14.72 里的完整版文件名是 1.14.73）。
-    private val apkName = Regex("""^MozhuIME-\d+(?:\.\d+)*(-full)?-(.+)\.apk$""")
+    private val apkName = Regex("""^ZutoIME-\d+(?:\.\d+)*(-full)?-(.+)\.apk$""")
     private val json = Json { ignoreUnknownKeys = true }
 
     fun parseVersion(text: String): List<Int> =
