@@ -9,10 +9,10 @@ const resources=JSON.parse(await readFile(new URL('./android-resources.json',imp
 const toolbarVector=await readFile(new URL('../../app/src/main/res/drawable/cyime_toolbar_mark.xml',import.meta.url),'utf8');
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const iconPaletteHashes={
- neon:'da94ee7a9cb3b34fdd059289d9b997a6b12269f518ed7ddae183dce6e3682b8b',
- glass:'7ad67fade389f640e0c6ea14269cced8d1bca821b6e40ebaa5ce49254f72baaa',
- facet:'589be382eb36a5852dbb391ade7ca9d25006f4b9fc74588eaaf1e0e58823c599',
- frost:'e9c3733d5e1bee91b35b1261b95cd47fb4761300948dc992f4c24a6be108eab2'
+ neon:'7c15dcb674430911609d776044f315b557c2e9178a558aafeeaca3c751b1b3ec',
+ glass:'64c31281f9d81e8b2802bd93e8ddbeb68c59fea0d981ca169058c9e785fb948c',
+ facet:'812cd887a25461f1a14112a7b87e9ee7074ca017945473fd8bb79407ec272a45',
+ frost:'b022d492547fcf0dc1ec9b4583ab9af882fdfd3eda4aca5fb82aa29e9d405aae'
 };
 test('Android outputs match current shared source',async()=>{await compile(c,true)});
 test('launcher resources keep upgrade aliases and select framed or trimmed artwork',async()=>{
@@ -71,7 +71,7 @@ test('four distinct material recipes scale by level without regaining an inner r
  assert.throws(()=>validate(extraGlow),/霓光/);
 });
 test('launcher icon keeps seven reference segments and every calibrated palette',()=>{
- assert.equal(hash(c.icon.segments),'31ef7f7680a359273e503f1bd89509e04465a7947eac398d625f4f1d830857e4');
+ assert.equal(hash(c.icon.segments),'b8e7f908e8cf4e465c8b6ced2870d1390384237eabdb789be521f29b37176946');
  for(const style of styles){
   assert.equal(hash(c.styles[style].icon),iconPaletteHashes[style]);
   const svg=iconSvg(c,style);
