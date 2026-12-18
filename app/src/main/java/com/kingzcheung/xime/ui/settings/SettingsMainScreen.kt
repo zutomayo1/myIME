@@ -1,6 +1,11 @@
 package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.asPaddingValues
@@ -203,16 +208,11 @@ private fun TypingStatsTitleEntry(onClick: () -> Unit) {
 
 // ─────────────────────────── 设置首页 · 四 Tab（输入 / 外观 / 智能 / 系统） ───────────────────────────
 
-private data class SettingsTabItem(
-    val label: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
-)
-
 private val settingsTabItems = listOf(
-    SettingsTabItem("输入", Icons.Filled.NavKeyboard),
-    SettingsTabItem("外观", Icons.Filled.NavPalette),
-    SettingsTabItem("智能", Icons.Filled.NavAutoAwesome),
-    SettingsTabItem("系统", Icons.Filled.NavTune),
+    DockTabItem("输入", Icons.Filled.NavKeyboard),
+    DockTabItem("外观", Icons.Filled.NavPalette),
+    DockTabItem("智能", Icons.Filled.NavAutoAwesome),
+    DockTabItem("系统", Icons.Filled.NavTune),
 )
 
 @Composable
@@ -244,178 +244,19 @@ private fun SettingsTabsNavBar(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    blurLayer: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
+    useBackdropBlur: Boolean = false,
+    rootOrigin: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset.Zero,
 ) {
-    val tokens = LocalSettingsTokens.current
-    val dark = tokens.dark
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val bottomMargin = maxOf(21.dp, bottomInset)
-    val barShape = RoundedCornerShape(31.dp)
-    val platterShape = RoundedCornerShape(27.dp)
-    var pressingIndex by remember { mutableStateOf(-1) }
-
-    Box(
-        modifier = modifier.fillMaxWidth().padding(start = 21.dp, end = 21.dp, bottom = bottomMargin),
-        contentAlignment = Alignment.Center,
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 360.dp)
-                .height(62.dp)
-                .shadow(
-                    elevation = 12.dp,
-                    shape = barShape,
-                    ambientColor = Color.Black.copy(alpha = if (dark) 0.45f else 0.16f),
-                    spotColor = Color.Black.copy(alpha = if (dark) 0.55f else 0.22f),
-                )
-                .clip(barShape)
-                .drawBehind {
-                    val radius = CornerRadius(31.dp.toPx(), 31.dp.toPx())
-                    // FlClash prism_ui LiquidGlassStyle.pill：
-                    // light tint #93F4F4F4 + 高饱和磨砂 + 细黑 hairline；dark 为深色玻璃。
-                    val base = if (dark) listOf(
-                        Color(0xFF2D313A).copy(alpha = 0.60f),
-                        Color(0xFF23262E).copy(alpha = 0.56f),
-                        Color(0xFF1C1F26).copy(alpha = 0.58f),
-                    ) else listOf(
-                        Color(0xFFF7F7F9).copy(alpha = 0.72f),
-                        Color(0xFFF4F4F4).copy(alpha = 0.64f),
-                        Color(0xFFEDEDF0).copy(alpha = 0.60f),
-                    )
-                    drawRoundRect(brush = Brush.verticalGradient(base), cornerRadius = radius)
-                    // 顶部磨砂提亮（haze 的雾面感）
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = if (dark) 0.10f else 0.26f),
-                                Color.Transparent,
-                            ),
-                            startY = 0f,
-                            endY = size.height * 0.58f,
-                        ),
-                        cornerRadius = radius,
-                    )
-                    // 圆形镜片边缘：上缘高光最强，下缘次之，两端收暗（rimFocus = 0）
-                    val edgeStroke = 1.25.dp.toPx()
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            colors = if (dark) listOf(
-                                Color.White.copy(alpha = 0.36f),
-                                Color.White.copy(alpha = 0.05f),
-                                Color.White.copy(alpha = 0.16f),
-                            ) else listOf(
-                                Color.White.copy(alpha = 0.96f),
-                                Color.White.copy(alpha = 0.28f),
-                                Color.White.copy(alpha = 0.62f),
-                            ),
-                            startY = 0f,
-                            endY = size.height,
-                        ),
-                        cornerRadius = radius,
-                        style = Stroke(width = edgeStroke),
-                    )
-                    // 外圈 hairline：light 0.35 细黑线，dark 不画
-                    if (!dark) {
-                        drawRoundRect(
-                            color = Color.Black.copy(alpha = 0.13f),
-                            cornerRadius = radius,
-                            style = Stroke(width = 0.67.dp.toPx()),
-                        )
-                    }
-                    // 内侧一圈微亮折射边（让玻璃有厚度）
-                    val inset = 1.5.dp.toPx()
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = if (dark) 0.06f else 0.20f),
-                        topLeft = Offset(inset, inset),
-                        size = Size(size.width - inset * 2, size.height - inset * 2),
-                        cornerRadius = CornerRadius(
-                            (31.dp.toPx() - inset).coerceAtLeast(0f),
-                            (31.dp.toPx() - inset).coerceAtLeast(0f),
-                        ),
-                        style = Stroke(width = 0.6.dp.toPx()),
-                    )
-                },
-        ) {
-            val innerWidth = maxWidth - 8.dp
-            val cellWidth = innerWidth / settingsTabItems.size
-            // 四个短标题时 iOS dock 的镜片宽度 = 单元宽 + 10dp
-            val lensWidth = cellWidth + 10.dp
-            val lensX by animateDpAsState(
-                targetValue = 4.dp + cellWidth * selected - 5.dp,
-                animationSpec = spring(dampingRatio = 0.80f, stiffness = 420f),
-                label = "dockLensX",
-            )
-            val platterColor = if (dark) Color(0xFF141418).copy(alpha = 0.86f)
-            else Color(0xFFE9E8EE).copy(alpha = 0.88f)
-
-            Box(Modifier.fillMaxSize()) {
-                // 选中项：淡色玻璃托盘（prism_ui _Lens 的 resting platter）
-                Box(
-                    modifier = Modifier
-                        .offset(x = lensX, y = 4.dp)
-                        .width(lensWidth)
-                        .height(54.dp)
-                        .clip(platterShape)
-                        .background(platterColor),
-                )
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    settingsTabItems.forEachIndexed { index, item ->
-                        val isSelected = index == selected
-                        val interaction = remember { MutableInteractionSource() }
-                        val pressed by interaction.collectIsPressedAsState()
-                        val pressScale by animateFloatAsState(
-                            targetValue = if (pressed) 0.90f else 1f,
-                            animationSpec = spring(dampingRatio = 0.55f, stiffness = 520f),
-                            label = "dockPress",
-                        )
-                        LaunchedEffect(pressed) {
-                            if (pressed) pressingIndex = index
-                            else if (pressingIndex == index) pressingIndex = -1
-                        }
-                        val contentColor by animateColorAsState(
-                            targetValue = if (isSelected) tokens.primary else tokens.onSurfaceVariant,
-                            animationSpec = tween(180),
-                            label = "dockItemColor",
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clickable(
-                                    interactionSource = interaction,
-                                    indication = null,
-                                ) { onSelect(index) }
-                                .graphicsLayer {
-                                    scaleX = pressScale
-                                    scaleY = pressScale
-                                },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = null,
-                                tint = contentColor,
-                                modifier = Modifier.size(28.dp),
-                            )
-                            Spacer(Modifier.height(1.dp))
-                            Text(
-                                item.label,
-                                fontSize = 10.sp,
-                                lineHeight = 12.sp,
-                                color = contentColor,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+    LiquidGlassDock(
+        selected = selected,
+        onSelect = onSelect,
+        items = settingsTabItems,
+        blurLayer = blurLayer,
+        useBackdropBlur = useBackdropBlur,
+        rootOrigin = rootOrigin,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -474,7 +315,29 @@ fun SettingsMainTabsContent(
         )
     }
 
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val backdropLayer = rememberGraphicsLayer()
+    val blurLayer = rememberGraphicsLayer()
+    val useBackdropBlur = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+    val blurPx = with(density) { 15.6.dp.toPx() }
+    if (useBackdropBlur) {
+        blurLayer.renderEffect = remember(blurPx, tokens.dark) {
+            buildGlassBackdropEffect(blurPx, if (tokens.dark) 1.925f else 2.1f)
+        }
+    }
+    var rootOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+
     Box(Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier.fillMaxSize()
+                .onGloballyPositioned { rootOrigin = it.positionInRoot() }
+                .drawWithContent {
+                    val layerSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())
+                    backdropLayer.record(this, layoutDirection, layerSize) { this@drawWithContent.drawContent() }
+                    drawLayer(backdropLayer)
+                    if (useBackdropBlur) blurLayer.record(this, layoutDirection, layerSize) { drawLayer(backdropLayer) }
+                }
+        ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 124.dp),
@@ -661,10 +524,14 @@ fun SettingsMainTabsContent(
                 }
             }
         }
+        }
         SettingsTabsNavBar(
             selected = tab,
             onSelect = { tab = it; if (it != 0) searchQuery = "" },
             modifier = Modifier.align(Alignment.BottomCenter),
+            blurLayer = blurLayer,
+            useBackdropBlur = useBackdropBlur,
+            rootOrigin = rootOrigin,
         )
     }
 }
