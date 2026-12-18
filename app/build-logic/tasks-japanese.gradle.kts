@@ -63,8 +63,10 @@ fun azooKeyZipContentHash(file: File): String {
 // japanese-dictionary-<hash8>.zip and japanese-engine-azookey-<hash8>-<abi>.tar.bz2. Builds use them too,
 // so building from source needs no files that only exist on the maintainer's computer (GitHub #377).
 val azooKeyPublishedDictionaryName = "japanese-dictionary-${azooKeyMergedDictionaryHash.take(8)}.zip"
-fun azooKeyPublishedUrls(name: String) = listOf("https://github.com/Cyletix/CyIME/releases/download/models/$name",
-    "https://www.modelscope.cn/models/Cyletix/cyime-model/resolve/master/$name")
+// ModelScope 镜像先试：部分网络下 GitHub Release 下载很慢，镜像更快且内容相同（同样校验 SHA-256/内容哈希）。
+fun azooKeyPublishedUrls(name: String) = listOf(
+    "https://www.modelscope.cn/models/Cyletix/cyime-model/resolve/master/$name",
+    "https://github.com/Cyletix/CyIME/releases/download/models/$name")
 val prepareJapaneseDictionaries by tasks.registering {
     group = "build setup"
     description = "Fetch and verify the pinned azooKey dictionary for offline APK assets"

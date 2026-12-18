@@ -2,15 +2,15 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.security.MessageDigest
 
-// Immutable release asset ID, with content verification even if upstream removes
-// or replaces the LTS tag. Data: amzxyz/RIME-LMDG, CC-BY-4.0, unmodified.
-val grammarSha = "873cbbb359fcf4df8b200183683ddc8be7b321eac4c864f8d2c7fc3136d4279f"
-val grammarAsset = "602588267"
+// 上游 LTS 资源已被替换（原 asset 602588267 已 404），改钉 LTS 2025-12-07 的镜像副本
+// （softsay/wanxiang-lts-zh-hans-gram，CC-BY-4.0；SHA-256 校验通过）。
+val grammarSha = "e9ddd501b7d536bc5ea1346f8f900ae49a719a05be349e0a17cb27e717143ca5"
+val grammarUrl = "https://hf-mirror.com/softsay/wanxiang-lts-zh-hans-gram/resolve/main/wanxiang-lts-zh-hans.gram"
 val grammarName = "wanxiang-lts-zh-hans.gram"
 val grammarOutput = layout.buildDirectory.dir("generated/t9-grammar/rime_chinese")
 val prepareT9Grammar by tasks.registering {
     inputs.property("sha256", grammarSha)
-    inputs.property("asset", grammarAsset)
+    inputs.property("source", grammarUrl)
     outputs.dir(grammarOutput)
     doLast {
         fun sha(file: File): String {
@@ -30,9 +30,7 @@ val prepareT9Grammar by tasks.registering {
             check(!gradle.startParameter.isOffline) { "Run prepareT9Grammar once online." }
             cached.parentFile.mkdirs()
             val pending = File(cached.parentFile, "$grammarName.download")
-            val connection = URI("https://api.github.com/repos/amzxyz/RIME-LMDG/releases/assets/$grammarAsset")
-                .toURL().openConnection() as HttpURLConnection
-            connection.setRequestProperty("Accept", "application/octet-stream")
+            val connection = URI(grammarUrl).toURL().openConnection() as HttpURLConnection
             connection.connectTimeout = 30000
             connection.readTimeout = 600000
             try {
