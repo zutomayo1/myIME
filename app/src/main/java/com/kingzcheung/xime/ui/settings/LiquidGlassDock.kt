@@ -1,5 +1,7 @@
 package com.kingzcheung.xime.ui.settings
 
+import android.graphics.RuntimeShader
+import androidx.compose.ui.graphics.CompositingStrategy
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.os.Build
@@ -90,6 +92,7 @@ internal fun LiquidGlassDock(
     selected: Int,
     onSelect: (Int) -> Unit,
     items: List<DockTabItem>,
+    backdropLayer: GraphicsLayer?,
     blurLayer: GraphicsLayer?,
     useBackdropBlur: Boolean,
     rootOrigin: Offset,
@@ -102,6 +105,16 @@ internal fun LiquidGlassDock(
     val scope = rememberCoroutineScope()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomMargin = maxOf(21.dp, bottomInset)
+    val agsSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdropLayer != null
+    val glassShader = remember(agsSupported) {
+        if (agsSupported && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) createDockGlassShader() else null
+    }
+    val glassBlurPx = with(density) { 15.6.dp.toPx() }
+    val glassEffect = remember(glassShader, glassBlurPx) {
+        if (glassShader != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            buildDockGlassEffect(glassShader, glassBlurPx)
+        } else null
+    }
     val barShape = RoundedCornerShape(31.dp)
     var barOriginInRoot by remember { mutableStateOf(Offset.Zero) }
 
@@ -109,6 +122,8 @@ internal fun LiquidGlassDock(
     val lift = remember { Animatable(0f) }
     val swell = remember { Animatable(0f) }
     val stretch = remember { Animatable(0f) }
+    val glow = remember { Animatable(0f) }
+    var touchGlowCenter by remember { mutableStateOf(Offset.Zero) }
     var pressedIndex by remember { mutableStateOf<Int?>(null) }
     val currentSelected by rememberUpdatedState(selected)
     val currentItems by rememberUpdatedState(items)
@@ -145,6 +160,7 @@ internal fun LiquidGlassDock(
                 .onGloballyPositioned { barOriginInRoot = it.positionInRoot() - rootOrigin }
                 .clip(barShape)
                 .drawBehind {
+                    if (agsSupported) return@drawBehind
                     val radius = CornerRadius(31.dp.toPx(), 31.dp.toPx())
                     val shapePath = androidx.compose.ui.graphics.Path().apply {
                         addRoundRect(
@@ -232,6 +248,31 @@ internal fun LiquidGlassDock(
                     )
                 },
         ) {
+            if (agsSupported && glassShader != null && glassEffect != null && backdropLayer != null) {
+                // AGSL 着色器：真实折射（圆角 bevel 位移采样）+ 饱和度 + 顶部/底部 rim 反射 + 细黑 hairline + 触控高光
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.Offscreen
+                            renderEffect = glassEffect
+                        }
+                        .drawBehind {
+                            updateDockGlassUniforms(
+                                shader = glassShader,
+                                widthPx = size.width,
+                                heightPx = size.height,
+                                densityPx = density.density,
+                                dark = dark,
+                                glowCenter = touchGlowCenter,
+                                glowValue = glow.value,
+                            )
+                            translate(left = -barOriginInRoot.x, top = -barOriginInRoot.y) {
+                                drawLayer(backdropLayer!!)
+                            }
+                        }
+                )
+            }
             val innerWidth = maxWidth - 8.dp
             val layout = remember(innerWidth) { computeDockLayout(innerWidth.value, items.size) }
 
@@ -253,6 +294,9 @@ internal fun LiquidGlassDock(
                             val down = awaitFirstDown(requireUnconsumed = false)
                             if (pressedIndex != null) return@awaitEachGesture
                             val downX = down.position.x
+                            val padPx = 4f * density.density
+                            touchGlowCenter = Offset(downX + padPx, down.position.y + padPx)
+                            scope.launch { glow.animateTo(1f, tween(120)) }
                             val downPos = positionAt(downX / density.density)
                             val downIndex = layout.indexAt(downPos)
                             pressedIndex = downIndex
@@ -280,6 +324,7 @@ internal fun LiquidGlassDock(
                                         }
                                     }
                                     // 各自动画放独立协程：lens 的动画互相抢占取消时不能把 lift 卡在 1
+                                    scope.launch { glow.animateTo(0f, tween(360)) }
                                     scope.launch { stretch.animateTo(0f, spring(dampingRatio = 0.593f, stiffness = 311f)) }
                                     scope.launch { swell.animateTo(0f, spring(dampingRatio = 0.593f, stiffness = 311f)) }
                                     scope.launch {
@@ -298,6 +343,7 @@ internal fun LiquidGlassDock(
                                                 spring(dampingRatio = 0.6f, stiffness = 500f),
                                             )
                                         }
+                                        touchGlowCenter = Offset(dxPx + padPx, change.position.y + padPx)
                                         val pos = positionAt(dxPx / density.density)
                                         scope.launch { lens.animateTo(pos, spring(dampingRatio = 0.9f, stiffness = 1024f)) }
                                         val idx = layout.indexAt(pos).coerceIn(0, currentItems.lastIndex.coerceAtLeast(0))
@@ -394,6 +440,19 @@ internal fun LiquidGlassDock(
                                     ),
                                     cornerRadius = r,
                                 )
+                                // 镜面斜向反射带
+                                drawRoundRect(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(
+                                            Color.Transparent,
+                                            Color.White.copy(alpha = if (dark) 0.16f else 0.32f),
+                                            Color.Transparent,
+                                        ),
+                                        start = Offset(size.width * 0.10f, size.height * 0.05f),
+                                        end = Offset(size.width * 0.52f, size.height * 0.95f),
+                                    ),
+                                    cornerRadius = r,
+                                )
                             },
                     ) {
                         val cellCenterX = layout.centers.getOrElse(idx) { 0f }
@@ -484,6 +543,144 @@ private data class DockLayout(
             bottom = (height + lensHeight) / 2f,
         )
     }
+}
+
+
+private const val DOCK_GLASS_AGSL = """
+uniform shader uContent;
+uniform float2 uSize;
+uniform float uDensity;
+uniform float uRadius;
+uniform float uRefraction;
+uniform float uBevel;
+uniform float uLineWidth;
+uniform float uHairline;
+uniform float uSaturation;
+uniform float uBrightness;
+uniform float3 uTint;
+uniform float uTintAlpha;
+uniform float uRim;
+uniform float uRimWidth;
+uniform float uRimFocus;
+uniform float2 uGlowCenter;
+uniform float uGlowStrength;
+uniform float uGlowReach;
+uniform float uGlowWash;
+
+half4 main(float2 fragCoord) {
+    float2 halfSize = uSize * 0.5;
+    float2 centered = fragCoord - halfSize;
+    float radius = min(uRadius, min(halfSize.x, halfSize.y));
+    float2 q = abs(centered) - halfSize + float2(radius);
+    float sdf = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - radius;
+    float inset = max(-sdf, 0.0);
+    float coverage = clamp(0.5 - sdf, 0.0, 1.0);
+
+    float sx = centered.x < 0.0 ? -1.0 : 1.0;
+    float sy = centered.y < 0.0 ? -1.0 : 1.0;
+    float2 normal;
+    if (q.x > 0.0 && q.y > 0.0) {
+        normal = normalize(q) * float2(sx, sy);
+    } else if (q.x > q.y) {
+        normal = float2(sx, 0.0);
+    } else {
+        normal = float2(0.0, sy);
+    }
+
+    float halfMinor = min(halfSize.x, halfSize.y);
+    float bevel = max(min(uBevel, halfMinor * 0.5), 0.001);
+    float rise = 1.0 - clamp(inset / bevel, 0.0, 1.0);
+    float depth = min(uRefraction, halfMinor) * (1.0 - sqrt(max(0.0, 1.0 - rise * rise)));
+    float2 shift = -normal * depth;
+
+    half4 sampled = uContent.eval(fragCoord + shift);
+    float alpha = float(sampled.a);
+    float3 color = alpha > 0.0001 ? float3(sampled.rgb) / alpha : float3(0.0);
+    float luma = dot(color, float3(0.2126, 0.7152, 0.0722));
+    color = mix(float3(luma), color, uSaturation) * uBrightness;
+
+    float tintA = uTintAlpha;
+    float3 glass = color * (1.0 - tintA) + uTint * tintA;
+    float3 premul = glass * coverage;
+
+    float within = max(inset - uLineWidth, 0.0);
+    float rise2 = normal.y * normal.y;
+    float rise4 = rise2 * rise2;
+    float rise16 = rise4 * rise4 * rise4 * rise4;
+    float facing = mix(rise2, 0.5 * rise2 * abs(normal.y) * (1.0 + rise16), uRimFocus);
+    float band = clamp(1.0 - within / max(uRimWidth, 0.001), 0.0, 1.0);
+    float shine = clamp(uRim * facing * band, 0.0, 1.0);
+    premul += (float3(coverage) - premul) * shine;
+
+    if (uHairline > 0.0) {
+        float line = clamp((uLineWidth - inset) / (1.0 / max(uDensity, 0.001)) + 0.5, 0.0, 1.0);
+        float3 dark = max(color - float3(0.298), color * 0.22);
+        float3 lined = mix(color, dark, uHairline);
+        premul = mix(premul, lined * coverage, line);
+    }
+
+    if (uGlowStrength > 0.0) {
+        float2 toGlow = fragCoord - uGlowCenter;
+        float reach = max(uGlowReach * uGlowReach, 1.0);
+        float g = exp(-dot(toGlow, toGlow) / reach);
+        float glowAmount = uGlowStrength * coverage * mix(g, 1.0, uGlowWash);
+        premul += float3(glowAmount);
+    }
+
+    float3 outRgb = clamp(premul, float3(0.0), float3(coverage));
+    return half4(outRgb, coverage);
+}
+"""
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun createDockGlassShader(): RuntimeShader = RuntimeShader(DOCK_GLASS_AGSL)
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun buildDockGlassEffect(shader: RuntimeShader, blurPx: Float): androidx.compose.ui.graphics.RenderEffect {
+    val blur = android.graphics.RenderEffect.createBlurEffect(blurPx, blurPx, android.graphics.Shader.TileMode.CLAMP)
+    val runtime = android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "uContent")
+    return android.graphics.RenderEffect.createChainEffect(runtime, blur).asComposeRenderEffect()
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun updateDockGlassUniforms(
+    shader: RuntimeShader,
+    widthPx: Float,
+    heightPx: Float,
+    densityPx: Float,
+    dark: Boolean,
+    glowCenter: Offset,
+    glowValue: Float,
+) {
+    val radiusPx = 31f * densityPx
+    val lineWidthPx = 0.67f * densityPx
+    val rimWidthPx = 1.3f * densityPx
+    val tint = if (dark) floatArrayOf(0.149f, 0.165f, 0.200f) else floatArrayOf(0.957f, 0.957f, 0.957f)
+    val tintAlpha = if (dark) 0.48f else 0.58f
+    val saturation = if (dark) 1.925f else 2.1f
+    val rim = if (dark) 0.35f else 0.60f
+    val hairline = if (dark) 0.0f else 0.35f
+    val g = glowValue.coerceIn(0f, 1f)
+    val glowStrength = 0.06f * g * g
+    val glowReach = 28f * (1f + 3f * (1f - g)) * densityPx
+    shader.setFloatUniform("uSize", widthPx, heightPx)
+    shader.setFloatUniform("uDensity", densityPx)
+    shader.setFloatUniform("uRadius", radiusPx)
+    shader.setFloatUniform("uRefraction", 60f * densityPx)
+    shader.setFloatUniform("uBevel", 20f * densityPx)
+    shader.setFloatUniform("uLineWidth", lineWidthPx)
+    shader.setFloatUniform("uHairline", hairline)
+    shader.setFloatUniform("uSaturation", saturation)
+    shader.setFloatUniform("uBrightness", 1f)
+    shader.setFloatUniform("uTint", tint[0], tint[1], tint[2])
+    shader.setFloatUniform("uTintAlpha", tintAlpha)
+    shader.setFloatUniform("uRim", rim)
+    shader.setFloatUniform("uRimWidth", rimWidthPx)
+    shader.setFloatUniform("uRimFocus", 0f)
+    shader.setFloatUniform("uGlowCenter", glowCenter.x, glowCenter.y)
+    shader.setFloatUniform("uGlowStrength", glowStrength)
+    shader.setFloatUniform("uGlowReach", glowReach)
+    shader.setFloatUniform("uGlowWash", 0.7f)
 }
 
 /** prism_ui _dockLayout：四个双字中文标签（rooms=54，shortTitles=true）的精确公式。 */

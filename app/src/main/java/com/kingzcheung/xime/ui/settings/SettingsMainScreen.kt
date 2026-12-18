@@ -244,6 +244,7 @@ private fun SettingsTabsNavBar(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    backdropLayer: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     blurLayer: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
     useBackdropBlur: Boolean = false,
     rootOrigin: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset.Zero,
@@ -252,6 +253,7 @@ private fun SettingsTabsNavBar(
         selected = selected,
         onSelect = onSelect,
         items = settingsTabItems,
+        backdropLayer = backdropLayer,
         blurLayer = blurLayer,
         useBackdropBlur = useBackdropBlur,
         rootOrigin = rootOrigin,
@@ -335,7 +337,7 @@ fun SettingsMainTabsContent(
                     val layerSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())
                     backdropLayer.record(this, layoutDirection, layerSize) { this@drawWithContent.drawContent() }
                     drawLayer(backdropLayer)
-                    if (useBackdropBlur) blurLayer.record(this, layoutDirection, layerSize) { drawLayer(backdropLayer) }
+                    if (useBackdropBlur && android.os.Build.VERSION.SDK_INT < 33) blurLayer.record(this, layoutDirection, layerSize) { drawLayer(backdropLayer) }
                 }
         ) {
         LazyColumn(
@@ -529,6 +531,7 @@ fun SettingsMainTabsContent(
             selected = tab,
             onSelect = { tab = it; if (it != 0) searchQuery = "" },
             modifier = Modifier.align(Alignment.BottomCenter),
+            backdropLayer = backdropLayer,
             blurLayer = blurLayer,
             useBackdropBlur = useBackdropBlur,
             rootOrigin = rootOrigin,
