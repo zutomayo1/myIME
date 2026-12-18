@@ -1050,6 +1050,16 @@ object SettingsPreferences {
         getPrefs(context).edit().putInt(KEY_DARK_MODE, mode).apply()
     }
 
+    private const val KEY_SETTINGS_STYLE = "settings_style"
+
+    /** 设置中心风格 id（见 SettingsStyleId）；空串 = 默认风格。 */
+    fun getSettingsStyle(context: Context): String =
+        getPrefs(context).getString(KEY_SETTINGS_STYLE, null).orEmpty()
+
+    fun setSettingsStyle(context: Context, id: String) {
+        getPrefs(context).edit().putString(KEY_SETTINGS_STYLE, id).apply()
+    }
+
     fun getEffectiveDarkMode(context: Context): Int =
         getDarkMode(context)
     

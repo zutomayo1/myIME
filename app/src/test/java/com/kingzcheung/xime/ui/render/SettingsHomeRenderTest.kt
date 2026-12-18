@@ -15,7 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingzcheung.xime.settings.FrostedGlassPreferences
 import com.kingzcheung.xime.ui.settings.AboutContent
-import com.kingzcheung.xime.ui.settings.SettingsMainContent
+import com.kingzcheung.xime.ui.settings.SettingsMainTabsContent
 import com.kingzcheung.xime.ui.theme.KeyboardThemes
 import com.kingzcheung.xime.ui.theme.XimeTheme
 import org.junit.Assume.assumeTrue
@@ -48,7 +48,7 @@ class SettingsHomeRenderTest {
             XimeTheme(darkTheme = mode.first) {
                 Row {
                     Box(Modifier.width(420.dp).fillMaxHeight()) {
-                        SettingsMainContent(onNavigateToSchema = {}, onNavigateToTheme = {}, onNavigateToKeyEffect = {},
+                        SettingsMainTabsContent(onNavigateToSchema = {}, onNavigateToTheme = {}, onNavigateToKeyEffect = {},
                             onNavigateToLayoutDisplay = {}, onNavigateToDictionary = {}, onNavigateToPlugins = {},
                             onNavigateToSmartPrediction = {}, onNavigateToSpeechToText = {}, onNavigateToAbout = {})
                     }

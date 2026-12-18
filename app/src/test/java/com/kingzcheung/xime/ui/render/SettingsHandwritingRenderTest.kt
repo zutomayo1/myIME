@@ -24,7 +24,7 @@ import com.kingzcheung.xime.settings.FrostedGlassPreferences
 import com.kingzcheung.xime.settings.SettingsPreferences
 import com.kingzcheung.xime.ui.settings.HandwritingSettingsContent
 import com.kingzcheung.xime.ui.settings.KeyEffectSettingsContent
-import com.kingzcheung.xime.ui.settings.SettingsMainContent
+import com.kingzcheung.xime.ui.settings.SettingsMainTabsContent
 import com.kingzcheung.xime.ui.theme.KeyboardThemes
 import com.kingzcheung.xime.ui.theme.XimeTheme
 import org.junit.Assume.assumeTrue
@@ -54,7 +54,7 @@ class SettingsHandwritingRenderTest {
 
     @Composable
     private fun Page(page: String) = when (page) {
-        "home" -> SettingsMainContent(onNavigateToSchema = {}, onNavigateToTheme = {}, onNavigateToKeyEffect = {},
+        "home" -> SettingsMainTabsContent(onNavigateToSchema = {}, onNavigateToTheme = {}, onNavigateToKeyEffect = {},
             onNavigateToLayoutDisplay = {}, onNavigateToDictionary = {}, onNavigateToPlugins = {},
             onNavigateToSmartPrediction = {}, onNavigateToSpeechToText = {}, onNavigateToAbout = {})
         "handwriting" -> HandwritingSettingsContent(onBack = {}, devTools = true)

@@ -243,6 +243,9 @@ fun SettingsScreen(
                 onThemeChanged = onThemeChanged
             )
         }
+        composable(SettingsRoutes.SettingsStyle) {
+            SettingsStyleContent(onBack = { navController.popBackStack() })
+        }
         composable(SettingsRoutes.Plugins) {
             PluginsSettingsContent(
                 onBack = { navController.popBackStack() },

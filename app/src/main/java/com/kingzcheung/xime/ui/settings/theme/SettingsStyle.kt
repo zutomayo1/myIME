@@ -1,12 +1,15 @@
 package com.kingzcheung.xime.ui.settings.theme
 
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 
 /** 设置中心可选的风格。加新风格：新建一个 [SettingsStyle] 实现并在 [SettingsStyles] 注册。 */
 enum class SettingsStyleId(val id: String, val label: String) {
-    M3_VIBRANT("m3_vibrant", "流光");
+    M3_VIBRANT("m3_vibrant", "流光"),
+    M3_CALM("m3_calm", "素雅");
 
     companion object {
         fun from(id: String?): SettingsStyleId =
@@ -35,6 +38,9 @@ interface SettingsStyle {
         content: @Composable BoxScope.() -> Unit,
     )
 
+    /** 旧页面用的 MaterialTheme 色板，跟着当前风格走。 */
+    fun colorScheme(dark: Boolean): ColorScheme
+
     /** 页面最外层外壳（背景、转场等）。默认只调用 content()。 */
     @Composable
     fun Root(content: @Composable () -> Unit) {
@@ -48,6 +54,7 @@ object SettingsStyles {
 
     private fun styleFor(id: SettingsStyleId): SettingsStyle = when (id) {
         SettingsStyleId.M3_VIBRANT -> M3VibrantStyle()
+        SettingsStyleId.M3_CALM -> M3CalmStyle()
     }
 
     fun all(): List<SettingsStyle> = registry.values.toList()
@@ -56,3 +63,6 @@ object SettingsStyles {
 
     fun byId(id: String?): SettingsStyle = byId(SettingsStyleId.from(id))
 }
+
+/** 当前会话切换设置风格（由 [SettingsStyleHost] 提供，写偏好并立即重组）。 */
+val LocalSettingsStyleController = staticCompositionLocalOf<(SettingsStyleId) -> Unit> { {} }

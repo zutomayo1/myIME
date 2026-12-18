@@ -1,24 +1,22 @@
 package com.kingzcheung.xime.ui.settings.theme
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 
 /**
  * Material 3 Vibrant 色板：seed #2F7CF6，由 material-color-utilities 生成
@@ -112,70 +110,39 @@ internal object M3VibrantPalette {
     )
 }
 
-internal class M3VibrantStyle : SettingsStyle {
+internal class M3VibrantStyle : M3StyleBase() {
     override val id = SettingsStyleId.M3_VIBRANT
 
     @Composable
     override fun tokens(dark: Boolean): SettingsTokens =
         if (dark) M3VibrantPalette.dark else M3VibrantPalette.light
-
-    @Composable
-    override fun Surface(
-        level: SettingsSurfaceLevel,
-        modifier: Modifier,
-        content: @Composable BoxScope.() -> Unit,
-    ) {
-        val t = LocalSettingsTokens.current
-        when (level) {
-            SettingsSurfaceLevel.Card, SettingsSurfaceLevel.Overlay -> {
-                val shape = RoundedCornerShape(t.cardCorner)
-                Box(
-                    modifier = modifier.clip(shape).background(t.card)
-                        .border(1.dp, t.cardBorder, shape),
-                    content = content,
-                )
-            }
-            SettingsSurfaceLevel.Field -> Box(
-                modifier = modifier.clip(RoundedCornerShape(t.fieldCorner)).background(t.field),
-                content = content,
-            )
-            SettingsSurfaceLevel.Inset -> Box(
-                modifier = modifier.clip(RoundedCornerShape(t.tileCorner)).background(t.inset),
-                content = content,
-            )
-            SettingsSurfaceLevel.Nav -> {
-                val shape = RoundedCornerShape(t.navCorner)
-                Box(
-                    modifier = modifier.clip(shape).background(t.nav)
-                        .border(1.dp, t.cardBorder, shape),
-                    content = content,
-                )
-            }
-            SettingsSurfaceLevel.Page -> Box(
-                modifier = modifier.background(t.pageBackground),
-                content = content,
-            )
-        }
-    }
 }
 
 val LocalSettingsStyle = staticCompositionLocalOf<SettingsStyle> {
     SettingsStyles.byId(SettingsStyleId.M3_VIBRANT)
 }
 
-/** 设置中心入口：提供风格 tokens，并把 MaterialTheme 配色也换成该风格的色板（旧页面跟着新配色）。 */
+/** 设置中心入口：读取用户选的风格，提供 tokens 与控制入口，并把 MaterialTheme 配色也换成该风格的色板。 */
 @Composable
 fun SettingsStyleHost(
     dark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val style = SettingsStyles.byId(SettingsStyleId.M3_VIBRANT)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var selected by remember {
+        mutableStateOf(SettingsStyleId.from(com.kingzcheung.xime.settings.SettingsPreferences.getSettingsStyle(context)))
+    }
+    val style = SettingsStyles.byId(selected)
     val tokens = style.tokens(dark)
     CompositionLocalProvider(
         LocalSettingsTokens provides tokens,
         LocalSettingsStyle provides style,
+        LocalSettingsStyleController provides { id ->
+            com.kingzcheung.xime.settings.SettingsPreferences.setSettingsStyle(context, id.id)
+            selected = id
+        },
     ) {
-        MaterialTheme(colorScheme = M3VibrantPalette.scheme(dark)) {
+        MaterialTheme(colorScheme = style.colorScheme(dark)) {
             style.Root {
                 Box(Modifier.fillMaxSize().background(tokens.pageBackground)) {
                     content()

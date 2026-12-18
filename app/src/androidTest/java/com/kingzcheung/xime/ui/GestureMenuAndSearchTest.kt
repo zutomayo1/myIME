@@ -21,7 +21,7 @@ import com.kingzcheung.xime.ui.keyboard.MenuBarState
 import com.kingzcheung.xime.ui.keyboard.flipGesture
 import com.kingzcheung.xime.ui.keyboard.gestureOn
 import com.kingzcheung.xime.ui.keyboard.rememberKeyboardInputPreferences
-import com.kingzcheung.xime.ui.settings.SettingsMainContent
+import com.kingzcheung.xime.ui.settings.SettingsMainTabsContent
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,7 +64,7 @@ class GestureMenuAndSearchTest {
         var opened: String? = null
         rule.setContent {
             MaterialTheme {
-                SettingsMainContent(onNavigateToSchema = {}, onNavigateToTheme = {}, onNavigateToKeyEffect = {},
+                SettingsMainTabsContent(onNavigateToSchema = {}, onNavigateToTheme = {}, onNavigateToKeyEffect = {},
                     onNavigateToLayoutDisplay = {}, onNavigateToDictionary = {}, onNavigateToPlugins = {},
                     onNavigateToSmartPrediction = {}, onNavigateToSpeechToText = {}, onNavigateToAbout = {},
                     onNavigateToRoute = { opened = it })
