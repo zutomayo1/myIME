@@ -14,12 +14,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.twotone.Apps
-import androidx.compose.material.icons.twotone.AutoAwesome
-import androidx.compose.material.icons.twotone.Opacity
-import androidx.compose.material.icons.twotone.BlurOn
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Opacity
+import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.Image
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -199,7 +199,7 @@ private fun ThemeSettingsPage(
                         }
                     }
                     if (glass.dark.enabled) {
-                        SettingsItem(icon = Icons.TwoTone.Opacity, title = "透明度与模糊",
+                        SettingsItem(icon = Icons.Outlined.Opacity, title = "透明度与模糊",
                             subtitle = "浅色、深色分开设置", showArrow = true,
                             onClick = { showGlassSettings = true })
                         // 「柔化顶部边缘」11-01 并进本页下面的「键盘顶部样式」（圆角／直角／柔化三选一）。
@@ -306,7 +306,7 @@ private fun ThemeSettingsPage(
             item { KeyboardAppearanceSettings() }
             item {
                 SettingsSection(title = "桌面图标") {
-                    SettingsItem(icon = Icons.TwoTone.Apps, title = "图标设置",
+                    SettingsItem(icon = Icons.Outlined.Apps, title = "图标设置",
                         subtitle = if (com.kingzcheung.xime.ui.theme.IconAppearance.linked) "与视觉样式同步" else "独立选择",
                         onClick = openIcons, showArrow = true)
                 }
@@ -425,11 +425,11 @@ private fun CustomImageThemeSection(currentThemeId: String, imageTheme: Boolean,
         // 主图换了（调整页确认后 editing 清空）、顶上来或删了，这里跟着重组，图片排的第一张随之换。
         val main = if (hasImage) com.kingzcheung.xime.ui.theme.CustomImageTheme.imageSource(context) else null
         if (main == null) {
-            SettingsItem(icon = Icons.TwoTone.Image, title = "用自己的图片",
+            SettingsItem(icon = Icons.Outlined.Image, title = "用自己的图片",
                 subtitle = "从相册选择照片或 GIF 动图",
                 onClick = { pickOne() }, showArrow = true)
         } else {
-            SettingsToggleItem(icon = Icons.TwoTone.Image, title = "用自己的图片",
+            SettingsToggleItem(icon = Icons.Outlined.Image, title = "用自己的图片",
                 subtitle = if (imageOn) "换配色时保留背景图片"
                     else "关着时用配色的底色",
                 checked = imageOn, onCheckedChange = onUseImage)

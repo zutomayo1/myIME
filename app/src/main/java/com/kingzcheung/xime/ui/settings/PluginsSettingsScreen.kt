@@ -41,7 +41,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.twotone.Storefront
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -120,7 +120,7 @@ fun PluginsSettingsContent(
                 },
                 actions = {
                     IconButton(onClick = onNavigateToPluginMarket) {
-                        Icon(Icons.TwoTone.Storefront, contentDescription = "插件市场")
+                        Icon(Icons.Outlined.Storefront, contentDescription = "插件市场")
                     }
                     InstalledPluginActions()
                 },

@@ -37,14 +37,14 @@ data class SettingsTokens(
     val pageBackground: Color,
     val error: Color,
     // 形状
-    val cardCorner: Dp = 18.dp,
+    val cardCorner: Dp = 20.dp,
     val tileCorner: Dp = 12.dp,
     val fieldCorner: Dp = 26.dp,
     val navCorner: Dp = 28.dp,
     // 间距
     val screenPadding: Dp = 16.dp,
     val rowPadding: Dp = 12.dp,
-    val rowMinHeight: Dp = 62.dp,
+    val rowMinHeight: Dp = 64.dp,
     val iconTileSize: Dp = 40.dp,
     val iconSize: Dp = 21.dp,
     val sectionTop: Dp = 22.dp,

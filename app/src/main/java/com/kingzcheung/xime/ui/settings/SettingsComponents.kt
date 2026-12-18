@@ -154,7 +154,7 @@ internal fun SettingsListRow(title: String, detail: String, modifier: Modifier =
     Row(modifier.fillMaxWidth().heightIn(min = tokens.rowMinHeight).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp), fontWeight = FontWeight.Normal)
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp), fontWeight = FontWeight.Medium)
             if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp),
                 color = detailColor.takeOrElse { tokens.onSurfaceVariant })
         }
@@ -203,7 +203,7 @@ fun SettingsItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp, fontWeight = FontWeight.Medium),
                 color = tokens.onSurface
             )
             if (subtitle.isNotEmpty()) Text(
@@ -295,7 +295,7 @@ fun SettingsToggleItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp, fontWeight = FontWeight.Medium),
                 color = tokens.onSurface
             )
             if (subtitle.isNotEmpty()) Text(

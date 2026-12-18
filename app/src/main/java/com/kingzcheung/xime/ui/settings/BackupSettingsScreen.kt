@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.ContentPaste
-import androidx.compose.material.icons.twotone.Download
-import androidx.compose.material.icons.twotone.Person
-import androidx.compose.material.icons.twotone.Palette
-import androidx.compose.material.icons.twotone.Keyboard
-import androidx.compose.material.icons.twotone.Sync
-import androidx.compose.material.icons.twotone.Upload
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -289,14 +289,14 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
                 title = "备份内容",
                 content = {
                     SettingsToggleItem(
-                        icon = Icons.TwoTone.Person,
+                        icon = Icons.Outlined.Person,
                         title = "包含词库和学习记录",
                         subtitle = "自造词、词频和个人词库",
                         checked = includePersonal,
                         onCheckedChange = { includePersonal = it; BackupChoices.setIncludePersonal(context, it) }
                     )
                     SettingsToggleItem(
-                        icon = Icons.TwoTone.ContentPaste,
+                        icon = Icons.Outlined.ContentPaste,
                         title = "包含剪贴板历史",
                         subtitle = "没固定的剪贴板记录也备份",
                         checked = includeClipboardHistory,
@@ -334,7 +334,7 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
                                 enabled = !busy
                             ) {
                                 BusyIcon(busyOp == "export") {
-                                    Icon(Icons.TwoTone.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Outlined.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                                 }
                                 Text("导出备份", modifier = Modifier.padding(start = 6.dp))
                             }
@@ -347,7 +347,7 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
                                 enabled = !busy
                             ) {
                                 BusyIcon(busyOp == "import") {
-                                    Icon(Icons.TwoTone.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 }
                                 Text("从备份恢复", modifier = Modifier.padding(start = 6.dp))
                             }
@@ -394,7 +394,7 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
                                 enabled = !busy,
                             ) {
                                 BusyIcon(busyOp == "exportKeys") {
-                                    Icon(Icons.TwoTone.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Outlined.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                                 }
                                 Text("导出按键", modifier = Modifier.padding(start = 6.dp))
                             }
@@ -405,7 +405,7 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
                                 enabled = !busy,
                             ) {
                                 BusyIcon(busyOp == "readKeys" || busyOp == "importKeys") {
-                                    Icon(Icons.TwoTone.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 }
                                 Text("导入按键", modifier = Modifier.padding(start = 6.dp))
                             }
@@ -458,7 +458,7 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
                 content = {
                     val configured = remember { com.kingzcheung.xime.webdav.WebDav.isConfigured(context) }
                     SettingsItem(
-                        icon = Icons.TwoTone.Sync,
+                        icon = Icons.Outlined.Sync,
                         title = "WebDAV 云端备份",
                         subtitle = "填一次服务器，备份传到网盘，剪贴板同步也能用",
                         onClick = onOpenWebDav,
@@ -483,14 +483,14 @@ internal fun PortableMergeDialog(plan: PortableBackup.Plan, onDismiss: () -> Uni
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("只更新选中的项目。本机布局、账号和剪贴板保持不变。")
                 if (plan.hasInput) SettingsToggleItem(
-                    icon = Icons.TwoTone.Keyboard, title = "输入偏好",
+                    icon = Icons.Outlined.Keyboard, title = "输入偏好",
                     subtitle = "应用备份中兼容的输入设置", checked = input, onCheckedChange = { input = it })
                 if (plan.hasDisplay) SettingsToggleItem(
-                    icon = Icons.TwoTone.Palette, title = "外观与显示",
+                    icon = Icons.Outlined.Palette, title = "外观与显示",
                     subtitle = "应用兼容的主题和候选样式", checked = display, onCheckedChange = { display = it })
                 if (plan.hasPersonal) {
                     SettingsToggleItem(
-                        icon = Icons.TwoTone.Person, title = "个人数据",
+                        icon = Icons.Outlined.Person, title = "个人数据",
                         subtitle = "合并词库、短语和记忆", checked = personal, onCheckedChange = { personal = it })
                     Text("拼音词库 ${plan.cells.size} 个，短语 ${plan.phrases.size} 条，选词库 ${plan.databases.size} 个。")
                     if (plan.learning != null) Text("重复的联想记录取较高次数。")

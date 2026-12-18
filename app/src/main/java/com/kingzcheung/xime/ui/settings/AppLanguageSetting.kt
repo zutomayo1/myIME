@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.Translate
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -45,7 +45,7 @@ internal fun AppLanguageItem() {
     var picking by remember { mutableStateOf(false) }
     val supported = AppLanguages.supported
     SettingsItem(
-        icon = Icons.TwoTone.Translate,
+        icon = Icons.Outlined.Translate,
         title = stringResource(R.string.settings_app_language),
         subtitle = stringResource(if (supported) R.string.settings_app_language_summary
             else R.string.settings_app_language_summary_old_android),

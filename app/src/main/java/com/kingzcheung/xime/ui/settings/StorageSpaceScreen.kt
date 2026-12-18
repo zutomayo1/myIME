@@ -22,19 +22,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.twotone.Archive
-import androidx.compose.material.icons.twotone.ClosedCaption
-import androidx.compose.material.icons.twotone.CloudDownload
-import androidx.compose.material.icons.twotone.DataObject
-import androidx.compose.material.icons.twotone.Description
-import androidx.compose.material.icons.twotone.Draw
-import androidx.compose.material.icons.twotone.Extension
-import androidx.compose.material.icons.twotone.Folder
-import androidx.compose.material.icons.twotone.GraphicEq
-import androidx.compose.material.icons.twotone.Memory
-import androidx.compose.material.icons.twotone.RecordVoiceOver
-import androidx.compose.material.icons.twotone.Schedule
-import androidx.compose.material.icons.twotone.Widgets
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.DataObject
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Draw
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -429,21 +429,21 @@ internal fun storageClearShown(clearable: Boolean, sizeBytes: Long, cleaning: Bo
     clearable && (sizeBytes > 0 || cleaning)
 
 private fun categoryIcon(id: String): ImageVector = when (id) {
-    StorageStats.ID_MODELS -> Icons.TwoTone.Memory
-    StorageStats.ID_SPEECH_TUNING -> Icons.TwoTone.GraphicEq
-    StorageStats.ID_PERSONAL_HANDWRITING -> Icons.TwoTone.Draw
-    StorageStats.ID_HANDWRITING_SAMPLES -> Icons.TwoTone.Draw
-    StorageStats.ID_SAVED_CAPTIONS -> Icons.TwoTone.ClosedCaption
-    StorageStats.ID_SPEAKER -> Icons.TwoTone.RecordVoiceOver
-    StorageStats.ID_DEV_EXPORTS -> Icons.TwoTone.Folder
-    StorageStats.ID_SCHEMA_CACHE -> Icons.TwoTone.CloudDownload
-    StorageStats.ID_SCHEMAS -> Icons.TwoTone.Description
-    StorageStats.ID_MARKET_PACKAGES -> Icons.TwoTone.Archive
-    StorageStats.ID_PLUGINS -> Icons.TwoTone.Extension
-    StorageStats.ID_CLIPBOARD -> Icons.TwoTone.Widgets
-    StorageStats.ID_LOGS -> Icons.TwoTone.Schedule
-    StorageStats.ID_CACHE -> Icons.TwoTone.Folder
-    else -> Icons.TwoTone.DataObject
+    StorageStats.ID_MODELS -> Icons.Outlined.Memory
+    StorageStats.ID_SPEECH_TUNING -> Icons.Outlined.GraphicEq
+    StorageStats.ID_PERSONAL_HANDWRITING -> Icons.Outlined.Draw
+    StorageStats.ID_HANDWRITING_SAMPLES -> Icons.Outlined.Draw
+    StorageStats.ID_SAVED_CAPTIONS -> Icons.Outlined.ClosedCaption
+    StorageStats.ID_SPEAKER -> Icons.Outlined.RecordVoiceOver
+    StorageStats.ID_DEV_EXPORTS -> Icons.Outlined.Folder
+    StorageStats.ID_SCHEMA_CACHE -> Icons.Outlined.CloudDownload
+    StorageStats.ID_SCHEMAS -> Icons.Outlined.Description
+    StorageStats.ID_MARKET_PACKAGES -> Icons.Outlined.Archive
+    StorageStats.ID_PLUGINS -> Icons.Outlined.Extension
+    StorageStats.ID_CLIPBOARD -> Icons.Outlined.Widgets
+    StorageStats.ID_LOGS -> Icons.Outlined.Schedule
+    StorageStats.ID_CACHE -> Icons.Outlined.Folder
+    else -> Icons.Outlined.DataObject
 }
 
 private fun clearConfirmText(id: String): String = when (id) {

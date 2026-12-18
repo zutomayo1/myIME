@@ -4,12 +4,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.twotone.ViewModule
-import androidx.compose.material.icons.twotone.FilterAlt
-import androidx.compose.material.icons.twotone.Inventory
-import androidx.compose.material.icons.twotone.Translate
-import androidx.compose.material.icons.twotone.Abc
-import androidx.compose.material.icons.twotone.Download
+import androidx.compose.material.icons.outlined.ViewModule
+import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.Inventory
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.Abc
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ExpandMore
@@ -202,13 +202,13 @@ fun LanguageSettingsContent(onOpenSchemaResources: () -> Unit = {}, onOpenDouble
             // 语言 → 方案（导入、已安装、双拼）→ 导入方案的语言 → 输入设置（中文、英文、语言键）。
             item(key = "schema-resources") {
                 SettingsSection(title = "方案") {
-                    SettingsItem(Icons.TwoTone.Download, "导入方案", "选 Rime 方案文件或压缩包导入",
+                    SettingsItem(Icons.Outlined.Download, "导入方案", "选 Rime 方案文件或压缩包导入",
                         onClick = onImportSchema, showArrow = true)
-                    SettingsItem(Icons.TwoTone.Inventory, "已安装的方案",
+                    SettingsItem(Icons.Outlined.Inventory, "已安装的方案",
                         "启用、停用和排序输入方案", onClick = onOpenSchemaResources, showArrow = true)
-                    SettingsItem(Icons.TwoTone.ViewModule, "双拼方案",
+                    SettingsItem(Icons.Outlined.ViewModule, "双拼方案",
                         "选择双拼方案，或自建方案", onClick = onOpenDoublePinyin, showArrow = true)
-                    SettingsItem(Icons.TwoTone.FilterAlt, "辅助码",
+                    SettingsItem(Icons.Outlined.FilterAlt, "辅助码",
                         "打完拼音再补声调、笔画或形码筛字，整句也能用", onClick = onOpenAuxCode, showArrow = true)
                 }
             }
@@ -219,7 +219,7 @@ fun LanguageSettingsContent(onOpenSchemaResources: () -> Unit = {}, onOpenDouble
                 SettingsSection(title = "导入方案的语言") {
                     unlabeled.forEachIndexed { index, schema ->
                         if (index > 0) HorizontalDivider()
-                        SettingsItem(Icons.TwoTone.Translate, schema.name, "方案没标语言，点开选择",
+                        SettingsItem(Icons.Outlined.Translate, schema.name, "方案没标语言，点开选择",
                             onClick = { picking = schema }, showArrow = true,
                             status = if (schema.languageChosen || schema.language == InputLanguage.UNSPECIFIED) schema.language.displayName
                                 else "${schema.language.displayName}(自动)",
@@ -240,13 +240,13 @@ fun LanguageSettingsContent(onOpenSchemaResources: () -> Unit = {}, onOpenDouble
             // 中文输出、拼音纠错、模糊音和英文输入 11-02 各收进一页（原样搬过去，名字和存的值不变），这页只留入口。
             item(key = "input-settings") {
                 SettingsSection(title = "输入设置") {
-                    SettingsItem(Icons.TwoTone.Translate, "中文输入", "繁体、生僻字、拼音纠错、模糊音",
+                    SettingsItem(Icons.Outlined.Translate, "中文输入", "繁体、生僻字、拼音纠错、模糊音",
                         onClick = onOpenChineseInput, showArrow = true)
-                    SettingsItem(Icons.TwoTone.Abc, "英文输入", "自动切英文、自动加空格、邮箱后缀",
+                    SettingsItem(Icons.Outlined.Abc, "英文输入", "自动切英文、自动加空格、邮箱后缀",
                         onClick = onOpenEnglishInput, showArrow = true)
                     if (InputLanguage.JAPANESE in languages) {
                         HorizontalDivider()
-                        SettingsItem(Icons.TwoTone.Translate, "日语输入", "假名直出、长音键、手写笔顺容错、查词读音",
+                        SettingsItem(Icons.Outlined.Translate, "日语输入", "假名直出、长音键、手写笔顺容错、查词读音",
                             onClick = onOpenJapaneseInput, showArrow = true)
                     }
                 }

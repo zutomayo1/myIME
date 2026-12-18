@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.twotone.ModelTraining
-import androidx.compose.material.icons.twotone.Inventory
+import androidx.compose.material.icons.outlined.ModelTraining
+import androidx.compose.material.icons.outlined.Inventory
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.VolunteerActivism
+import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,15 +48,15 @@ fun HandwritingSettingsContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             HandwritingSettings()
             SettingsSection(title = "手写模型", content = {
-                SettingsItem(Icons.TwoTone.Inventory, "已安装的手写模型",
+                SettingsItem(Icons.Outlined.Inventory, "已安装的手写模型",
                     "切换或删除手写模型", onClick = onOpenModels, showArrow = true)
             })
             SettingsSection(title = "改进手写", content = {
                 if (devTools) {
-                    SettingsItem(Icons.TwoTone.ModelTraining, "手写训练",
+                    SettingsItem(Icons.Outlined.ModelTraining, "手写训练",
                         "按题写字，导出训练或贡献给作者", onClick = onOpenTraining, showArrow = true)
                 } else {
-                    SettingsItem(Icons.TwoTone.VolunteerActivism, "贡献手写样本",
+                    SettingsItem(Icons.Outlined.VolunteerActivism, "贡献手写样本",
                         "按题写字，分享或上传给作者训练手写模型", onClick = onOpenContribute, showArrow = true)
                 }
             })

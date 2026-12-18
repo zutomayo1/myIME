@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.QueryStats
+import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -94,7 +94,7 @@ fun TypingStatsScreen(onBack: () -> Unit) {
             CorrectionCard(stats)
             FunCard(stats)
             SettingsSection(title = "设置", content = {
-                SettingsToggleItem(Icons.TwoTone.QueryStats, "记录打字统计", "关闭后停止计数，已有数据保留",
+                SettingsToggleItem(Icons.Outlined.QueryStats, "记录打字统计", "关闭后停止计数，已有数据保留",
                     checked = enabled, onCheckedChange = { enabled = it; TypingStats.setEnabled(context, it) },
                     costItem = com.kingzcheung.xime.settings.PerformanceCosts.Item.TYPING_STATS)
             })

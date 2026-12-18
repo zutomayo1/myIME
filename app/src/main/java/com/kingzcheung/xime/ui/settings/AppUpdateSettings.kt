@@ -12,9 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.twotone.NewReleases
-import androidx.compose.material.icons.twotone.SystemUpdate
-import androidx.compose.material.icons.twotone.Update
+import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -113,7 +113,7 @@ internal fun AppUpdateSection() {
     SettingsSection(title = "版本更新") {
         val status = updateStatus(state)
         SettingsItem(
-            icon = Icons.TwoTone.SystemUpdate,
+            icon = Icons.Outlined.SystemUpdate,
             title = "检查更新",
             subtitle = updateSubtitle(state),
             status = status?.first,
@@ -141,7 +141,7 @@ internal fun AppUpdateSection() {
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             )
             SettingsItem(
-                icon = Icons.TwoTone.SystemUpdate,
+                icon = Icons.Outlined.SystemUpdate,
                 title = "改下${editionName(other)}",
                 subtitle = "${release.version} ${editionName(other)} ${formatModelMegabytes(other.sizeBytes)}，" +
                     (if (toFull) "内置模型，可离线使用" else "不含模型，可按需下载") + "，点击下载",
@@ -154,7 +154,7 @@ internal fun AppUpdateSection() {
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         )
         SettingsToggleItem(
-            icon = Icons.TwoTone.Update,
+            icon = Icons.Outlined.Update,
             title = "自动检查更新",
             subtitle = "有新版本时提示，不自动下载",
             checked = autoCheck,
@@ -288,7 +288,7 @@ internal fun AppUpdateHomeNotice(state: AppUpdateState, release: AppRelease, onS
     }
     SettingsSection(title = "版本更新") {
         SettingsItem(
-            icon = Icons.TwoTone.SystemUpdate,
+            icon = Icons.Outlined.SystemUpdate,
             title = "CyIME ${release.version} 可以更新",
             subtitle = subtitle,
             status = "新版本",
@@ -306,7 +306,7 @@ internal fun ReleaseNotesHomeNotice(onOpen: () -> Unit, onDismiss: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 SettingsItem(
-                    icon = Icons.TwoTone.NewReleases,
+                    icon = Icons.Outlined.NewReleases,
                     title = "已更新到 CyIME ${BuildConfig.VERSION_NAME}",
                     subtitle = "查看本次更新内容",
                     onClick = onOpen,

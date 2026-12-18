@@ -2201,8 +2201,8 @@ Ctrl(左下角 !@# 键)	Ctrl (the !@# key at bottom left)
 调整尺寸	Resize
 编辑排列	Edit order
 显示键盘	Show keyboard
-选择 CyIME	Select CyIME
-启用 CyIME	Enable CyIME
+选择 Zuto	Select Zuto
+启用 Zuto	Enable Zuto
 打「加号」「问号」「括号」这类符号名时，在词后面多出对应的符号(+、？、（）)，词本身的位置不变。	When you type symbol names like “加号” “问号” “括号”, the matching symbol (+, ？, （）) is added after the word, without moving the word itself.
 加号	=
 打 xita、pi、alpha 这类字母名时，第 3 个候选给出希腊字母(θ、π、α)，前两个词不变。	When you type letter names like xita, pi, alpha, the 3rd candidate gives the Greek letter (θ, π, α); the first two words stay.
@@ -3214,7 +3214,7 @@ CPU 实测 	CPU benchmark
 设置向导	Setup wizard
 按顺序完成下面三项，即可开始输入。	Complete the three steps below in order to start typing.
 待启用	To enable
-在系统输入法列表中打开 CyIME，返回后会自动检查。	Turn on CyIME in the system keyboard list; it's checked automatically when you come back.
+在系统输入法列表中打开 Zuto，返回后会自动检查。	Turn on Zuto in the system keyboard list; it's checked automatically when you come back.
 去系统设置启用	Enable in system settings
 准备输入方案	Prepare input schemes
 准备中	Preparing
@@ -3253,17 +3253,17 @@ CPU 实测 	CPU benchmark
 重试准备	Retry preparation
 用全拼、双拼还是五笔，26 键、14 键还是九键，完成后下一页会问你。	Full pinyin, Shuangpin or Wubi, QWERTY, 14-key or 9-key: the next page asks once this is done.
 选择其他方案(可选)	Choose other schemes (optional)
-切换到 CyIME	Switch to CyIME
+切换到 Zuto	Switch to Zuto
 已切换	Switched
 待切换	To switch
-启用并准备完成后，在输入法选择器中选中 CyIME。	Once enabled and prepared, choose CyIME in the keyboard picker.
-去系统设置选择 CyIME	Choose CyIME in system settings
+启用并准备完成后，在输入法选择器中选中 Zuto。	Once enabled and prepared, choose Zuto in the keyboard picker.
+去系统设置选择 Zuto	Choose Zuto in system settings
 仍用输入法选择框	Use the keyboard picker anyway
 ✓ 设置成功，可以开始输入了	✓ All set; you can start typing
 开始使用	Get started
 完成三项后即可开始使用	Start once all three steps are done
-vivo / iQOO(OriginOS)的输入法选择框可能是空的。请点下面按钮打开系统输入法设置，在「默认输入法」(或「当前输入法」)里选 CyIME；如果打开的页面里没有，就进	On vivo / iQOO (OriginOS) the keyboard picker may be empty. Tap the button below to open the system keyboard settings and choose CyIME under “Default keyboard” (or “Current keyboard”); if it's not on that page, go to
-在「默认输入法」(或「当前输入法」)里选 CyIME；如果打开的页面里没有，就进「设置 → 系统管理(或更多设置)→ 语言与输入法 → 默认输入法」，也可以在设置顶部搜索「默认输入法」。	choose CyIME under “Default keyboard” (or “Current keyboard”); if it's not on that page, go to “Settings → System management (or More settings) → Languages & input → Default keyboard”, or search “Default keyboard” at the top of settings.
+vivo / iQOO(OriginOS)的输入法选择框可能是空的。请点下面按钮打开系统输入法设置，在「默认输入法」(或「当前输入法」)里选 Zuto；如果打开的页面里没有，就进	On vivo / iQOO (OriginOS) the keyboard picker may be empty. Tap the button below to open the system keyboard settings and choose Zuto under “Default keyboard” (or “Current keyboard”); if it's not on that page, go to
+在「默认输入法」(或「当前输入法」)里选 Zuto；如果打开的页面里没有，就进「设置 → 系统管理(或更多设置)→ 语言与输入法 → 默认输入法」，也可以在设置顶部搜索「默认输入法」。	choose Zuto under “Default keyboard” (or “Current keyboard”); if it's not on that page, go to “Settings → System management (or More settings) → Languages & input → Default keyboard”, or search “Default keyboard” at the top of settings.
 「设置 → 系统管理(或更多设置)→ 语言与输入法 → 默认输入法」，也可以在设置顶部搜索「默认输入法」。	“Settings → System management (or More settings) → Languages & input → Default keyboard”, or search “Default keyboard” at the top of settings.
 加一格	Add a slot
 第 {0} 格	Slot {0}
@@ -4719,7 +4719,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 在另一台设备的剪贴板同步页点击「扫码连接」并扫描二维码。两台设备需连接同一 Wi-Fi。	On the other device, tap Scan to connect in Clipboard sync and scan the code. Both devices must use the same Wi-Fi.
 选择声母或韵母，再点击要分配的按键。	Select an initial or final, then tap the key to assign.
 删除此双拼方案？	Delete this double pinyin scheme?
-部分设备无法读取启用状态。若已在系统设置中启用 CyIME 且可正常输入，可跳过此步骤。	Some devices cannot report keyboard status. If CyIME is enabled and working, skip this step.
+部分设备无法读取启用状态。若已在系统设置中启用 Zuto 且可正常输入，可跳过此步骤。	Some devices cannot report keyboard status. If Zuto is enabled and working, skip this step.
 前往发布页查看	View release page
 仅连接指定的接口地址	Connect only to the specified endpoint
 请先在「WebDAV 同步与备份」中填写网盘地址、账号和应用密码，无需重复填写。	Enter the server address, account and app password once under WebDAV sync and backup.

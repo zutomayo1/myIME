@@ -24,6 +24,6 @@ internal object SettingsDuplicateAllow {
 
     /** 工具栏按钮共用一个图标：图标 → 理由。 */
     val sharedToolbarIcons: Map<String, String> = mapOf(
-        "Icons.TwoTone.SwipeRight" to "九键拂动只在九键、14 键滑选只在 14 键出现，排列页也只列当前键盘的，不会同时看到",
+        "Icons.Outlined.SwipeRight" to "九键拂动只在九键、14 键滑选只在 14 键出现，排列页也只列当前键盘的，不会同时看到",
     )
 }

@@ -22,14 +22,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.twotone.CreateNewFolder
-import androidx.compose.material.icons.twotone.Email
-import androidx.compose.material.icons.twotone.Folder
-import androidx.compose.material.icons.twotone.Image
-import androidx.compose.material.icons.twotone.Link
-import androidx.compose.material.icons.twotone.Phone
-import androidx.compose.material.icons.twotone.Place
-import androidx.compose.material.icons.twotone.TextFields
+import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -138,7 +138,7 @@ fun ClipboardGroupSettingsContent(onBack: () -> Unit) {
                 }
                 item(key = "add") {
                     ClipboardSettingsRow(first = false, last = true) {
-                        SettingsItem(icon = Icons.TwoTone.CreateNewFolder, title = "新建分组",
+                        SettingsItem(icon = Icons.Outlined.CreateNewFolder, title = "新建分组",
                             subtitle = "比如常用语、工作、家人", onClick = { naming = ClipboardGroup("", "") })
                     }
                 }
@@ -210,7 +210,7 @@ private fun ClipboardGroupRow(name: String, detail: String, modifier: Modifier =
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.TwoTone.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+            Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(16.dp))
@@ -255,12 +255,12 @@ private fun ClipboardGroupNameDialog(group: ClipboardGroup, groups: List<Clipboa
 }
 
 private fun ClipboardFilter.icon(): ImageVector = when (this) {
-    ClipboardFilter.LINK -> Icons.TwoTone.Link
-    ClipboardFilter.ADDRESS -> Icons.TwoTone.Place
-    ClipboardFilter.PHONE -> Icons.TwoTone.Phone
-    ClipboardFilter.EMAIL -> Icons.TwoTone.Email
-    ClipboardFilter.IMAGE -> Icons.TwoTone.Image
-    else -> Icons.TwoTone.TextFields
+    ClipboardFilter.LINK -> Icons.Outlined.Link
+    ClipboardFilter.ADDRESS -> Icons.Outlined.Place
+    ClipboardFilter.PHONE -> Icons.Outlined.Phone
+    ClipboardFilter.EMAIL -> Icons.Outlined.Email
+    ClipboardFilter.IMAGE -> Icons.Outlined.Image
+    else -> Icons.Outlined.TextFields
 }
 
 private fun ClipboardFilter.description(): String = when (this) {

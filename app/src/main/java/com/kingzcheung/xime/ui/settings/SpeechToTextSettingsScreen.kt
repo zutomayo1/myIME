@@ -15,12 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.GraphicEq
-import androidx.compose.material.icons.twotone.Tune
-import androidx.compose.material.icons.twotone.RecordVoiceOver
-import androidx.compose.material.icons.twotone.Computer
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.twotone.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
@@ -72,7 +72,7 @@ private fun VoiceOtherAudioItem() {
     val context = LocalContext.current
     var current by remember { mutableStateOf(SettingsPreferences.getSttOtherAudio(context)) }
     var picking by remember { mutableStateOf(false) }
-    SettingsItem(icon = Icons.AutoMirrored.TwoTone.VolumeOff, title = "屏蔽外放音",
+    SettingsItem(icon = Icons.AutoMirrored.Outlined.VolumeOff, title = "屏蔽外放音",
         subtitle = "说话时压低或暂停正在放的音乐、视频", status = current.label, onClick = { picking = true })
     if (picking) AlertDialog(
         onDismissRequest = { picking = false },
@@ -150,7 +150,7 @@ fun SpeechToTextSettingsContent(
             // 语音总开关放在页内最上面（以前挂在首页那一行上，进来反而找不到）。
             var sttEnabled by remember { mutableStateOf(SettingsPreferences.isSttEnabled(context)) }
             SettingsSection(title = "语音输入") {
-                SettingsToggleItem(icon = Icons.TwoTone.GraphicEq, title = "语音转文本",
+                SettingsToggleItem(icon = Icons.Outlined.GraphicEq, title = "语音转文本",
                     subtitle = if (sttEnabled) "点工具栏麦克风说话，转成文字"
                         else "关着时不显示麦克风，也不下载语音模型",
                     subtitleJumps = listOf("按键与手势 › 长按空格"),
@@ -161,18 +161,18 @@ fun SpeechToTextSettingsContent(
                     // 屏蔽外放音：用户 11-04 要的，选项照他的截图，默认不屏蔽（VoiceAudioFocus）。
                     VoiceOtherAudioItem()
                     var pillResume by remember { mutableStateOf(SettingsPreferences.isSttPillResume(context)) }
-                    SettingsToggleItem(icon = Icons.TwoTone.RecordVoiceOver, title = "连续语音",
+                    SettingsToggleItem(icon = Icons.Outlined.RecordVoiceOver, title = "连续语音",
                         subtitle = "发完消息后在同一个输入框里接着听",
                         checked = pillResume, onCheckedChange = { pillResume = it; SettingsPreferences.setSttPillResume(context, it) })
                     // #309：骑车等手不方便时戴蓝牙耳机说话。默认关，用手机麦克风。
                     var bluetoothMic by remember { mutableStateOf(SettingsPreferences.isSttBluetoothMic(context)) }
-                    SettingsToggleItem(icon = Icons.TwoTone.RecordVoiceOver, title = "用蓝牙耳机的麦克风",
+                    SettingsToggleItem(icon = Icons.Outlined.RecordVoiceOver, title = "用蓝牙耳机的麦克风",
                         subtitle = "连着蓝牙耳机时用耳机收音；说话时耳机里的音乐会暂时变成通话音质",
                         checked = bluetoothMic, onCheckedChange = { bluetoothMic = it; SettingsPreferences.setSttBluetoothMic(context, it) })
                     // 隔空输入（用户 11-02 要的，参照微信）：默认关；走剪贴板同步已配对的电脑。
                     var remoteTyping by remember { mutableStateOf(SettingsPreferences.isSttRemoteTyping(context)) }
                     val computers = com.kingzcheung.xime.clipboard.sync.WindowsDevices.saved.value
-                    SettingsToggleItem(icon = Icons.TwoTone.Computer, title = "隔空输入",
+                    SettingsToggleItem(icon = Icons.Outlined.Computer, title = "隔空输入",
                         subtitle = if (computers.isEmpty()) "说的话发到电脑上，需先在「剪贴板同步」连上电脑"
                             else "说的话发到电脑上，不在手机上屏",
                         checked = remoteTyping, onCheckedChange = { remoteTyping = it; SettingsPreferences.setSttRemoteTyping(context, it) })
@@ -183,7 +183,7 @@ fun SpeechToTextSettingsContent(
 
             // 模型名（Paraformer、SenseVoice…）多数人看不懂：先给一个按手机和用法自动选好的入口。
             SettingsSection(title = "不知道怎么选") {
-                SettingsItem(icon = Icons.TwoTone.Tune, title = "按设备推荐配置",
+                SettingsItem(icon = Icons.Outlined.Tune, title = "按设备推荐配置",
                     subtitle = "回答几个问题，选好语音模型",
                     onClick = onNavigateToSetupGuide, showArrow = true)
             }
@@ -294,7 +294,7 @@ internal fun OnlineTextCorrectionSection(
 
     SettingsSection(title = "在线文本校正") {
         SettingsToggleItem(
-            icon = Icons.TwoTone.Tune,
+            icon = Icons.Outlined.Tune,
             title = "本地识别后在线校正",
             subtitle = "本地边说边出字，松手后将识别文字发给在线模型校正同音字（服务商：$providerLabel）；不上传录音，无痕模式、密码框及超时自动用本地结果",
             checked = enabled && useLocal && configured,
@@ -543,13 +543,13 @@ internal fun OnlineSpeechApiSection(onUseLocalChanged: (Boolean) -> Unit = {}) {
         }
         // 装了语音插件才出现：上面的内置接口和每个插件各一行，点哪行用哪一路；插件的接口在它自己的插件页里填。
         if (plugins.isNotEmpty()) {
-            SettingsItem(icon = Icons.TwoTone.GraphicEq, title = "上面填的接口",
+            SettingsItem(icon = Icons.Outlined.GraphicEq, title = "上面填的接口",
                 subtitle = if (route == api.BUILTIN_ID) "在线语音用这一路" else "点击切换语音服务",
                 status = if (route == api.BUILTIN_ID) "正在用" else null,
                 onClick = { choose(api.BUILTIN_ID) })
             plugins.forEach { (id, _) ->
                 val chosen = id == route
-                SettingsItem(icon = Icons.TwoTone.GraphicEq, title = pluginNames[id] ?: id,
+                SettingsItem(icon = Icons.Outlined.GraphicEq, title = pluginNames[id] ?: id,
                     subtitle = if (!chosen) "点击切换到此插件"
                         else if (routeReady(id)) "当前在线语音插件"
                         else "请先在「扩展 › 插件」中打开插件设置，配置服务接口",
@@ -557,7 +557,7 @@ internal fun OnlineSpeechApiSection(onUseLocalChanged: (Boolean) -> Unit = {}) {
                     onClick = { choose(id) })
             }
         }
-        if (routeReady(route)) SettingsToggleItem(icon = Icons.TwoTone.GraphicEq, title = "优先使用在线语音",
+        if (routeReady(route)) SettingsToggleItem(icon = Icons.Outlined.GraphicEq, title = "优先使用在线语音",
             subtitle = "在线识别失败时改用本地模型",
             checked = preferOnline, onCheckedChange = {
                 preferOnline = it

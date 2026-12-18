@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.Backup
-import androidx.compose.material.icons.twotone.Speed
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,7 +57,7 @@ fun OtherSettingsContent(onBack: () -> Unit, onNavigateToRoute: (String) -> Unit
         ) {
             SettingsSection(title = stringResource(R.string.section_system), searchKey = "其他设置", content = {
                 SettingsItem(
-                    icon = Icons.TwoTone.Backup,
+                    icon = Icons.Outlined.Backup,
                     title = stringResource(R.string.item_backup_title), searchKey = "备份与恢复",
                     subtitle = stringResource(R.string.item_backup_summary),
                     onClick = { onNavigateToRoute(SettingsRoutes.Backup) },
@@ -69,7 +69,7 @@ fun OtherSettingsContent(onBack: () -> Unit, onNavigateToRoute: (String) -> Unit
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 SettingsItem(
-                    icon = Icons.TwoTone.Speed,
+                    icon = Icons.Outlined.Speed,
                     title = stringResource(R.string.item_performance_title), searchKey = "性能与省电",
                     subtitle = stringResource(R.string.item_performance_summary),
                     onClick = { onNavigateToRoute(SettingsRoutes.Performance) },

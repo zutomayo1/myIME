@@ -8,8 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.ContentCut
-import androidx.compose.material.icons.twotone.Keyboard
+import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material3.*
 import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.runtime.*
@@ -53,7 +53,7 @@ internal fun DoublePinyinRawPreeditToggle() {
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    SettingsToggleItem(Icons.TwoTone.Keyboard, "双拼编码显示全拼",
+    SettingsToggleItem(Icons.Outlined.Keyboard, "双拼编码显示全拼",
         "编码显示成全拼，如 shuang pin",
         checked = enabled, onCheckedChange = { on ->
             SpellingPatches.setDoublePinyinRawPreedit(context, !on)
@@ -135,7 +135,7 @@ fun DoublePinyinSettingsContent(onBack: () -> Unit) {
                 var abbreviation by remember { mutableStateOf(SpellingPatches.doublePinyinAbbreviation(context)) }
                 Column(Modifier.settingsSearchAnchor("双拼简拼")) {
                     SettingsSection(title = "通用") {
-                        SettingsToggleItem(Icons.TwoTone.ContentCut, "双拼简拼",
+                        SettingsToggleItem(Icons.Outlined.ContentCut, "双拼简拼",
                             "只打声母也出词，如 wxzf 出“微信支付”",
                             checked = abbreviation, onCheckedChange = { on ->
                                 SpellingPatches.setDoublePinyinAbbreviation(context, on)

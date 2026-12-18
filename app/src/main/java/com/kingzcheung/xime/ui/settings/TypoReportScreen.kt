@@ -17,8 +17,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.twotone.Edit
-import androidx.compose.material.icons.twotone.ReportProblem
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -154,7 +154,7 @@ fun TypoReportScreen(onBack: () -> Unit) {
             item {
                 SettingsSection(title = "记录设置", content = {
                     SettingsToggleItem(
-                        icon = Icons.TwoTone.ReportProblem,
+                        icon = Icons.Outlined.ReportProblem,
                         title = "自动记录错词",
                         subtitle = if (TypoReports.uploadAvailable())
                             "删除后重新输入或首选词有误的句子仅保存在本机，勾选后可上传或分享。"
@@ -252,7 +252,7 @@ private fun TypoReportRow(
                 style = MaterialTheme.typography.bodySmall, color = muted, fontFamily = FontFamily.Monospace)
         }
         IconButton(enabled = enabled, onClick = onEdit) {
-            Icon(Icons.TwoTone.Edit, contentDescription = "编辑预期输入内容", tint = muted)
+            Icon(Icons.Outlined.Edit, contentDescription = "编辑预期输入内容", tint = muted)
         }
         IconButton(enabled = enabled, onClick = onDelete) {
             Icon(Icons.Default.Delete, contentDescription = "删除此记录", tint = muted)

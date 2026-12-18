@@ -22,23 +22,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.twotone.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.twotone.BugReport
-import androidx.compose.material.icons.twotone.Code
-import androidx.compose.material.icons.twotone.Description
-import androidx.compose.material.icons.twotone.EmojiEmotions
-import androidx.compose.material.icons.twotone.Favorite
-import androidx.compose.material.icons.twotone.Feedback
-import androidx.compose.material.icons.twotone.NewReleases
-import androidx.compose.material.icons.twotone.PersonOutline
-import androidx.compose.material.icons.twotone.PrivacyTip
-import androidx.compose.material.icons.twotone.Storage
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.Feedback
+import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -268,7 +268,7 @@ fun AboutContent(
             
             SettingsSection(title = "项目与开源") {
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.Code,
+                    icon = Icons.Outlined.Code,
                     title = "开源仓库",
                     subtitle = "github.com/Cyletix/CyIME",
                     onClick = { uriHandler.openUri("https://github.com/Cyletix/CyIME") },
@@ -287,7 +287,7 @@ fun AboutContent(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.BugReport,
+                    icon = Icons.Outlined.BugReport,
                     title = "GitHub Issues",
                     subtitle = "公开缺陷追踪与功能建议",
                     onClick = { uriHandler.openUri("https://github.com/Cyletix/CyIME/issues") },
@@ -306,7 +306,7 @@ fun AboutContent(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.PersonOutline,
+                    icon = Icons.Outlined.PersonOutline,
                     title = "开发者主页",
                     subtitle = "Cyletix · github.com/Cyletix",
                     onClick = { uriHandler.openUri("https://github.com/Cyletix") },
@@ -325,7 +325,7 @@ fun AboutContent(
 
             SettingsSection(title = "更新与诊断") {
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.NewReleases,
+                    icon = Icons.Outlined.NewReleases,
                     title = "更新内容",
                     subtitle = "本机内置各版本更新说明与提示开关",
                     onClick = onNavigateToReleaseNotes
@@ -336,7 +336,7 @@ fun AboutContent(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.Feedback,
+                    icon = Icons.Outlined.Feedback,
                     title = "问题反馈",
                     subtitle = "提交 GitHub Issue 或导出脱敏诊断包",
                     onClick = onNavigateToFeedback
@@ -347,7 +347,7 @@ fun AboutContent(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.Storage,
+                    icon = Icons.Outlined.Storage,
                     title = "存储空间",
                     subtitle = "查看运行内存、本地存储占用并按项清理",
                     onClick = onNavigateToStorageSpace
@@ -358,7 +358,7 @@ fun AboutContent(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.BugReport,
+                    icon = Icons.Outlined.BugReport,
                     title = "日志查看器",
                     subtitle = "查看或导出本机运行与崩溃日志",
                     onClick = onNavigateToLogViewer
@@ -369,7 +369,7 @@ fun AboutContent(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.Description,
+                    icon = Icons.Outlined.Description,
                     title = "使用文档",
                     subtitle = "查看在线功能说明与常见问题",
                     onClick = { uriHandler.openUri("https://github.com/Cyletix/CyIME/blob/main/docs/usage.md") },
@@ -389,7 +389,7 @@ fun AboutContent(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
                     SettingsToggleItem(
-                        icon = Icons.TwoTone.BugReport,
+                        icon = Icons.Outlined.BugReport,
                         title = "调试日志",
                         subtitle = "记录详细调试信息用于本机排查",
                         checked = verboseLoggingEnabled,
@@ -404,7 +404,7 @@ fun AboutContent(
 
             SettingsSection(title = "许可与声明") {
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.PrivacyTip,
+                    icon = Icons.Outlined.PrivacyTip,
                     title = "隐私策略",
                     subtitle = "本地处理边界、可选联网功能与数据同步说明",
                     onClick = onNavigateToPrivacy
@@ -415,7 +415,7 @@ fun AboutContent(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.Description,
+                    icon = Icons.Outlined.Description,
                     title = "开源许可证",
                     subtitle = "GNU GPLv3 及第三方开源组件许可清单",
                     onClick = onNavigateToLicenses
@@ -426,7 +426,7 @@ fun AboutContent(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 AboutSettingsRow(
-                    icon = Icons.TwoTone.Favorite,
+                    icon = Icons.Outlined.Favorite,
                     title = "鸣谢",
                     subtitle = "上游项目、词库方案与社区贡献致谢",
                     onClick = onNavigateToCredits
@@ -438,7 +438,7 @@ fun AboutContent(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
                     SettingsToggleItem(
-                        icon = Icons.TwoTone.EmojiEmotions,
+                        icon = Icons.Outlined.EmojiEmotions,
                         title = "启用开屏广告",
                         subtitle = "",
                         checked = launchAdEgg,

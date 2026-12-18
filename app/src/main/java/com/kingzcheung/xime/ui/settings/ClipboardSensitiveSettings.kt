@@ -1,7 +1,7 @@
 package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.Lock
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -43,7 +43,7 @@ internal fun ClipboardSensitiveSetting(inSection: Boolean = true) {
 @Composable
 internal fun ClipboardSensitiveSettingCard(enabled: Boolean, inSection: Boolean = true, onToggle: (Boolean) -> Unit) {
     val row = @Composable {
-        SettingsToggleItem(Icons.TwoTone.Lock, "记录密码等敏感内容",
+        SettingsToggleItem(Icons.Outlined.Lock, "记录密码等敏感内容",
             "复制的密码也记下来，显示成圆点，1 小时后自动删除",
             enabled, onToggle)
     }

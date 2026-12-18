@@ -7,8 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.Devices
-import androidx.compose.material.icons.twotone.Sms
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material3.MaterialTheme
 import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.runtime.*
@@ -127,14 +127,14 @@ internal fun VerificationCodeSettingsCard(enabled: Boolean, denied: Boolean, rec
 private fun VerificationCodeRows(enabled: Boolean, denied: Boolean, receiveStatus: List<String>, sendToDevices: Boolean, sendLock: String?,
     sendStatus: List<String>, onSendToDevices: (Boolean) -> Unit, onToggle: (Boolean) -> Unit) {
         Column {
-            SettingsToggleItem(Icons.TwoTone.Sms, "新短信验证码自动复制",
+            SettingsToggleItem(Icons.Outlined.Sms, "新短信验证码自动复制",
                 "只复制新短信里的验证码，不读历史短信、不进剪贴板历史，10 分钟后删除",
                 enabled, onToggle)
             for (line in receiveStatus) Text(line, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (denied) Text("未获得短信权限。请在系统设置 → 应用 → CyIME → 权限里允许接收短信，再回到这里。",
                 modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
-            SettingsToggleItem(Icons.TwoTone.Devices, "验证码发到其他设备",
+            SettingsToggleItem(Icons.Outlined.Devices, "验证码发到其他设备",
                 "只发给已配对的设备，不进历史，3 分钟后清除",
                 sendToDevices && sendLock == null, onSendToDevices, lockMessage = sendLock)
             for (line in sendStatus) Text(line, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),

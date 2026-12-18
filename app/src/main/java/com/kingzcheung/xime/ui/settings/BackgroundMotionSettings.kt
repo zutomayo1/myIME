@@ -42,7 +42,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.Animation
+import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material3.MaterialTheme
 import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.runtime.Composable
@@ -82,7 +82,7 @@ import com.kingzcheung.xime.ui.theme.withBackgroundMotion
 internal fun ColumnScope.BackgroundMotionSettingsItems() {
     val context = LocalContext.current
     val settings = rememberBackgroundMotionSettings()
-    SettingsToggleItem(icon = Icons.TwoTone.Animation, title = "动态背景",
+    SettingsToggleItem(icon = Icons.Outlined.Animation, title = "动态背景",
         subtitle = "背景图片缓慢移动，省电或系统关闭动画时暂停",
         checked = settings.enabled,
         onCheckedChange = { BackgroundMotionPreferences.setEnabled(context, it) },

@@ -15,9 +15,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.Download
-import androidx.compose.material.icons.twotone.Sync
-import androidx.compose.material.icons.twotone.Upload
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -184,7 +184,7 @@ fun ClipboardSyncSettingsContent(
             }
             SettingsSection(title = "WebDAV", content = {
                 SettingsItem(
-                    icon = Icons.TwoTone.Sync,
+                    icon = Icons.Outlined.Sync,
                     title = "WebDAV 同步与备份",
                     subtitle = "网盘账户用于跨网络同步和云端备份",
                     onClick = onOpenWebDav,
@@ -195,7 +195,7 @@ fun ClipboardSyncSettingsContent(
             Button(onClick = onNavigateToPlugins) { Text("管理其他同步服务") }
             if (activePlugin != null && activePlugin?.first != com.kingzcheung.xime.clipboard.sync.WindowsDevices.ID) SettingsSection(title = "同步开关", content = {
                 SettingsToggleItem(
-                    icon = Icons.TwoTone.Sync,
+                    icon = Icons.Outlined.Sync,
                     title = "启用所选服务",
                     subtitle = "开启后剪贴板文字会发送到所选服务",
                     checked = enabled,
@@ -232,7 +232,7 @@ internal fun ClipboardPullIntervalSetting() {
             }
         }
         SettingsToggleItem(
-            icon = Icons.TwoTone.Download,
+            icon = Icons.Outlined.Download,
             title = "键盘开着时一直拉取",
             subtitle = "按上面的间隔反复拉，请求会变多",
             checked = keepPulling,
@@ -293,7 +293,7 @@ internal fun ClipboardExportSetting() {
     // 12-07：原来是一整组（三个格式单选 + 一个开关 + 一个按钮）。改成一行，点了再在对话框里选格式。
     var choosing by remember { mutableStateOf(false) }
     SettingsItem(
-        icon = Icons.TwoTone.Upload,
+        icon = Icons.Outlined.Upload,
         title = "导出剪贴板",
         subtitle = message ?: if (busy) "正在导出…" else "存成 TXT、Markdown 或 JSON 文件，不含图片",
         onClick = { if (!busy) choosing = true },
@@ -366,7 +366,7 @@ internal fun ClipboardImportSetting() {
     }
     // 12-07：原来是一整组带说明和大按钮；改成一行，点了直接选文件。
     SettingsItem(
-        icon = Icons.TwoTone.Download,
+        icon = Icons.Outlined.Download,
         title = "导入剪贴板",
         subtitle = message ?: if (busy) "正在导入…" else "选导出过的文件，已有的不会重复",
         onClick = { if (!busy) launcher.launch(arrayOf("text/*", "application/json", "application/octet-stream")) },

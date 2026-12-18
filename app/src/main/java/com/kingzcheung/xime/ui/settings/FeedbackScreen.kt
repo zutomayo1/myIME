@@ -28,8 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.twotone.BugReport
-import androidx.compose.material.icons.twotone.Visibility
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -202,7 +202,7 @@ fun FeedbackScreen(onBack: () -> Unit) {
                     "输入内容会在记录前替换为字数标记（如“〔3字〕”）。无痕模式和密码框中不记录。日志保存在本机，发送前可预览。")
                 SettingsSection(title = "公开问题追踪") {
                     SettingsItem(
-                        icon = Icons.TwoTone.BugReport,
+                        icon = Icons.Outlined.BugReport,
                         title = "GitHub Issues",
                         subtitle = "查看已知问题与修复进度，或直接在 GitHub 提交反馈",
                         onClick = { uriHandler.openUri(GITHUB_ISSUES_URL) },
@@ -306,7 +306,7 @@ private fun RecordingRow(rec: Recording, checked: Boolean, enabled: Boolean, onC
             if (rec.crash.isNotEmpty()) androidx.compose.material3.Text(rec.crash, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error)
         }
-        IconButton(onClick = onView) { Icon(Icons.TwoTone.Visibility, contentDescription = "查看日志", tint = muted) }
+        IconButton(onClick = onView) { Icon(Icons.Outlined.Visibility, contentDescription = "查看日志", tint = muted) }
     }
 }
 

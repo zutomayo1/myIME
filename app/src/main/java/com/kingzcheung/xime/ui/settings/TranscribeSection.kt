@@ -1,8 +1,8 @@
 package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.Apps
-import androidx.compose.material.icons.twotone.GraphicEq
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +20,7 @@ internal fun TranscribePluginSection() {
     val context = LocalContext.current
     SettingsSection(title = "录音转文字") {
         SettingsItem(
-            icon = Icons.TwoTone.GraphicEq,
+            icon = Icons.Outlined.GraphicEq,
             title = "打开录音转文字",
             subtitle = "录音或导入音频、视频，整段转成文字",
             onClick = { TranscribeActivity.open(context) },
@@ -28,7 +28,7 @@ internal fun TranscribePluginSection() {
         )
         var icon by remember { mutableStateOf(TranscribePlugin.isLauncherIconOn(context)) }
         SettingsToggleItem(
-            icon = Icons.TwoTone.Apps,
+            icon = Icons.Outlined.Apps,
             title = "桌面显示“录音转文字”图标",
             subtitle = "在桌面添加录音转文字快捷方式",
             checked = icon,
@@ -48,7 +48,7 @@ internal fun TranscribeSettingsEntry() {
     var active by remember { mutableStateOf(TranscribePlugin.isActive(context)) }
     SettingsSection(title = "录音和音视频") {
         SettingsItem(
-            icon = Icons.TwoTone.GraphicEq,
+            icon = Icons.Outlined.GraphicEq,
             title = "录音转文字",
             subtitle = if (active) {
                 "会议、课堂边录边转，也能导入音频、视频文件，全部在本机完成"

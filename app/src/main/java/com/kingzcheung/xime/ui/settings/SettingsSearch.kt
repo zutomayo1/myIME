@@ -44,8 +44,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +58,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
 
 /**
  * 设置搜索的一条索引：[title] 是页面上的原名，[path] 是去那里的路径，[target] 是导航路由，
@@ -790,30 +792,33 @@ internal fun SettingsSearchField(query: String, onQueryChange: (String) -> Unit,
     var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
     val english = com.kingzcheung.xime.ui.i18n.LocalUiTranslations.current
     // 外面改了搜索词（点清除、返回时恢复）才同步回输入框；拼音还在拼时 query 不变，不打断输入法。
+    val tokens = LocalSettingsTokens.current
     LaunchedEffect(query) {
         if (searchTextFor(field.text, field.composition, english) != query) field = TextFieldValue(query, TextRange(query.length))
     }
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(tokens.inset)
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Box(Modifier.weight(1f).padding(vertical = 14.dp)) {
+        Icon(Icons.Outlined.Search, null, tint = tokens.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
             BasicTextField(value = field, onValueChange = {
                     field = it
                     val next = searchTextFor(it.text, it.composition, english)
                     if (next != query) onQueryChange(next)
                 }, singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, color = tokens.onSurface),
+                cursorBrush = SolidColor(tokens.primary),
                 modifier = Modifier.fillMaxWidth().testTag("settings-search"))
-            if (field.text.isEmpty()) Text("搜索设置，如“拂动”“长按”“字号”", style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+            if (field.text.isEmpty()) Text("搜索设置，如“拂动”“长按”“字号”", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                color = tokens.onSurfaceVariant.copy(alpha = 0.72f))
         }
-        if (field.text.isNotEmpty()) IconButton(onClick = { field = TextFieldValue(""); onQueryChange("") }) { Icon(Icons.Default.Close, "清除搜索") }
+        if (field.text.isNotEmpty()) IconButton(onClick = { field = TextFieldValue(""); onQueryChange("") }) {
+            Icon(Icons.Outlined.Close, "清除搜索", tint = tokens.onSurfaceVariant)
+        }
         else Spacer(Modifier.size(48.dp))
     }
 }

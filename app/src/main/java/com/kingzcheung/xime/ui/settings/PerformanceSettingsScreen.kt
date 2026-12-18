@@ -16,9 +16,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.BatterySaver
-import androidx.compose.material.icons.twotone.Speed
-import androidx.compose.material.icons.twotone.Tune
+import androidx.compose.material.icons.outlined.BatterySaver
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -329,7 +329,7 @@ fun PerformanceSettingsContent(onBack: () -> Unit, onOpenSetupGuide: (() -> Unit
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     // 「自动」按这个定算力档；主频、核数只在顶上显示，不算分。点一下重测（刚玩完游戏发热时测低了可以再测）。
-                    SettingsItem(icon = Icons.TwoTone.Speed, title = "CPU 实测",
+                    SettingsItem(icon = Icons.Outlined.Speed, title = "CPU 实测",
                         subtitle = cpuLine(device.cpu, cpuSkipped, cpuRunning, cpuRetested),
                         status = if (cpuRunning) null else "重测",
                         onClick = { if (!cpuRunning) measureCpu(force = true) })
@@ -339,7 +339,7 @@ fun PerformanceSettingsContent(onBack: () -> Unit, onOpenSetupGuide: (() -> Unit
             backgroundSteps?.let { steps ->
                 item {
                     SettingsSection(title = "后台") {
-                        SettingsItem(icon = Icons.TwoTone.BatterySaver, title = "防止被系统清理", subtitle = steps,
+                        SettingsItem(icon = Icons.Outlined.BatterySaver, title = "防止被系统清理", subtitle = steps,
                             onClick = { com.kingzcheung.xime.platform.OemBackgroundGuide.open(context) }, showArrow = true)
                     }
                 }
@@ -373,7 +373,7 @@ fun PerformanceSettingsContent(onBack: () -> Unit, onOpenSetupGuide: (() -> Unit
             onOpenSetupGuide?.let { open ->
                 item {
                     SettingsSection(title = "模型") {
-                        SettingsItem(icon = Icons.TwoTone.Tune, title = "按设备推荐配置",
+                        SettingsItem(icon = Icons.Outlined.Tune, title = "按设备推荐配置",
                             subtitle = "语音、整句、联想用哪些模型，删掉用不到的",
                             onClick = open, showArrow = true)
                     }

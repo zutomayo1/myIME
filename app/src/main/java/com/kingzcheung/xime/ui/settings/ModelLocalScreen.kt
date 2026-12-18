@@ -29,7 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.twotone.Update
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -171,7 +171,7 @@ fun ModelLocalContent(
             item(key = "model-auto-update") {
                 SettingsSection(title = "自动更新") {
                     SettingsToggleItem(
-                        icon = Icons.TwoTone.Update,
+                        icon = Icons.Outlined.Update,
                         title = "自动更新模型",
                         subtitle = "有新版本时连着 Wi-Fi 自动更新",
                         checked = autoUpdate,

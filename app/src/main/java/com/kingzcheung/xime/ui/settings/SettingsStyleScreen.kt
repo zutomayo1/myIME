@@ -128,7 +128,7 @@ private fun StyleOptionRow(
 
 private fun styleDescription(id: SettingsStyleId): String = when (id) {
     SettingsStyleId.M3_VIBRANT -> "白卡片、描边、大圆角，和 Material You 一致"
-    SettingsStyleId.M3_CALM -> "浅底色卡片、无描边、小圆角，更平更安静"
+    SettingsStyleId.M3_CALM -> "白卡片、无描边、小圆角，更平更安静"
 }
 
 /** 用该风格自己的 tokens/Surface 画一张缩小的设置页，重风格（如液态玻璃）也能预览到材质。 */

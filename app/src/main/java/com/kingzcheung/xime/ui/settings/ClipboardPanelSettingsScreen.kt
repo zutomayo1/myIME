@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.ContentPaste
-import androidx.compose.material.icons.twotone.Folder
-import androidx.compose.material.icons.twotone.Sync
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -107,7 +107,7 @@ fun ClipboardPanelSettingsContent(onBack: () -> Unit, onNavigateToGroups: () -> 
             })
             SettingsSection(title = "同步与备份", content = {
                 SettingsItem(
-                    icon = Icons.TwoTone.Sync,
+                    icon = Icons.Outlined.Sync,
                     title = "剪贴板同步",
                     subtitle = "扫码连接电脑、手机或平板",
                     onClick = onNavigateToSync,
@@ -218,7 +218,7 @@ private fun ClipboardLookSettings(onNavigateToGroups: () -> Unit) {
         }
         SettingsRowDivider()
         SettingsItem(
-            icon = Icons.TwoTone.Folder,
+            icon = Icons.Outlined.Folder,
             title = "剪贴板分组",
             subtitle = "分类和自建分组",
             onClick = onNavigateToGroups,
@@ -241,7 +241,7 @@ private fun ClipboardPasteSettings() {
     SettingsSection(title = "粘贴", content = {
         // #929：默认关＝和以前一样（退格先收起建议条）；打开后才是「只删字、同音字优先、框空才收、验证码 10 秒」。
         SettingsToggleItem(
-            icon = Icons.TwoTone.ContentPaste,
+            icon = Icons.Outlined.ContentPaste,
             title = "退格不删建议条",
             subtitle = "打开后：框里有字时退格只删字，同音字优先，框空了才收起建议条；验证码建议条改常驻 10 秒",
             checked = keepBarOnDelete,
@@ -252,7 +252,7 @@ private fun ClipboardPasteSettings() {
         )
         // 用户 11-20 转来的反馈：最新复制的内容要能选不显示。默认开，和以前一样。
         SettingsToggleItem(
-            icon = Icons.TwoTone.ContentPaste,
+            icon = Icons.Outlined.ContentPaste,
             title = "候选栏显示刚复制的内容",
             subtitle = "复制后打开键盘，候选栏先给出这条",
             checked = showInBar,
@@ -262,7 +262,7 @@ private fun ClipboardPasteSettings() {
             },
         )
         SettingsToggleItem(
-            icon = Icons.TwoTone.ContentPaste,
+            icon = Icons.Outlined.ContentPaste,
             title = "上屏后自动关闭剪贴板",
             subtitle = "关掉后可以连续粘贴多条",
             checked = closeAfterPaste,
@@ -273,7 +273,7 @@ private fun ClipboardPasteSettings() {
         )
         // #299：点选上屏后这条排回最前。默认关，顺序照复制时间。
         SettingsToggleItem(
-            icon = Icons.TwoTone.ContentPaste,
+            icon = Icons.Outlined.ContentPaste,
             title = "粘贴后移到最前",
             subtitle = "点一条记录上屏后，这条排到最前面",
             checked = pasteToTop,
@@ -284,7 +284,7 @@ private fun ClipboardPasteSettings() {
         )
         // 他 12-13（参照微信输入法）：复制一大段后直接点出里面的一小段。默认开。
         SettingsToggleItem(
-            icon = Icons.TwoTone.ContentPaste,
+            icon = Icons.Outlined.ContentPaste,
             title = "记录下显示可点的片段",
             subtitle = "网址、号码、邮箱、短语、英文词组拆成小块，点一下只上屏那一段",
             checked = snippets,

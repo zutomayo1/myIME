@@ -130,7 +130,7 @@ private fun restartForPreparation(context: Context) {
  */
 internal fun imePickerFallbackHint(vendor: DeviceVendor): String? {
     return if (vendor == DeviceVendor.VIVO) "vivo / iQOO(OriginOS)的输入法选择框可能是空的。请点下面按钮打开系统输入法设置，" +
-        "在「默认输入法」(或「当前输入法」)里选 CyIME；如果打开的页面里没有，就进" +
+        "在「默认输入法」(或「当前输入法」)里选 Zuto；如果打开的页面里没有，就进" +
         "「设置 → 系统管理(或更多设置)→ 语言与输入法 → 默认输入法」，也可以在设置顶部搜索「默认输入法」。"
     else null
 }
@@ -323,10 +323,10 @@ internal fun SetupWizardContent(
                     Text("按顺序完成下面三项，即可开始输入。", color = tokens.onSurfaceVariant,
                         fontSize = tokens.pageSubtitleSize.sp)
                 }
-                SetupCard(1, "启用 CyIME", status.imeEnabled,
+                SetupCard(1, "启用 Zuto", status.imeEnabled,
                     if (status.imeEnabled) "已启用" else "待启用") {
                     if (!status.imeEnabled) {
-                        Text("在系统输入法列表中打开 CyIME，返回后会自动检查。", color = tokens.onSurfaceVariant,
+                        Text("在系统输入法列表中打开 Zuto，返回后会自动检查。", color = tokens.onSurfaceVariant,
                             fontSize = 14.sp)
                         WizardButton("去系统设置启用", onEnable)
                     }
@@ -363,16 +363,16 @@ internal fun SetupWizardContent(
                         color = tokens.onSurfaceVariant, fontSize = 13.sp)
                     WizardTextButton("选择其他方案(可选)", onSchemas, enabled = !status.preparing)
                 }
-                SetupCard(3, "切换到 CyIME", status.imeEnabled && status.imeSelected,
+                SetupCard(3, "切换到 Zuto", status.imeEnabled && status.imeSelected,
                     if (status.imeEnabled && status.imeSelected) "已切换" else "待切换") {
                     if (!status.imeEnabled || !status.imeSelected) {
                         val canSwitch = status.imeEnabled && status.ready
                         if (pickerFallbackHint == null) {
-                            Text("启用并准备完成后，在输入法选择器中选中 CyIME。", color = tokens.onSurfaceVariant, fontSize = 14.sp)
-                            WizardButton("选择 CyIME", onSwitch, enabled = canSwitch)
+                            Text("启用并准备完成后，在输入法选择器中选中 Zuto。", color = tokens.onSurfaceVariant, fontSize = 14.sp)
+                            WizardButton("选择 Zuto", onSwitch, enabled = canSwitch)
                         } else {
                             Text(pickerFallbackHint, color = tokens.onSurfaceVariant, fontSize = 14.sp)
-                            WizardButton("去系统设置选择 CyIME", onOpenImeSettings, enabled = canSwitch)
+                            WizardButton("去系统设置选择 Zuto", onOpenImeSettings, enabled = canSwitch)
                             WizardTextButton("仍用输入法选择框", onSwitch, enabled = canSwitch)
                         }
                     }
@@ -387,7 +387,7 @@ internal fun SetupWizardContent(
                 WizardButton(if (status.complete) "开始使用" else "完成三项后即可开始使用", onFinish,
                     enabled = status.complete, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp))
                 if (showSkipDetection) {
-                    Text("部分设备无法读取启用状态。若已在系统设置中启用 CyIME 且可正常输入，可跳过此步骤。",
+                    Text("部分设备无法读取启用状态。若已在系统设置中启用 Zuto 且可正常输入，可跳过此步骤。",
                         color = tokens.onSurfaceVariant, fontSize = 12.5.sp)
                     WizardTextButton("跳过检测并开始使用", onSkipDetection, modifier = Modifier.fillMaxWidth())
                 }

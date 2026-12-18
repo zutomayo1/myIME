@@ -15,19 +15,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.twotone.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.twotone.Backspace
-import androidx.compose.material.icons.automirrored.twotone.Undo
+import androidx.compose.material.icons.automirrored.outlined.Backspace
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.twotone.Lock
-import androidx.compose.material.icons.twotone.VisibilityOff
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -124,7 +124,7 @@ fun SmartPredictionSettingsContent(
                     }
                     Column { SettingsSection(title = "联想行为", content = {
                         SettingsToggleItem(
-                            icon = Icons.TwoTone.AutoAwesome,
+                            icon = Icons.Outlined.AutoAwesome,
                             title = "空格上屏联想候选",
                             subtitle = "有联想词时，按空格上屏第一个",
                             checked = spaceCommitEnabled,
@@ -160,7 +160,7 @@ fun SmartPredictionSettingsContent(
                 val toggles = com.kingzcheung.xime.ui.keyboard.rememberQuickToggleStates()
                 SettingsSection(title = "无痕", content = {
                     SettingsToggleItem(
-                        icon = Icons.TwoTone.VisibilityOff,
+                        icon = Icons.Outlined.VisibilityOff,
                         title = "无痕模式",
                         subtitle = "不学习打过的词，不记录剪贴板",
                         checked = toggles.incognito,
@@ -174,7 +174,7 @@ fun SmartPredictionSettingsContent(
                     // 删掉刚上屏的词不学习（B站反馈 10-31，默认关）；无痕开着时本来就什么都不学，置灰。
                     var unlearnRejected by remember { mutableStateOf(SettingsPreferences.isUnlearnRejectedCommit(context)) }
                     SettingsToggleItem(
-                        icon = Icons.AutoMirrored.TwoTone.Backspace,
+                        icon = Icons.AutoMirrored.Outlined.Backspace,
                         title = "删掉刚打的词不学习",
                         subtitle = "刚上屏就删掉的词不记进词库",
                         checked = unlearnRejected,
@@ -192,7 +192,7 @@ fun SmartPredictionSettingsContent(
                     // 锁定词序（专业打字手，11-18，默认关）：候选顺序固定，每个位置都能盲打。
                     var lockWordOrder by remember { mutableStateOf(SettingsPreferences.isLockWordOrder(context)) }
                     SettingsToggleItem(
-                        icon = Icons.TwoTone.Lock,
+                        icon = Icons.Outlined.Lock,
                         title = "锁定词序",
                         subtitle = "候选顺序固定，不随使用改变，也不记新词",
                         checked = lockWordOrder,
@@ -236,7 +236,7 @@ fun SmartPredictionSettingsContent(
 internal fun PredictionSwitches(chineseEnabled: Boolean, loading: Boolean, onChineseChange: (Boolean) -> Unit) {
     SettingsSection(title = "功能开关") {
         SettingsToggleItem(
-            icon = Icons.TwoTone.AutoAwesome,
+            icon = Icons.Outlined.AutoAwesome,
             title = "中文上屏联想",
             subtitle = "上屏后提示常接的中文词语",
             checked = chineseEnabled,

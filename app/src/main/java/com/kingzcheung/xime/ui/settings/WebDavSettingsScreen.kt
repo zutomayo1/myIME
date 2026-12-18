@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.ContentPaste
-import androidx.compose.material.icons.twotone.Person
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -190,10 +190,10 @@ fun WebDavSettingsContent(onBack: () -> Unit) {
             })
 
             SettingsSection(title = "云端备份", content = {
-                SettingsToggleItem(icon = Icons.TwoTone.Person, title = "包含词库和学习记录",
+                SettingsToggleItem(icon = Icons.Outlined.Person, title = "包含词库和学习记录",
                     subtitle = "自造词、词频和个人词库", checked = includePersonal,
                     onCheckedChange = { includePersonal = it; BackupChoices.setIncludePersonal(context, it) })
-                SettingsToggleItem(icon = Icons.TwoTone.ContentPaste, title = "包含剪贴板历史",
+                SettingsToggleItem(icon = Icons.Outlined.ContentPaste, title = "包含剪贴板历史",
                     subtitle = "没固定的剪贴板记录也备份", checked = includeClipboardHistory,
                     onCheckedChange = { includeClipboardHistory = it; BackupChoices.setIncludeClipboardHistory(context, it) })
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

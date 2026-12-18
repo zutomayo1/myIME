@@ -2,9 +2,9 @@ package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.CallToAction
-import androidx.compose.material.icons.twotone.Edit
-import androidx.compose.material.icons.twotone.Lock
+import androidx.compose.material.icons.outlined.CallToAction
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.MaterialTheme
 import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.runtime.Composable
@@ -27,19 +27,19 @@ internal fun KeyboardPanelSettingsContent(panel: KeyboardPanelLaunch.Panel, onBa
     KeyboardSettingsScaffold(keyboardPanelTitle(panel), onBack, preview = true, editPanel = panel) { modifier ->
         if (panel == KeyboardPanelLaunch.Panel.RESIZE) {
             val context = LocalContext.current
-            SettingsToggleItem(Icons.TwoTone.Lock, "锁定悬浮键盘位置和大小",
+            SettingsToggleItem(Icons.Outlined.Lock, "锁定悬浮键盘位置和大小",
                 "锁定后不能移动或缩放，长按底部横条解锁",
                 checked = rememberFloatingGeometryLocked(),
                 onCheckedChange = { SettingsPreferences.setFloatingGeometryLocked(context, it) })
         }
         if (panel == KeyboardPanelLaunch.Panel.ARRANGE) {
             val context = LocalContext.current
-            SettingsToggleItem(Icons.TwoTone.Edit, "在菜单里直接编辑",
+            SettingsToggleItem(Icons.Outlined.Edit, "在菜单里直接编辑",
                 "在展开的菜单里直接调整按钮顺序和显示",
                 checked = rememberInlineQuickActionEditing(),
                 onCheckedChange = { SettingsPreferences.setInlineQuickActionEditing(context, it) })
             // 键盘下方那排按钮（用户 12-01，默认关）：共用底部留白，放什么在「编辑排列」里拖。
-            SettingsToggleItem(Icons.TwoTone.CallToAction, "键盘底部按钮",
+            SettingsToggleItem(Icons.Outlined.CallToAction, "键盘底部按钮",
                 "只在竖屏固定键盘时出现在键盘下方；横屏、悬浮或屏幕不够高时不出，按钮放进菜单",
                 checked = rememberBottomRowEnabled(),
                 onCheckedChange = { SettingsPreferences.setBottomRowEnabled(context, it) })

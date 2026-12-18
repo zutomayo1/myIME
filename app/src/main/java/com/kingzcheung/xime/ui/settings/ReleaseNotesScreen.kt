@@ -17,7 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.twotone.NewReleases
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -97,7 +97,7 @@ fun ReleaseNotesContent(onBack: () -> Unit) {
             if (com.kingzcheung.xime.update.AppUpdater.supported) {
                 SettingsSection(title = "提示设置") {
                     SettingsToggleItem(
-                        icon = Icons.TwoTone.NewReleases,
+                        icon = Icons.Outlined.NewReleases,
                         title = "更新后提示更新内容",
                         subtitle = "更新后在设置首页提示一次",
                         checked = notesPrompt,
