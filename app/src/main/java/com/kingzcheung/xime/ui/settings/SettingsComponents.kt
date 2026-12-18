@@ -64,6 +64,9 @@ import com.kingzcheung.xime.ui.theme.keyboardBackground
 import com.kingzcheung.xime.ui.theme.visualMaterial
 import com.kingzcheung.xime.ui.theme.VisualStyles
 import com.kingzcheung.xime.ui.keyboard.legibleForTheme
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsStyle
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
+import com.kingzcheung.xime.ui.settings.theme.SettingsSurfaceLevel
 
 @Composable
 fun SettingsSection(
@@ -72,16 +75,14 @@ fun SettingsSection(
     searchKey: String = title,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val style = LocalSettingsStyle.current
     Column {
         SettingsGroupTitle(title)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = 0.dp
+        style.Surface(
+            level = SettingsSurfaceLevel.Card,
+            modifier = Modifier.fillMaxWidth().settingsSearchAnchor(searchKey),
         ) {
-            Column(Modifier.settingsSearchAnchor(searchKey)
-                .visualMaterial(VisualStyles.current, 12.dp, level = com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED), content = content)
+            Column(content = content)
         }
     }
 }
@@ -92,12 +93,13 @@ fun SettingsSection(
  */
 @Composable
 internal fun SettingsGroupRow(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val radius = 12.dp
+    val tokens = LocalSettingsTokens.current
+    val radius = tokens.cardCorner
     val top = if (index == 0) radius else 0.dp
     val bottom = if (index >= count - 1) radius else 0.dp
     Column(modifier.fillMaxWidth()
         .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
-        .background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        .background(tokens.card)) {
         if (index > 0) SettingsRowDivider()
         content()
     }
@@ -106,8 +108,9 @@ internal fun SettingsGroupRow(index: Int, count: Int, modifier: Modifier = Modif
 /** 卡片里两行之间的分隔线，和设置首页相同。 */
 @Composable
 internal fun SettingsRowDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(modifier.padding(start = 16.dp), thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    val tokens = LocalSettingsTokens.current
+    HorizontalDivider(modifier.padding(start = 64.dp), thickness = 0.5.dp,
+        color = tokens.outlineVariant.copy(alpha = 0.55f))
 }
 
 /**
@@ -117,13 +120,19 @@ internal fun SettingsRowDivider(modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun SettingsGroupTitle(title: String, modifier: Modifier = Modifier) {
-    Row(modifier.padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(width = 4.dp, height = 18.dp).clip(RoundedCornerShape(2.dp))
-            .background(MaterialTheme.colorScheme.primary))
-        Spacer(Modifier.width(8.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
-    }
+    val tokens = LocalSettingsTokens.current
+    Text(
+        title,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontSize = tokens.sectionTitleSize.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.3.sp,
+        ),
+        color = tokens.outline,
+        modifier = modifier
+            .padding(top = 8.dp, bottom = tokens.sectionBottom, start = 4.dp, end = 4.dp)
+            .semantics { heading() },
+    )
 }
 
 /** 卡片下面的一句说明：小字、次要色。提醒色只留给真正的警告。[jumps] 里列出的「」指路点一下跳到那一项（见 [settingsJumpText]）。 */
@@ -139,12 +148,13 @@ internal fun SettingsListRow(title: String, detail: String, modifier: Modifier =
                              /** 灰字要提醒时换的颜色（如词库超出正常的代价）；不填是平常的灰字。 */
                              detailColor: Color = Color.Unspecified,
                              trailing: @Composable () -> Unit = {}) {
-    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp),
+    val tokens = LocalSettingsTokens.current
+    Row(modifier.fillMaxWidth().heightIn(min = tokens.rowMinHeight).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall,
-                color = detailColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant })
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp), fontWeight = FontWeight.Normal)
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp),
+                color = detailColor.takeOrElse { tokens.onSurfaceVariant })
         }
         trailing()
     }
@@ -163,52 +173,53 @@ fun SettingsItem(
     /** 搜索定位和测试标签用的名字，见 [SettingsSection]。 */
     searchKey: String = title,
 ) {
+    val tokens = LocalSettingsTokens.current
     Row(
         modifier = Modifier
             .settingsSearchAnchor(searchKey)
             .fillMaxWidth()
+            .heightIn(min = tokens.rowMinHeight)
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 图标圆角背景
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                .size(tokens.iconTileSize)
+                .clip(RoundedCornerShape(tokens.tileCorner))
+                .background(tokens.secondaryContainer),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
+                tint = tokens.onSecondaryContainer,
+                modifier = Modifier.size(tokens.iconSize)
             )
         }
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp),
+                color = tokens.onSurface
             )
-            Text(
+            if (subtitle.isNotEmpty()) Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp),
+                color = tokens.onSurfaceVariant
             )
         }
         if (status != null) {
             Spacer(Modifier.width(12.dp))
-            Text(status, style = MaterialTheme.typography.labelMedium, color = statusTone.color(),
+            Text(status, style = MaterialTheme.typography.labelMedium.copy(fontSize = tokens.valueSize.sp), color = statusTone.color(),
                 maxLines = 1, modifier = Modifier.testTag("settings-status:$searchKey"))
         }
         if (showArrow) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = tokens.onSurfaceVariant.copy(alpha = 0.55f)
             )
         }
     }
@@ -249,58 +260,57 @@ fun SettingsToggleItem(
     /** 暂时拨不了（如正在加载模型）：和 [lockMessage] 一样置灰不可点，但不加红字说明。 */
     enabled: Boolean = true,
 ) {
+    val tokens = LocalSettingsTokens.current
     val locked = lockMessage != null || !enabled
     Row(
         modifier = Modifier
             .settingsSearchAnchor(searchKey)
             .fillMaxWidth()
+            .heightIn(min = tokens.rowMinHeight)
             .then(
                 if (locked) Modifier
                 else if (onClick != null) Modifier.clickable(onClick = onClick)
                 else Modifier.clickable { onCheckedChange(!checked) }
             )
-            .padding(16.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                .size(tokens.iconTileSize)
+                .clip(RoundedCornerShape(tokens.tileCorner))
+                .background(tokens.secondaryContainer),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
+                tint = tokens.onSecondaryContainer,
+                modifier = Modifier.size(tokens.iconSize)
             )
         }
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp),
+                color = tokens.onSurface
             )
-            // 说明为空时不占一行（如「启用开屏广告」，用户 11-16 要求不写说明）。
             if (subtitle.isNotEmpty()) Text(
-                text = settingsJumpText(subtitle, subtitleJumps, MaterialTheme.colorScheme.primary),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = settingsJumpText(subtitle, subtitleJumps, tokens.primary),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp),
+                color = tokens.onSurfaceVariant
             )
             if (lockMessage != null) SettingsLockNote(lockMessage)
             costItem?.let { PerformanceCostNote(it) }
             extraCost?.invoke()
         }
-        // 说明写满一行时也不能贴着开关：和其他“标题＋说明＋开关”的行一样留 12dp。
         Spacer(modifier = Modifier.width(12.dp))
         if (showArrow) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = tokens.onSurfaceVariant.copy(alpha = 0.55f)
             )
         }
         Switch(

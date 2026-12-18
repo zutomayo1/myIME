@@ -95,6 +95,7 @@ fun SettingsScreen(
         }
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalSettingsJump provides jump) {
+    com.kingzcheung.xime.ui.settings.theme.SettingsStyleHost(dark = com.kingzcheung.xime.settings.FrostedGlassPreferences.isDark(context)) {
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -108,7 +109,7 @@ fun SettingsScreen(
     ) {
         composable(SettingsRoutes.Main) {
             androidx.compose.runtime.CompositionLocalProvider(LocalSettingsSearchAnchors provides false) {
-                SettingsMainContent(
+                SettingsMainTabsContent(
                     onNavigateToHardwareKeyboard = { navController.navigate(SettingsRoutes.HardwareKeyboard) },
                     onNavigateToLanguages = { navController.navigate("languages") },
                     onNavigateToSchema = { navController.navigate(SettingsRoutes.Schema) },
@@ -431,6 +432,7 @@ fun SettingsScreen(
         composable(SettingsRoutes.ReleaseNotes) {
             ReleaseNotesContent(onBack = { navController.popBackStack() })
         }
+    }
     }
     }
 }
