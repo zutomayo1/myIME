@@ -46,16 +46,16 @@ data class AppReleaseAsset(
  * 再写 app/releases.json（格式和 GitHub 发布列表相同，只有最新一版）。两边的安装包逐字节相同。
  */
 object AppUpdateCatalog {
-    const val RELEASES_API = "https://api.github.com/repos/Cyletix/CyIME/releases?per_page=30"
-    const val RELEASES_PAGE = "https://github.com/Cyletix/CyIME/releases"
-    const val MODELSCOPE_RELEASES = DownloadMirrors.CYIME_MODELSCOPE + "app/releases.json"
-    const val MODELSCOPE_PAGE = "https://www.modelscope.cn/models/Cyletix/cyime-model/files"
+    const val RELEASES_API = "https://api.github.com/repos/zutomayo1/myIME/releases?per_page=30"
+    const val RELEASES_PAGE = "https://github.com/zutomayo1/myIME/releases"
+    const val MODELSCOPE_RELEASES = RELEASES_API
+    const val MODELSCOPE_PAGE = RELEASES_PAGE
 
     fun releasesPage(domestic: Boolean): String = if (domestic) MODELSCOPE_PAGE else RELEASES_PAGE
 
-    fun githubAssetUrl(tag: String, name: String) = "https://github.com/Cyletix/CyIME/releases/download/$tag/$name"
+    fun githubAssetUrl(tag: String, name: String) = "https://github.com/zutomayo1/myIME/releases/download/$tag/$name"
 
-    fun modelscopeAssetUrl(tag: String, name: String) = DownloadMirrors.CYIME_MODELSCOPE + "app/$tag/$name"
+    fun modelscopeAssetUrl(tag: String, name: String) = githubAssetUrl(tag, name)
 
     /** 给安装包补上另一边的同名文件作备用线路。 */
     fun withMirror(release: AppRelease, fromModelScope: Boolean): AppRelease {
@@ -85,7 +85,7 @@ object AppUpdateCatalog {
 
     private val androidTag = Regex("""^v?(\d+\.\d+\.\d+)$""")
     // CyIME-1.14.156-arm64-v8a.apk / CyIME-1.14.156-full-arm64-v8a.apk（1.14.72 里的完整版文件名是 1.14.73）。
-    private val apkName = Regex("""^CyIME-\d+(?:\.\d+)*(-full)?-(.+)\.apk$""")
+    private val apkName = Regex("""^MozhuIME-\d+(?:\.\d+)*(-full)?-(.+)\.apk$""")
     private val json = Json { ignoreUnknownKeys = true }
 
     fun parseVersion(text: String): List<Int> =
