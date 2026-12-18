@@ -1,9 +1,20 @@
 package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.Keyboard as NavKeyboard
+import androidx.compose.material.icons.filled.Palette as NavPalette
+import androidx.compose.material.icons.filled.AutoAwesome as NavAutoAwesome
+import androidx.compose.material.icons.filled.Tune as NavTune
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -198,10 +209,10 @@ private data class SettingsTabItem(
 )
 
 private val settingsTabItems = listOf(
-    SettingsTabItem("输入", Icons.TwoTone.Keyboard),
-    SettingsTabItem("外观", Icons.TwoTone.Palette),
-    SettingsTabItem("智能", Icons.TwoTone.AutoAwesome),
-    SettingsTabItem("系统", Icons.TwoTone.Tune),
+    SettingsTabItem("输入", Icons.Filled.NavKeyboard),
+    SettingsTabItem("外观", Icons.Filled.NavPalette),
+    SettingsTabItem("智能", Icons.Filled.NavAutoAwesome),
+    SettingsTabItem("系统", Icons.Filled.NavTune),
 )
 
 @Composable
@@ -235,200 +246,171 @@ private fun SettingsTabsNavBar(
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalSettingsTokens.current
-    val shape = RoundedCornerShape(tokens.navCorner)
     val dark = tokens.dark
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(72.dp)
-            .shadow(
-                elevation = 16.dp,
-                shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0.35f else 0.16f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.45f else 0.22f),
-            )
-            .clip(shape)
-            .drawBehind {
-                val radius = CornerRadius(tokens.navCorner.toPx(), tokens.navCorner.toPx())
-                // 1) 玻璃底色：上亮下透，带一点主题色冷调
-                val base = if (dark) listOf(
-                    Color.White.copy(alpha = 0.16f),
-                    Color.White.copy(alpha = 0.07f),
-                    tokens.primary.copy(alpha = 0.08f),
-                ) else listOf(
-                    Color.White.copy(alpha = 0.78f),
-                    Color(0xFFF7F9FF).copy(alpha = 0.58f),
-                    Color.White.copy(alpha = 0.46f),
-                )
-                drawRoundRect(brush = Brush.verticalGradient(base), cornerRadius = radius)
-                // 2) 柔和主题色折射
-                drawRoundRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            tokens.primary.copy(alpha = if (dark) 0.16f else 0.10f),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.18f, 0f),
-                        radius = size.width * 0.85f,
-                    ),
-                    cornerRadius = radius,
-                )
-                // 3) 顶部镜面高光带
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (dark) 0.26f else 0.52f),
-                            Color.Transparent,
-                        ),
-                        startY = 0f,
-                        endY = size.height * 0.62f,
-                    ),
-                    cornerRadius = radius,
-                )
-                // 4) 左上角聚光点
-                drawRoundRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color.White.copy(alpha = if (dark) 0.20f else 0.36f), Color.Transparent),
-                        center = Offset(size.width * 0.24f, size.height * 0.08f),
-                        radius = size.width * 0.42f,
-                    ),
-                    cornerRadius = radius,
-                )
-                // 5) 玻璃边缘高光环（左上亮、右下带主题色）
-                val stroke = 1.2.dp.toPx()
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        colors = if (dark) listOf(
-                            Color.White.copy(alpha = 0.46f),
-                            Color.White.copy(alpha = 0.08f),
-                            tokens.primary.copy(alpha = 0.30f),
-                            Color.White.copy(alpha = 0.20f),
-                        ) else listOf(
-                            Color.White.copy(alpha = 0.98f),
-                            Color.White.copy(alpha = 0.30f),
-                            tokens.primary.copy(alpha = 0.28f),
-                            Color.White.copy(alpha = 0.68f),
-                        ),
-                        start = Offset.Zero,
-                        end = Offset(size.width, size.height),
-                    ),
-                    cornerRadius = radius,
-                    style = Stroke(width = stroke),
-                )
-                // 6) 内圈微光
-                val inset = 1.6.dp.toPx()
-                drawRoundRect(
-                    color = Color.White.copy(alpha = if (dark) 0.08f else 0.22f),
-                    topLeft = Offset(inset, inset),
-                    size = Size(size.width - inset * 2, size.height - inset * 2),
-                    cornerRadius = CornerRadius(
-                        (tokens.navCorner.toPx() - inset).coerceAtLeast(0f),
-                        (tokens.navCorner.toPx() - inset).coerceAtLeast(0f),
-                    ),
-                    style = Stroke(width = 0.6.dp.toPx()),
-                )
-            },
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomMargin = maxOf(21.dp, bottomInset)
+    val barShape = RoundedCornerShape(31.dp)
+    val platterShape = RoundedCornerShape(27.dp)
+    var pressingIndex by remember { mutableStateOf(-1) }
+
+    Box(
+        modifier = modifier.fillMaxWidth().padding(start = 21.dp, end = 21.dp, bottom = bottomMargin),
+        contentAlignment = Alignment.Center,
     ) {
-        val itemWidth = maxWidth / settingsTabItems.size
-        val bubbleWidth = itemWidth - 8.dp
-        val bubbleX by animateDpAsState(
-            targetValue = itemWidth * selected + 4.dp,
-            animationSpec = tween(320, easing = FastOutSlowInEasing),
-            label = "liquidTabBubbleX",
-        )
-        val bubbleShape = RoundedCornerShape(22.dp)
-        Box(Modifier.fillMaxSize()) {
-            // 选中项的玻璃气泡（随选中滑动）
-            Box(
-                modifier = Modifier
-                    .offset(x = bubbleX, y = 12.dp)
-                    .width(bubbleWidth)
-                    .height(48.dp)
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = bubbleShape,
-                        ambientColor = tokens.primary.copy(alpha = if (dark) 0.30f else 0.18f),
-                        spotColor = tokens.primary.copy(alpha = if (dark) 0.40f else 0.24f),
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 360.dp)
+                .height(62.dp)
+                .shadow(
+                    elevation = 12.dp,
+                    shape = barShape,
+                    ambientColor = Color.Black.copy(alpha = if (dark) 0.45f else 0.16f),
+                    spotColor = Color.Black.copy(alpha = if (dark) 0.55f else 0.22f),
+                )
+                .clip(barShape)
+                .drawBehind {
+                    val radius = CornerRadius(31.dp.toPx(), 31.dp.toPx())
+                    // FlClash prism_ui LiquidGlassStyle.pill：
+                    // light tint #93F4F4F4 + 高饱和磨砂 + 细黑 hairline；dark 为深色玻璃。
+                    val base = if (dark) listOf(
+                        Color(0xFF2D313A).copy(alpha = 0.60f),
+                        Color(0xFF23262E).copy(alpha = 0.56f),
+                        Color(0xFF1C1F26).copy(alpha = 0.58f),
+                    ) else listOf(
+                        Color(0xFFF7F7F9).copy(alpha = 0.72f),
+                        Color(0xFFF4F4F4).copy(alpha = 0.64f),
+                        Color(0xFFEDEDF0).copy(alpha = 0.60f),
                     )
-                    .clip(bubbleShape)
-                    .drawBehind {
-                        val br = CornerRadius(22.dp.toPx(), 22.dp.toPx())
-                        drawRoundRect(
-                            brush = Brush.verticalGradient(
-                                if (dark) listOf(
-                                    Color.White.copy(alpha = 0.22f),
-                                    tokens.primary.copy(alpha = 0.16f),
-                                    Color.White.copy(alpha = 0.06f),
-                                ) else listOf(
-                                    Color.White.copy(alpha = 0.92f),
-                                    Color.White.copy(alpha = 0.62f),
-                                    tokens.primary.copy(alpha = 0.10f),
-                                ),
+                    drawRoundRect(brush = Brush.verticalGradient(base), cornerRadius = radius)
+                    // 顶部磨砂提亮（haze 的雾面感）
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = if (dark) 0.10f else 0.26f),
+                                Color.Transparent,
                             ),
-                            cornerRadius = br,
-                        )
-                        drawRoundRect(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    tokens.primary.copy(alpha = if (dark) 0.22f else 0.14f),
-                                    Color.Transparent,
-                                ),
-                                center = Offset(size.width * 0.5f, size.height * 0.05f),
-                                radius = size.width * 0.85f,
+                            startY = 0f,
+                            endY = size.height * 0.58f,
+                        ),
+                        cornerRadius = radius,
+                    )
+                    // 圆形镜片边缘：上缘高光最强，下缘次之，两端收暗（rimFocus = 0）
+                    val edgeStroke = 1.25.dp.toPx()
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            colors = if (dark) listOf(
+                                Color.White.copy(alpha = 0.36f),
+                                Color.White.copy(alpha = 0.05f),
+                                Color.White.copy(alpha = 0.16f),
+                            ) else listOf(
+                                Color.White.copy(alpha = 0.96f),
+                                Color.White.copy(alpha = 0.28f),
+                                Color.White.copy(alpha = 0.62f),
                             ),
-                            cornerRadius = br,
-                        )
+                            startY = 0f,
+                            endY = size.height,
+                        ),
+                        cornerRadius = radius,
+                        style = Stroke(width = edgeStroke),
+                    )
+                    // 外圈 hairline：light 0.35 细黑线，dark 不画
+                    if (!dark) {
                         drawRoundRect(
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = if (dark) 0.42f else 0.95f),
-                                    Color.White.copy(alpha = 0.12f),
-                                    tokens.primary.copy(alpha = if (dark) 0.32f else 0.22f),
-                                ),
-                                start = Offset.Zero,
-                                end = Offset(size.width, size.height),
-                            ),
-                            cornerRadius = br,
-                            style = Stroke(width = 1.dp.toPx()),
+                            color = Color.Black.copy(alpha = 0.13f),
+                            cornerRadius = radius,
+                            style = Stroke(width = 0.67.dp.toPx()),
                         )
-                    },
+                    }
+                    // 内侧一圈微亮折射边（让玻璃有厚度）
+                    val inset = 1.5.dp.toPx()
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = if (dark) 0.06f else 0.20f),
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - inset * 2, size.height - inset * 2),
+                        cornerRadius = CornerRadius(
+                            (31.dp.toPx() - inset).coerceAtLeast(0f),
+                            (31.dp.toPx() - inset).coerceAtLeast(0f),
+                        ),
+                        style = Stroke(width = 0.6.dp.toPx()),
+                    )
+                },
+        ) {
+            val innerWidth = maxWidth - 8.dp
+            val cellWidth = innerWidth / settingsTabItems.size
+            // 四个短标题时 iOS dock 的镜片宽度 = 单元宽 + 10dp
+            val lensWidth = cellWidth + 10.dp
+            val lensX by animateDpAsState(
+                targetValue = 4.dp + cellWidth * selected - 5.dp,
+                animationSpec = spring(dampingRatio = 0.80f, stiffness = 420f),
+                label = "dockLensX",
             )
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                settingsTabItems.forEachIndexed { index, item ->
-                    val isSelected = index == selected
-                    val contentColor by animateColorAsState(
-                        targetValue = if (isSelected) tokens.primary else tokens.onSurfaceVariant,
-                        animationSpec = tween(220),
-                        label = "liquidTabColor",
-                    )
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) { onSelect(index) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(22.dp),
+            val platterColor = if (dark) Color(0xFF141418).copy(alpha = 0.86f)
+            else Color(0xFFE9E8EE).copy(alpha = 0.88f)
+
+            Box(Modifier.fillMaxSize()) {
+                // 选中项：淡色玻璃托盘（prism_ui _Lens 的 resting platter）
+                Box(
+                    modifier = Modifier
+                        .offset(x = lensX, y = 4.dp)
+                        .width(lensWidth)
+                        .height(54.dp)
+                        .clip(platterShape)
+                        .background(platterColor),
+                )
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    settingsTabItems.forEachIndexed { index, item ->
+                        val isSelected = index == selected
+                        val interaction = remember { MutableInteractionSource() }
+                        val pressed by interaction.collectIsPressedAsState()
+                        val pressScale by animateFloatAsState(
+                            targetValue = if (pressed) 0.90f else 1f,
+                            animationSpec = spring(dampingRatio = 0.55f, stiffness = 520f),
+                            label = "dockPress",
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            item.label,
-                            fontSize = 11.5.sp,
-                            color = contentColor,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1,
+                        LaunchedEffect(pressed) {
+                            if (pressed) pressingIndex = index
+                            else if (pressingIndex == index) pressingIndex = -1
+                        }
+                        val contentColor by animateColorAsState(
+                            targetValue = if (isSelected) tokens.primary else tokens.onSurfaceVariant,
+                            animationSpec = tween(180),
+                            label = "dockItemColor",
                         )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                ) { onSelect(index) }
+                                .graphicsLayer {
+                                    scaleX = pressScale
+                                    scaleY = pressScale
+                                },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Spacer(Modifier.height(1.dp))
+                            Text(
+                                item.label,
+                                fontSize = 10.sp,
+                                lineHeight = 12.sp,
+                                color = contentColor,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -682,7 +664,7 @@ fun SettingsMainTabsContent(
         SettingsTabsNavBar(
             selected = tab,
             onSelect = { tab = it; if (it != 0) searchQuery = "" },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp).padding(bottom = 16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
 }
