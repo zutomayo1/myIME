@@ -14,7 +14,7 @@
 | `m3_vibrant` | 流光（默认） | 渐变玻璃页头、胶囊分组标签、亮边玻璃面板、按分组换色图标砖、一行一值、玻璃顶栏与底栏 |
 | `m3_calm` | 素雅 | 同一套玻璃但强度 0.45（小圆角、无描边、反光更柔）+ 折叠淡出页头 + 细线顶条 + 左对齐小字加右延细线分组标题（`SectionHeader` 覆写） |
 | `miuix` | Miuix | 40sp 超大标题、方搜索框、两列卡片网格首页、带影白卡、无分隔线、蓝色胶囊开关、悬浮胶囊底栏 |
-| `material` | Material 3 Expressive | 28sp 中粗大标题、色调顶栏、40dp 图标底板、分段卡片、表达性开关、全宽导航栏、首页搜索 FAB 与「回到顶部」底部操作栏 |
+| `material` | Material 3 Expressive | 28sp 中粗大标题、色调顶栏、40dp 图标底板、分段卡片、表达性开关、全宽导航栏、首页滚动后出现的搜索 FAB 与「回到顶部」底部操作栏 |
 | `ios` | iOS 简约 | 折叠大标题 + 居中导航条、内嵌白卡 + 50dp 内缩发丝线、蓝色返回、绿色开关、全宽半透明 tab bar |
 
 品牌：应用名 **Zuto**，包名 `com.zuto.ime`，namespace 保留 `com.kingzcheung.xime`（插件与配置兼容）。
@@ -71,7 +71,7 @@ SettingsComponents.kt     公共设置组件（分组、分隔线、行、开关
 - 页头留白：`headerTop / headerBottom / headerSubtitleTop`
 - 列表留白：`homeBottomPadding`（首页底部给底栏 / FAB 让位，Material 为 184dp）
 - 分组配色：`accentPalette: List<SettingsAccent>`（容器色 + 图形色）
-- 一行一值：`trailingValueRows`（有右侧状态值的行不再铺第二行说明）
+- 一行一值：`trailingValueRows`（有右侧状态值的行不再铺第二行说明；流光/素雅/iOS/Material 都开启，Miuix 网格卡片自己排版）
 - 玻璃强度：`glassIntensity`（1 = 流光；只缩放反光、亮边、雾感，不动玻璃底色）
 
 ## 3. 加一套新风格
@@ -137,9 +137,14 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.10"
 
 ## 7. 还没做的
 
-- release 包**未签名**（本地没有 `app/keystore.properties`）；正式分发需要放密钥或走 CI 的
-  `keyBase64` 注入，然后重跑 `:app:assembleRelease`。
-- `docs/0.1.0.md` 已写好并随包打进 `assets/release-notes/`，但正式发布还差签名这一步。
+- release 签名已就绪（`mozhu-release.jks` 复用为 Zuto 官方证书，v1+v2 验签通过）；正式分发还差
+  在 GitHub 仓库配好 `SIGNING_KEY` / `KEY_STORE_PASSWORD` / `KEY_PASSWORD` / `ALIAS` 四个 secrets，
+  以及打 tag / 发 GitHub Release，见 `docs/release-checklist.md`。
+- Gradle 单测（`testDebugUnitTest`）在本机跑 6 分钟以上仍不出结果；目前只确认
+  `compileDebugKotlin` / `compileDebugUnitTestKotlin` 通过，涉及逻辑改动时手动复算断言。
+- 风格选择页的选项行：标题与单选圈同行、描述独占整行（`StyleOptionRow`）；搜索框占位文案
+  保持短到能完整显示（`SettingsSearch`）。
+- Material 首页的搜索 FAB 与「回到顶部」操作栏都只在页面滚离顶部后出现，首屏不压卡片。
 - `transcribe/TranscribeScreen.kt`、`CustomLayoutActivity.kt` 这类**独立功能页**：
   布局管理已纳入风格体系；转写页是功能界面，刻意不套设置风格。
 

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -80,6 +81,7 @@ fun SettingsStyleContent(onBack: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StyleOptionRow(
     style: SettingsStyle,
@@ -93,22 +95,24 @@ private fun StyleOptionRow(
             .fillMaxWidth()
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .padding(horizontal = tokens.rowPadding, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // 标题与单选圈同行，说明另起一行占满整宽——放在单选圈左侧会把每行挤窄，尾字孤行。
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    style.id.label,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                )
-                Text(
-                    styleDescription(style.id),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.onSurfaceVariant,
-                )
+            Text(
+                style.id.label,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                modifier = Modifier.weight(1f),
+            )
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 24.dp) {
+                RadioButton(selected = selected, onClick = null)
             }
-            RadioButton(selected = selected, onClick = null)
         }
+        Text(
+            styleDescription(style.id),
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.onSurfaceVariant,
+        )
         StylePreview(style = style, dark = dark, modifier = Modifier.fillMaxWidth())
     }
 }

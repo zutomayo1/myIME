@@ -833,7 +833,7 @@ internal fun SettingsSearchField(
                 modifier = Modifier.fillMaxWidth()
                     .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                     .testTag("settings-search"))
-            if (field.text.isEmpty()) Text("搜索设置，如“拂动”“长按”“字号”", style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.searchFieldTextSize.sp),
+            if (field.text.isEmpty()) Text("搜索设置，如“拂动”", style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.searchFieldTextSize.sp),
                 color = tokens.onSurfaceVariant.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (field.text.isNotEmpty()) IconButton(onClick = { field = TextFieldValue(""); onQueryChange("") }) {

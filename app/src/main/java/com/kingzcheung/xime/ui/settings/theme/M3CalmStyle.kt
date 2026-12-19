@@ -65,6 +65,7 @@ internal object M3CalmPalette {
         fieldCorner = 14.dp,
         navCorner = 20.dp,
         glassIntensity = 0.45f,
+        trailingValueRows = true,
     )
 
     val dark = SettingsTokens(
@@ -92,6 +93,7 @@ internal object M3CalmPalette {
         fieldCorner = 14.dp,
         navCorner = 20.dp,
         glassIntensity = 0.45f,
+        trailingValueRows = true,
     )
 }
 

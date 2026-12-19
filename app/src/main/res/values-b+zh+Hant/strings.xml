@@ -29,7 +29,7 @@
     <string name="status_not_connected">未連線</string>
     <string name="section_look">外觀</string>
     <string name="item_theme_title">主題與外觀</string>
-    <string name="item_theme_summary">配色、玻璃、視覺樣式、按鍵字級與角標提示</string>
+    <string name="item_theme_summary">配色、玻璃與字級</string>
     <string name="status_glass_suffix">%1$s · 玻璃</string>
     <string name="item_candidates_title">候選詞</string>
     <string name="item_candidates_summary">字級、候選註解、每頁候選數</string>

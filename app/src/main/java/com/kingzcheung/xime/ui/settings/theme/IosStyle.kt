@@ -113,6 +113,7 @@ internal object IosPalette {
         sectionTitleColor = c(0xFF8E8E93),
         plainIconTint = c(0xFF007AFF),
         switchTint = c(0xFF34C759),
+        trailingValueRows = true,
     )
 
     val dark = SettingsTokens(
@@ -171,6 +172,7 @@ internal object IosPalette {
         sectionTitleColor = c(0xFF98989F),
         plainIconTint = c(0xFF0A84FF),
         switchTint = c(0xFF30D158),
+        trailingValueRows = true,
     )
 
     fun scheme(isDark: Boolean): ColorScheme {

@@ -29,7 +29,7 @@
     <string name="status_not_connected">Not connected</string>
     <string name="section_look">Appearance</string>
     <string name="item_theme_title">Theme and look</string>
-    <string name="item_theme_summary">Colors, glass, visual style, key text size and corner hints</string>
+    <string name="item_theme_summary">Colors, glass and text size</string>
     <string name="status_glass_suffix">%1$s · Glass</string>
     <string name="item_candidates_title">Candidates</string>
     <string name="item_candidates_summary">Text size, candidate notes, candidates per page</string>

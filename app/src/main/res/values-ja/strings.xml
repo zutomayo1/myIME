@@ -29,7 +29,7 @@
     <string name="status_not_connected">未接続</string>
     <string name="section_look">外観</string>
     <string name="item_theme_title">テーマと外観</string>
-    <string name="item_theme_summary">配色、ガラス、ビジュアルスタイル、キーの文字サイズと隅のヒント</string>
+    <string name="item_theme_summary">配色、ガラス、文字サイズ</string>
     <string name="status_glass_suffix">%1$s · ガラス</string>
     <string name="item_candidates_title">変換候補</string>
     <string name="item_candidates_summary">文字サイズ、候補の注釈、1 ページの候補数</string>

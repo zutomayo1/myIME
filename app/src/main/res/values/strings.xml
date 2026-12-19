@@ -34,7 +34,7 @@
     <string name="status_not_connected">未连接</string>
     <string name="section_look">外观</string>
     <string name="item_theme_title">主题与外观</string>
-    <string name="item_theme_summary">配色、玻璃、视觉样式、按键字号与角标提示</string>
+    <string name="item_theme_summary">配色、玻璃与字号</string>
     <string name="status_glass_suffix">%1$s · 玻璃</string>
     <string name="item_candidates_title">候选词</string>
     <string name="item_candidates_summary">字号、候选注释、每页候选数</string>

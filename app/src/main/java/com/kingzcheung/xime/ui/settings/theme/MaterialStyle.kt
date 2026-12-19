@@ -119,6 +119,7 @@ internal object MaterialPalette {
         searchFieldMinHeight = 56.dp,
         sectionTitleColor = c(0xFF3F5B9E),
         plainIconTint = c(0xFF44464F),
+        trailingValueRows = true,
         accentPalette = listOf(
             SettingsAccent(c(0xFFD9E1FA), c(0xFF1A3C8F)),
             SettingsAccent(c(0xFFEADDFF), c(0xFF4C3FA0)),
@@ -174,6 +175,7 @@ internal object MaterialPalette {
         searchFieldMinHeight = 56.dp,
         sectionTitleColor = c(0xFFAFC6FF),
         plainIconTint = c(0xFFC4C3CF),
+        trailingValueRows = true,
         accentPalette = listOf(
             SettingsAccent(c(0xFF2B4377), c(0xFFD8E2FF)),
             SettingsAccent(c(0xFF40305F), c(0xFFE3D6FF)),
@@ -256,6 +258,7 @@ internal class MaterialStyle : SettingsStyle {
     /**
      * Material 3 Expressive 首页悬浮层：右下角搜索 FAB（按下同款圆角方块，主色容器底 + 投影），
      * 滚动后左下角滑出一枚「回到顶部」胶囊操作栏；两者都在底栏上方，不遮内容（页面已留底部空间）。
+     * 两个按钮都只在页面滚离顶部后出现——首屏顶部已有搜索框，FAB 常驻会压住第一屏最后一张卡片。
      */
     @Composable
     override fun HomeOverlay(
@@ -274,30 +277,37 @@ internal class MaterialStyle : SettingsStyle {
         val clearance = 80.dp + bottomInset + 14.dp
         val fabShape = RoundedCornerShape(18.dp)
         Box(modifier.fillMaxSize()) {
-            Box(
+            AnimatedVisibility(
+                visible = canScrollBack,
+                enter = fadeIn(tween(160)),
+                exit = fadeOut(tween(120)),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 20.dp, bottom = clearance)
-                    .size(56.dp)
-                    .shadow(
-                        elevation = 6.dp,
-                        shape = fabShape,
-                        clip = false,
-                        ambientColor = Color.Black.copy(alpha = if (tokens.dark) 0.36f else 0.10f),
-                        spotColor = Color.Black.copy(alpha = if (tokens.dark) 0.44f else 0.16f),
-                    )
-                    .clip(fabShape)
-                    .background(tokens.primaryContainer)
-                    .clickable(role = Role.Button, onClick = onSearch)
-                    .testTag("settings-home-fab"),
-                contentAlignment = Alignment.Center,
+                    .padding(end = 20.dp, bottom = clearance),
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Search,
-                    contentDescription = "搜索设置",
-                    tint = tokens.onPrimaryContainer,
-                    modifier = Modifier.size(26.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .shadow(
+                            elevation = 6.dp,
+                            shape = fabShape,
+                            clip = false,
+                            ambientColor = Color.Black.copy(alpha = if (tokens.dark) 0.36f else 0.10f),
+                            spotColor = Color.Black.copy(alpha = if (tokens.dark) 0.44f else 0.16f),
+                        )
+                        .clip(fabShape)
+                        .background(tokens.primaryContainer)
+                        .clickable(role = Role.Button, onClick = onSearch)
+                        .testTag("settings-home-fab"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = "搜索设置",
+                        tint = tokens.onPrimaryContainer,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
             }
             AnimatedVisibility(
                 visible = canScrollBack,
