@@ -6,12 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -23,14 +25,17 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.ui.i18n.Text
 
 /**
- * Material 3 素雅：和流光同一套 M3 色板（白卡、浅灰页底），但去掉卡片描边、换更小的圆角，
- * 整体更平、更安静。用来验证「只换 tokens 就是一套新风格」。
+ * Material 3 素雅：和流光同一套 M3 色板（白卡、浅灰页底）、同一套玻璃但强度降到 0.45（更柔的反光与亮边），
+ * 去掉卡片描边、换更小的圆角。页头折叠淡出 + 细线顶条，分组标题是左对齐小字加右延细线——
+ * 是流光的安静版，但骨架和流光（胶囊标签 + 亮边玻璃）以及 iOS（居中导航 + 内缩发丝线）都能一眼分开。
  */
 internal object M3CalmPalette {
     private fun c(argb: Long): Color = Color(argb)
@@ -174,6 +179,34 @@ internal class M3CalmStyle : M3StyleBase() {
                     maxLines = 1,
                 )
             }
+        }
+    }
+
+    /** 素雅分组标题：左对齐灰字小标题 + 向右延伸的极细线，没有流光的胶囊底色，安静但不抢眼。 */
+    @Composable
+    override fun SectionHeader(title: String, modifier: Modifier) {
+        val tokens = LocalSettingsTokens.current
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp, bottom = tokens.sectionBottom, start = 4.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = tokens.sectionTitleSize.sp,
+                    fontWeight = tokens.sectionTitleWeight,
+                    letterSpacing = tokens.sectionTitleLetterSpacing.sp,
+                ),
+                color = tokens.onSurfaceVariant,
+                modifier = Modifier.semantics { heading() },
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 10.dp).weight(1f),
+                thickness = 1.dp,
+                color = tokens.outlineVariant.copy(alpha = 0.7f),
+            )
         }
     }
 }

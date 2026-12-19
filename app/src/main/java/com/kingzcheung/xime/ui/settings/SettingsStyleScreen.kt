@@ -115,7 +115,7 @@ private fun StyleOptionRow(
 
 private fun styleDescription(id: SettingsStyleId): String = when (id) {
     SettingsStyleId.M3_VIBRANT -> "玻璃面板与亮边、胶囊分组标签，整页带反光与高光"
-    SettingsStyleId.M3_CALM -> "同样的玻璃但更柔：小圆角、无描边，更平更安静"
+    SettingsStyleId.M3_CALM -> "更柔的玻璃（强度 0.45）、小圆角无描边，折叠淡出页头与左对齐细线分组标题"
     SettingsStyleId.MIUIX -> "纯白平面卡片、简洁图标、蓝色主色与独立悬浮底栏"
     SettingsStyleId.MATERIAL -> "柔和紫灰卡片、分段圆角、表达性开关与底部导航栏"
     SettingsStyleId.IOS -> "折叠大标题、内嵌白卡与内缩发丝线、绿色开关与全宽 tab bar"
