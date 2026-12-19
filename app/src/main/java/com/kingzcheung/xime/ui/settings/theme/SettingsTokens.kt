@@ -55,6 +55,8 @@ data class SettingsTokens(
     val sectionTop: Dp = 22.dp,
     val sectionBottom: Dp = 8.dp,
     val sectionSpacing: Dp = 16.dp,
+    /** 首页列表底部留白：给底部导航栏（以及 Material 的 FAB / 操作栏）让位。 */
+    val homeBottomPadding: Dp = 124.dp,
     // 页头留白
     val headerTop: Dp = 14.dp,
     val headerBottom: Dp = 2.dp,

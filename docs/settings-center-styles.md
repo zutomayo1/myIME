@@ -13,8 +13,8 @@
 |---|---|---|
 | `m3_vibrant` | 流光（默认） | 渐变玻璃页头、胶囊分组标签、亮边玻璃面板、按分组换色图标砖、一行一值、玻璃顶栏与底栏 |
 | `m3_calm` | 素雅 | 同一套玻璃但强度 0.45（小圆角、无描边、反光更柔）+ 折叠标题 |
-| `miuix` | Miuix | 40sp 超大标题、方搜索框、带影白卡、无分隔线、蓝色胶囊开关、悬浮胶囊底栏 |
-| `material` | Material 3 Expressive | 28sp 中粗大标题、色调顶栏、40dp 图标底板、分段卡片、表达性开关、全宽导航栏 |
+| `miuix` | Miuix | 40sp 超大标题、方搜索框、两列卡片网格首页、带影白卡、无分隔线、蓝色胶囊开关、悬浮胶囊底栏 |
+| `material` | Material 3 Expressive | 28sp 中粗大标题、色调顶栏、40dp 图标底板、分段卡片、表达性开关、全宽导航栏、首页搜索 FAB 与「回到顶部」底部操作栏 |
 | `ios` | iOS 简约 | 折叠大标题 + 居中导航条、内嵌白卡 + 50dp 内缩发丝线、蓝色返回、绿色开关、全宽半透明 tab bar |
 
 品牌：应用名 **Zuto**，包名 `com.zuto.ime`，namespace 保留 `com.kingzcheung.xime`（插件与配置兼容）。
@@ -60,6 +60,8 @@ SettingsComponents.kt     公共设置组件（分组、分隔线、行、开关
 | `GroupSurface(modifier, content)` | 一组设置项的容器 | `Surface(Card)` |
 | `SectionHeader(title, modifier)` | 分组标题 | 灰色小标题 |
 | `Dock(selected, onSelect, items, bottomInset, modifier)` | 底部导航栏 | 抽象方法，各风格必须实现 |
+| `HomeSection(title, entries, modifier, searchKey)` | 首页一个分组（组标题 + 数据驱动的设置项） | 纵向列表（`SettingsItem` / `SettingsToggleItem`）；Miuix 覆写为两列卡片网格 |
+| `HomeOverlay(listState, onSearch, onScrollToTop, modifier)` | 首页悬浮层（FAB / 底部操作栏） | 不画；Material 覆写为搜索 FAB + 滚动后的「回到顶部」操作栏 |
 
 ### 2.2 主要 token（`SettingsTokens`）
 
@@ -67,6 +69,7 @@ SettingsComponents.kt     公共设置组件（分组、分隔线、行、开关
 - 排版：`pageTitleWeight / pageTitleLetterSpacing / pageSubtitleWeight / sectionTitleWeight /
   sectionTitleLetterSpacing / rowTitleWeight / rowSubtitleWeight / valueWeight`
 - 页头留白：`headerTop / headerBottom / headerSubtitleTop`
+- 列表留白：`homeBottomPadding`（首页底部给底栏 / FAB 让位，Material 为 184dp）
 - 分组配色：`accentPalette: List<SettingsAccent>`（容器色 + 图形色）
 - 一行一值：`trailingValueRows`（有右侧状态值的行不再铺第二行说明）
 - 玻璃强度：`glassIntensity`（1 = 流光；只缩放反光、亮边、雾感，不动玻璃底色）
@@ -137,13 +140,13 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.10"
 - release 包**未签名**（本地没有 `app/keystore.properties`）；正式分发需要放密钥或走 CI 的
   `keyBase64` 注入，然后重跑 `:app:assembleRelease`。
 - `docs/0.1.0.md` 已写好并随包打进 `assets/release-notes/`，但正式发布还差签名这一步。
-- Miuix 的两列卡片网格首页、Material 的 FAB 与底部操作栏（可选的进一步打磨）。
 - `transcribe/TranscribeScreen.kt`、`CustomLayoutActivity.kt` 这类**独立功能页**：
   布局管理已纳入风格体系；转写页是功能界面，刻意不套设置风格。
 
 ## 8. 相关提交
 
 ```
+（本轮）Miuix 两列卡片网格首页、Material 搜索 FAB 与底部操作栏、首页插槽化 + 修正发布说明
 72c1f5f77 布局管理页纳入风格体系，风格页描述改准确
 bfd6b5da6 流光去掉品牌标识头：页头只留标题与副标题
 cde5e7c29 素雅找回玻璃：新增玻璃强度 token，素雅是流光的安静版

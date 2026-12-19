@@ -3,17 +3,30 @@ package com.kingzcheung.xime.ui.settings.theme
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -36,8 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.ui.i18n.Text
 import com.kingzcheung.xime.ui.settings.DockTabItem
+import com.kingzcheung.xime.ui.settings.LocalSettingsSearchAnchors
 import com.kingzcheung.xime.ui.settings.MiuixDock
 import com.kingzcheung.xime.ui.settings.MiuixSwitch
+import com.kingzcheung.xime.ui.settings.color
+import com.kingzcheung.xime.ui.settings.settingsSearchAnchor
 
 /**
  * Miuix 风格：浅灰页底、纯白平面卡片、无分隔线、简洁纯色图标与蓝色主色，
@@ -209,6 +225,39 @@ internal class MiuixStyle : SettingsStyle {
         }
     }
 
+    /**
+     * Miuix 两列卡片网格首页：每个分组标题下面是两列等宽白卡，图标在上、标题与说明在下，
+     * 卡片自带轻投影；开关直接放在卡片右上角，状态值放在说明下方。页面只交数据。
+     */
+    @Composable
+    override fun HomeSection(
+        title: String,
+        entries: List<SettingsHomeEntry>,
+        modifier: Modifier,
+        searchKey: String,
+    ) {
+        Column(
+            modifier.fillMaxWidth().then(
+                if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier
+            ),
+        ) {
+            SectionHeader(title)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                entries.chunked(2).forEach { rowEntries ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        rowEntries.forEach { entry ->
+                            MiuixGridCard(entry, Modifier.weight(1f).fillMaxHeight())
+                        }
+                        if (rowEntries.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+
     /** Miuix 顶部小标题条：白底 + 细线，滚动后出现。 */
     @Composable
     override fun HomeTopBar(listState: LazyListState, title: String) {
@@ -330,5 +379,87 @@ internal class MiuixStyle : SettingsStyle {
             else -> Modifier
         }
         Box(modifier.then(elevation).clip(shape).background(fill), content = content)
+    }
+}
+
+/** 网格首页里的一张白卡：整卡可点（有跳转就跳转，否则点卡切开关）。 */
+@Composable
+private fun MiuixGridCard(entry: SettingsHomeEntry, modifier: Modifier = Modifier) {
+    val tokens = LocalSettingsTokens.current
+    val style = LocalSettingsStyle.current
+    val shape = RoundedCornerShape(tokens.cardCorner)
+    val toggle = entry.toggle
+    val onCardClick: (() -> Unit)? = when {
+        entry.onClick != null -> entry.onClick
+        toggle != null -> { { toggle.onCheckedChange(!toggle.checked) } }
+        else -> null
+    }
+    Column(
+        modifier = modifier
+            .shadow(
+                elevation = 3.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = if (tokens.dark) 0.30f else 0.05f),
+                spotColor = Color.Black.copy(alpha = if (tokens.dark) 0.38f else 0.09f),
+            )
+            .clip(shape)
+            .background(tokens.card)
+            .then(
+                if (onCardClick != null) Modifier.clickable(role = Role.Button, onClick = onCardClick) else Modifier
+            )
+            .padding(14.dp)
+            .testTag("miuix-grid-card:${entry.searchKey}"),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = entry.icon,
+                contentDescription = null,
+                tint = tokens.plainIconTint,
+                modifier = Modifier.size(26.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            when {
+                toggle != null -> style.Switch(
+                    checked = toggle.checked,
+                    onCheckedChange = toggle.onCheckedChange,
+                    enabled = true,
+                )
+                entry.showArrow -> Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = tokens.onSurfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = entry.title,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+            color = tokens.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (entry.subtitle.isNotEmpty()) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = entry.subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                color = tokens.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (entry.status != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = entry.status,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = entry.statusTone.color(),
+                maxLines = 1,
+            )
+        }
     }
 }

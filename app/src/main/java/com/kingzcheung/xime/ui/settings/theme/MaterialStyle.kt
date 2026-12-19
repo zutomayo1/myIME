@@ -1,21 +1,37 @@
 package com.kingzcheung.xime.ui.settings.theme
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -33,14 +49,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.ui.i18n.Text
+import androidx.compose.foundation.layout.width
 import com.kingzcheung.xime.ui.settings.DockTabItem
 import com.kingzcheung.xime.ui.settings.MaterialDock
 import com.kingzcheung.xime.ui.settings.MaterialExpressiveSwitch
@@ -94,6 +114,7 @@ internal object MaterialPalette {
         iconSize = 22.dp,
         rowMinHeight = 60.dp,
         sectionSpacing = 12.dp,
+        homeBottomPadding = 184.dp,
         searchFieldTextSize = 16f,
         searchFieldMinHeight = 56.dp,
         sectionTitleColor = c(0xFF3F5B9E),
@@ -148,6 +169,7 @@ internal object MaterialPalette {
         iconSize = 22.dp,
         rowMinHeight = 60.dp,
         sectionSpacing = 12.dp,
+        homeBottomPadding = 184.dp,
         searchFieldTextSize = 16f,
         searchFieldMinHeight = 56.dp,
         sectionTitleColor = c(0xFFAFC6FF),
@@ -228,6 +250,98 @@ internal class MaterialStyle : SettingsStyle {
                 color = tokens.onSurfaceVariant,
                 modifier = Modifier.alpha(1f - progress),
             )
+        }
+    }
+
+    /**
+     * Material 3 Expressive 首页悬浮层：右下角搜索 FAB（按下同款圆角方块，主色容器底 + 投影），
+     * 滚动后左下角滑出一枚「回到顶部」胶囊操作栏；两者都在底栏上方，不遮内容（页面已留底部空间）。
+     */
+    @Composable
+    override fun HomeOverlay(
+        listState: LazyListState,
+        onSearch: () -> Unit,
+        onScrollToTop: () -> Unit,
+        modifier: Modifier,
+    ) {
+        val tokens = LocalSettingsTokens.current
+        val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val canScrollBack by remember(listState) {
+            derivedStateOf {
+                listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+            }
+        }
+        val clearance = 80.dp + bottomInset + 14.dp
+        val fabShape = RoundedCornerShape(18.dp)
+        Box(modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = clearance)
+                    .size(56.dp)
+                    .shadow(
+                        elevation = 6.dp,
+                        shape = fabShape,
+                        clip = false,
+                        ambientColor = Color.Black.copy(alpha = if (tokens.dark) 0.36f else 0.10f),
+                        spotColor = Color.Black.copy(alpha = if (tokens.dark) 0.44f else 0.16f),
+                    )
+                    .clip(fabShape)
+                    .background(tokens.primaryContainer)
+                    .clickable(role = Role.Button, onClick = onSearch)
+                    .testTag("settings-home-fab"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Search,
+                    contentDescription = "搜索设置",
+                    tint = tokens.onPrimaryContainer,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            AnimatedVisibility(
+                visible = canScrollBack,
+                enter = fadeIn(tween(160)) + slideInVertically(tween(180)) { it / 2 },
+                exit = fadeOut(tween(120)) + slideOutVertically(tween(140)) { it / 2 },
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = clearance + 2.dp),
+            ) {
+                val barShape = RoundedCornerShape(26.dp)
+                Row(
+                    modifier = Modifier
+                        .height(52.dp)
+                        .shadow(
+                            elevation = 4.dp,
+                            shape = barShape,
+                            clip = false,
+                            ambientColor = Color.Black.copy(alpha = if (tokens.dark) 0.32f else 0.07f),
+                            spotColor = Color.Black.copy(alpha = if (tokens.dark) 0.40f else 0.12f),
+                        )
+                        .clip(barShape)
+                        .background(tokens.card)
+                        .clickable(role = Role.Button, onClick = onScrollToTop)
+                        .padding(horizontal = 18.dp)
+                        .testTag("settings-home-action-bar"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.ArrowUpward,
+                        contentDescription = null,
+                        tint = tokens.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        text = "回到顶部",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = tokens.onSurface,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 

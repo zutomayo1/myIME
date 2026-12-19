@@ -46,6 +46,8 @@ import androidx.compose.ui.draw.clip
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsAccent
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsStyle
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
+import com.kingzcheung.xime.ui.settings.theme.SettingsHomeEntry
+import com.kingzcheung.xime.ui.settings.theme.SettingsHomeToggle
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -63,6 +65,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -161,31 +164,23 @@ internal fun formatModelMegabytes(bytes: Long): String = "${(bytes + 524_288) / 
 /** 首页上直接开关统计时让标题栏的小字跟着出现、消失（它平时只在回到前台时重读）。 */
 private val typingStatsSwitched = androidx.compose.runtime.mutableIntStateOf(0)
 
+/** 打字统计开关状态：回到前台重读（在统计页里关掉后回来要跟着变），切换后同步标题栏小字。 */
 @androidx.compose.runtime.Composable
-private fun TypingStatsSmartRow(onClick: () -> Unit) {
+private fun rememberTypingStatsState(): Pair<Boolean, (Boolean) -> Unit> {
     val context = LocalContext.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var enabled by remember { mutableStateOf(com.kingzcheung.xime.stats.TypingStats.isEnabled(context)) }
     LaunchedEffect(lifecycle) {
-        // 在统计页里开关后回到首页要跟着变。
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
             enabled = com.kingzcheung.xime.stats.TypingStats.isEnabled(context)
         }
     }
-    SettingsToggleItem(
-        icon = Icons.Outlined.QueryStats,
-        title = "打字统计", searchKey = "打字统计",
-        subtitle = "只在本机记字数、速度和码长，不记内容",
-        checked = enabled,
-        showArrow = true,
-        onClick = onClick,
-        onCheckedChange = {
-            enabled = it
-            com.kingzcheung.xime.stats.TypingStats.setEnabled(context, it)
-            typingStatsSwitched.intValue++
-        },
-        costItem = com.kingzcheung.xime.settings.PerformanceCosts.Item.TYPING_STATS,
-    )
+    val onChange: (Boolean) -> Unit = { value ->
+        enabled = value
+        com.kingzcheung.xime.stats.TypingStats.setEnabled(context, value)
+        typingStatsSwitched.intValue++
+    }
+    return enabled to onChange
 }
 
 /** 标题栏右边一行小字：今天打了多少字，点进打字统计（11-02「标题栏右侧一个小字显示…不占空间」）。关掉统计后不显示。 */
@@ -302,13 +297,26 @@ fun SettingsMainTabsContent(
         val palette = tokens.accentPalette
         if (palette.isEmpty()) null else palette[tab % palette.size]
     }
+    val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val scope = rememberCoroutineScope()
+    val scrollToTop: () -> Unit = remember(listState, scope) {
+        { scope.launch { listState.animateScrollToItem(0) } }
+    }
+    val focusSearch: () -> Unit = remember(listState, searchFocus, scope) {
+        {
+            scope.launch {
+                listState.animateScrollToItem(0)
+                runCatching { searchFocus.requestFocus() }
+            }
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
       CompositionLocalProvider(LocalSettingsAccent provides tabAccent) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(horizontal = tokens.screenPadding),
-            contentPadding = PaddingValues(top = 8.dp + statusBarTop, bottom = 124.dp),
+            contentPadding = PaddingValues(top = 8.dp + statusBarTop, bottom = tokens.homeBottomPadding),
             verticalArrangement = Arrangement.spacedBy(tokens.sectionSpacing),
         ) {
             item {
@@ -318,7 +326,7 @@ fun SettingsMainTabsContent(
                     subtitle = tabSubtitle,
                 )
             }
-            item { SettingsSearchField(searchQuery, onSearchQueryChange) }
+            item { SettingsSearchField(searchQuery, onSearchQueryChange, focusRequester = searchFocus) }
             if (searchQuery.isNotBlank()) {
                 item {
                     SettingsSearchResults(searchQuery) { entry ->
@@ -331,29 +339,39 @@ fun SettingsMainTabsContent(
             } else if (tab == 0) {
                 com.kingzcheung.xime.model.SentenceModelGuarantee.noticeText(sentenceModel)?.let { notice ->
                     item {
-                        SettingsSection(title = stringResource(R.string.section_model_download), searchKey = "模型下载", content = {
-                            SettingsItem(
-                                icon = Icons.Outlined.CloudDownload,
-                                title = "整句模型还没装好", searchKey = "整句模型还没装好",
-                                subtitle = notice,
-                                status = if (sentenceModel is com.kingzcheung.xime.model.SentenceModelGuarantee.Status.Downloading) "下载中" else "自动重试",
-                                statusTone = SettingsStatusTone.WARNING,
-                                onClick = { onNavigateToRoute(SettingsRoutes.ModelLocal) }
-                            )
-                        })
+                        LocalSettingsStyle.current.HomeSection(
+                            title = stringResource(R.string.section_model_download),
+                            searchKey = "模型下载",
+                            entries = listOf(
+                                SettingsHomeEntry(
+                                    icon = Icons.Outlined.CloudDownload,
+                                    title = "整句模型还没装好",
+                                    subtitle = notice,
+                                    status = if (sentenceModel is com.kingzcheung.xime.model.SentenceModelGuarantee.Status.Downloading) "下载中" else "自动重试",
+                                    statusTone = SettingsStatusTone.WARNING,
+                                    onClick = { onNavigateToRoute(SettingsRoutes.ModelLocal) },
+                                    searchKey = "整句模型还没装好",
+                                ),
+                            ),
+                        )
                     }
                 }
                 if (waitingModelBytes > 0) item {
-                    SettingsSection(title = stringResource(R.string.section_model_download), searchKey = "模型下载", content = {
-                        SettingsItem(
-                            icon = Icons.Outlined.CloudDownload,
-                            title = stringResource(R.string.item_wait_wifi_title), searchKey = "等连上 Wi-Fi 再下载模型",
-                            subtitle = stringResource(R.string.item_wait_wifi_summary, formatModelMegabytes(waitingModelBytes)),
-                            status = stringResource(R.string.status_wait_wifi),
-                            statusTone = SettingsStatusTone.WARNING,
-                            onClick = { com.kingzcheung.xime.model.DefaultModelInstaller.allowMeteredDownload(context) }
-                        )
-                    })
+                    LocalSettingsStyle.current.HomeSection(
+                        title = stringResource(R.string.section_model_download),
+                        searchKey = "模型下载",
+                        entries = listOf(
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.CloudDownload,
+                                title = stringResource(R.string.item_wait_wifi_title),
+                                subtitle = stringResource(R.string.item_wait_wifi_summary, formatModelMegabytes(waitingModelBytes)),
+                                status = stringResource(R.string.status_wait_wifi),
+                                statusTone = SettingsStatusTone.WARNING,
+                                onClick = { com.kingzcheung.xime.model.DefaultModelInstaller.allowMeteredDownload(context) },
+                                searchKey = "等连上 Wi-Fi 再下载模型",
+                            ),
+                        ),
+                    )
                 }
                 pendingUpdate(updateState)
                     ?.takeIf { updateState !is com.kingzcheung.xime.update.AppUpdateState.Available ||
@@ -378,121 +396,255 @@ fun SettingsMainTabsContent(
                     )
                 }
                 if (entryLoaded && (!entryStatus.imeEnabled || !entryStatus.imeSelected)) item {
-                    SettingsSection(title = stringResource(R.string.section_setup), searchKey = "配置选择", content = {
-                        SettingsItem(
-                            icon = Icons.Outlined.AppSettingsAlt,
-                            title = stringResource(R.string.item_enable_ime_title), searchKey = "启用输入法",
-                            subtitle = stringResource(R.string.item_enable_ime_summary),
-                            status = if (entryStatus.imeEnabled) stringResource(R.string.status_set) else stringResource(R.string.status_not_set),
-                            statusTone = if (entryStatus.imeEnabled) SettingsStatusTone.OK else SettingsStatusTone.WARNING,
-                            onClick = {
-                                val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
-                                context.startActivity(intent)
-                            }
-                        )
-                        divider()
-                        SettingsItem(
-                            icon = Icons.Outlined.ToggleOn,
-                            title = stringResource(R.string.item_select_ime_title), searchKey = "选择输入法",
-                            subtitle = stringResource(R.string.item_select_ime_summary),
-                            status = if (entryStatus.imeSelected) stringResource(R.string.status_set) else stringResource(R.string.status_not_set),
-                            statusTone = if (entryStatus.imeSelected) SettingsStatusTone.OK else SettingsStatusTone.WARNING,
-                            onClick = {
-                                val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                                imm.showInputMethodPicker()
-                            }
-                        )
-                    })
+                    LocalSettingsStyle.current.HomeSection(
+                        title = stringResource(R.string.section_setup),
+                        searchKey = "配置选择",
+                        entries = listOf(
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.AppSettingsAlt,
+                                title = stringResource(R.string.item_enable_ime_title),
+                                subtitle = stringResource(R.string.item_enable_ime_summary),
+                                status = if (entryStatus.imeEnabled) stringResource(R.string.status_set) else stringResource(R.string.status_not_set),
+                                statusTone = if (entryStatus.imeEnabled) SettingsStatusTone.OK else SettingsStatusTone.WARNING,
+                                onClick = {
+                                    val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                                    context.startActivity(intent)
+                                },
+                                searchKey = "启用输入法",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.ToggleOn,
+                                title = stringResource(R.string.item_select_ime_title),
+                                subtitle = stringResource(R.string.item_select_ime_summary),
+                                status = if (entryStatus.imeSelected) stringResource(R.string.status_set) else stringResource(R.string.status_not_set),
+                                statusTone = if (entryStatus.imeSelected) SettingsStatusTone.OK else SettingsStatusTone.WARNING,
+                                onClick = {
+                                    val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                                    imm.showInputMethodPicker()
+                                },
+                                searchKey = "选择输入法",
+                            ),
+                        ),
+                    )
                 }
                 item {
-                    SettingsSection(title = stringResource(R.string.section_input), searchKey = "输入", content = {
-                        SettingsItem(icon = Icons.Outlined.Language, title = stringResource(R.string.item_languages_title), searchKey = "语言与方案",
-                            subtitle = stringResource(R.string.item_languages_summary), onClick = onNavigateToLanguages, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.Keyboard, title = stringResource(R.string.item_layouts_title), searchKey = "键盘布局",
-                            subtitle = stringResource(R.string.item_layouts_summary), onClick = onNavigateToLayoutDisplay, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.Swipe, title = stringResource(R.string.item_gestures_title), searchKey = "按键与手势",
-                            subtitle = stringResource(R.string.item_gestures_summary), onClick = { onNavigateToRoute("${SettingsRoutes.LayoutDisplay}?page=gestures") }, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.KeyboardAlt, title = stringResource(R.string.item_hardware_title), searchKey = "物理键盘",
-                            subtitle = stringResource(R.string.item_hardware_summary), onClick = onNavigateToHardwareKeyboard,
-                            status = if (entryStatus.keyboardConnected) stringResource(R.string.status_connected) else stringResource(R.string.status_not_connected),
-                            statusTone = if (entryStatus.keyboardConnected) SettingsStatusTone.OK else SettingsStatusTone.NEUTRAL)
-                    })
+                    LocalSettingsStyle.current.HomeSection(
+                        title = stringResource(R.string.section_input),
+                        searchKey = "输入",
+                        entries = listOf(
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.Language,
+                                title = stringResource(R.string.item_languages_title),
+                                subtitle = stringResource(R.string.item_languages_summary),
+                                onClick = onNavigateToLanguages,
+                                showArrow = true,
+                                searchKey = "语言与方案",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.Keyboard,
+                                title = stringResource(R.string.item_layouts_title),
+                                subtitle = stringResource(R.string.item_layouts_summary),
+                                onClick = onNavigateToLayoutDisplay,
+                                showArrow = true,
+                                searchKey = "键盘布局",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.Swipe,
+                                title = stringResource(R.string.item_gestures_title),
+                                subtitle = stringResource(R.string.item_gestures_summary),
+                                onClick = { onNavigateToRoute("${SettingsRoutes.LayoutDisplay}?page=gestures") },
+                                showArrow = true,
+                                searchKey = "按键与手势",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.KeyboardAlt,
+                                title = stringResource(R.string.item_hardware_title),
+                                subtitle = stringResource(R.string.item_hardware_summary),
+                                onClick = onNavigateToHardwareKeyboard,
+                                status = if (entryStatus.keyboardConnected) stringResource(R.string.status_connected) else stringResource(R.string.status_not_connected),
+                                statusTone = if (entryStatus.keyboardConnected) SettingsStatusTone.OK else SettingsStatusTone.NEUTRAL,
+                                searchKey = "物理键盘",
+                            ),
+                        ),
+                    )
                 }
                 item {
                     var sttEnabled by remember(entryStatus.sttEnabled) { mutableStateOf(entryStatus.sttEnabled) }
-                    SettingsSection(title = "辅助", searchKey = "辅助", content = {
-                        SettingsToggleItem(
-                            icon = Icons.Outlined.GraphicEq,
-                            title = stringResource(R.string.item_speech_title), searchKey = "语音转文本",
-                            subtitle = stringResource(R.string.item_speech_summary),
-                            checked = sttEnabled, showArrow = true,
-                            onClick = onNavigateToSpeechToText,
-                            onCheckedChange = { enabled -> sttEnabled = enabled; SettingsPreferences.setSttEnabled(context, enabled) }
-                        )
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.Draw, title = stringResource(R.string.item_handwriting_title), searchKey = "手写",
-                            subtitle = stringResource(R.string.item_handwriting_summary), onClick = { onNavigateToRoute(SettingsRoutes.Handwriting) }, showArrow = true)
-                    })
+                    LocalSettingsStyle.current.HomeSection(
+                        title = "辅助",
+                        searchKey = "辅助",
+                        entries = listOf(
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.GraphicEq,
+                                title = stringResource(R.string.item_speech_title),
+                                subtitle = stringResource(R.string.item_speech_summary),
+                                onClick = onNavigateToSpeechToText,
+                                showArrow = true,
+                                toggle = SettingsHomeToggle(sttEnabled) { enabled ->
+                                    sttEnabled = enabled
+                                    SettingsPreferences.setSttEnabled(context, enabled)
+                                },
+                                searchKey = "语音转文本",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.Draw,
+                                title = stringResource(R.string.item_handwriting_title),
+                                subtitle = stringResource(R.string.item_handwriting_summary),
+                                onClick = { onNavigateToRoute(SettingsRoutes.Handwriting) },
+                                showArrow = true,
+                                searchKey = "手写",
+                            ),
+                        ),
+                    )
                 }
             } else if (tab == 1) {
                 item {
-                    SettingsSection(title = stringResource(R.string.section_look), searchKey = "外观", content = {
-                        SettingsItem(icon = Icons.Outlined.Palette, title = stringResource(R.string.item_theme_title), searchKey = "主题与外观",
-                            subtitle = stringResource(R.string.item_theme_summary), status = entryStatus.themeName, onClick = onNavigateToTheme, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.TableChart, title = stringResource(R.string.item_candidates_title), searchKey = "候选词",
-                            subtitle = stringResource(R.string.item_candidates_summary), onClick = { onNavigateToRoute("${SettingsRoutes.LayoutDisplay}?page=candidates") }, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.Vibration, title = stringResource(R.string.item_key_effect_title), searchKey = "按键效果",
-                            subtitle = stringResource(R.string.item_key_effect_summary), onClick = onNavigateToKeyEffect, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.Style, title = "设置中心风格", searchKey = "设置中心风格",
-                            subtitle = "设置页的卡片、圆角与配色风格", onClick = { onNavigateToRoute(SettingsRoutes.SettingsStyle) }, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.BlurOn, title = "液态玻璃效果", searchKey = "液态玻璃效果",
-                            subtitle = "反光、透明度、磨砂、厚度与手感", onClick = { onNavigateToRoute(SettingsRoutes.GlassEffect) }, showArrow = true)
-                    })
+                    LocalSettingsStyle.current.HomeSection(
+                        title = stringResource(R.string.section_look),
+                        searchKey = "外观",
+                        entries = listOf(
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.Palette,
+                                title = stringResource(R.string.item_theme_title),
+                                subtitle = stringResource(R.string.item_theme_summary),
+                                status = entryStatus.themeName,
+                                onClick = onNavigateToTheme,
+                                showArrow = true,
+                                searchKey = "主题与外观",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.TableChart,
+                                title = stringResource(R.string.item_candidates_title),
+                                subtitle = stringResource(R.string.item_candidates_summary),
+                                onClick = { onNavigateToRoute("${SettingsRoutes.LayoutDisplay}?page=candidates") },
+                                showArrow = true,
+                                searchKey = "候选词",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.Vibration,
+                                title = stringResource(R.string.item_key_effect_title),
+                                subtitle = stringResource(R.string.item_key_effect_summary),
+                                onClick = onNavigateToKeyEffect,
+                                showArrow = true,
+                                searchKey = "按键效果",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.Style,
+                                title = "设置中心风格",
+                                subtitle = "设置页的卡片、圆角与配色风格",
+                                onClick = { onNavigateToRoute(SettingsRoutes.SettingsStyle) },
+                                showArrow = true,
+                                searchKey = "设置中心风格",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.BlurOn,
+                                title = "液态玻璃效果",
+                                subtitle = "反光、透明度、磨砂、厚度与手感",
+                                onClick = { onNavigateToRoute(SettingsRoutes.GlassEffect) },
+                                showArrow = true,
+                                searchKey = "液态玻璃效果",
+                            ),
+                        ),
+                    )
                 }
             } else if (tab == 2) {
                 item {
-                    SettingsSection(title = stringResource(R.string.section_smart), searchKey = "智能", content = {
-                        SettingsItem(icon = Icons.AutoMirrored.Outlined.MenuBook, title = stringResource(R.string.item_dictionary_title), searchKey = "词库",
-                            subtitle = stringResource(R.string.item_dictionary_summary), onClick = onNavigateToDictionary, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.AutoAwesome, title = stringResource(R.string.item_prediction_title), searchKey = "智能联想",
-                            subtitle = stringResource(R.string.item_prediction_summary), onClick = onNavigateToSmartPrediction, showArrow = true)
-                        divider()
-                        TypingStatsSmartRow { onNavigateToRoute(SettingsRoutes.TypingStats) }
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.ContentPaste, title = stringResource(R.string.item_clipboard_title), searchKey = "剪贴板",
-                            subtitle = stringResource(R.string.item_clipboard_summary), onClick = onNavigateToClipboard, showArrow = true)
-                    })
+                    val (typingEnabled, onTypingChanged) = rememberTypingStatsState()
+                    LocalSettingsStyle.current.HomeSection(
+                        title = stringResource(R.string.section_smart),
+                        searchKey = "智能",
+                        entries = listOf(
+                            SettingsHomeEntry(
+                                icon = Icons.AutoMirrored.Outlined.MenuBook,
+                                title = stringResource(R.string.item_dictionary_title),
+                                subtitle = stringResource(R.string.item_dictionary_summary),
+                                onClick = onNavigateToDictionary,
+                                showArrow = true,
+                                searchKey = "词库",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.AutoAwesome,
+                                title = stringResource(R.string.item_prediction_title),
+                                subtitle = stringResource(R.string.item_prediction_summary),
+                                onClick = onNavigateToSmartPrediction,
+                                showArrow = true,
+                                searchKey = "智能联想",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.QueryStats,
+                                title = "打字统计",
+                                subtitle = "只在本机记字数、速度和码长，不记内容",
+                                onClick = { onNavigateToRoute(SettingsRoutes.TypingStats) },
+                                showArrow = true,
+                                toggle = SettingsHomeToggle(typingEnabled, onTypingChanged),
+                                searchKey = "打字统计",
+                                costItem = com.kingzcheung.xime.settings.PerformanceCosts.Item.TYPING_STATS,
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.ContentPaste,
+                                title = stringResource(R.string.item_clipboard_title),
+                                subtitle = stringResource(R.string.item_clipboard_summary),
+                                onClick = onNavigateToClipboard,
+                                showArrow = true,
+                                searchKey = "剪贴板",
+                            ),
+                        ),
+                    )
                 }
             } else if (tab == 3) {
                 item {
-                    SettingsSection(title = stringResource(R.string.section_system), searchKey = "系统", content = {
-                        SettingsItem(icon = Icons.Outlined.Storefront, title = stringResource(R.string.item_extensions_title), searchKey = "扩展",
-                            subtitle = stringResource(R.string.item_extensions_summary), onClick = onNavigateToMarket, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.Tune, title = stringResource(R.string.item_setup_guide_title), searchKey = "按设备推荐配置",
-                            subtitle = stringResource(R.string.item_setup_guide_summary), onClick = { onNavigateToRoute(SettingsRoutes.SetupGuide) }, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.MoreHoriz, title = stringResource(R.string.item_other_title), searchKey = "其他设置",
-                            subtitle = stringResource(if (com.kingzcheung.xime.BuildConfig.DEV_TOOLS || com.kingzcheung.xime.BuildConfig.DEBUG)
-                                R.string.item_other_summary_with_language else R.string.item_other_summary),
-                            onClick = { onNavigateToRoute(SettingsRoutes.Other) }, showArrow = true)
-                        divider()
-                        SettingsItem(icon = Icons.Outlined.Info, title = stringResource(R.string.item_about_title), searchKey = "关于 Zuto",
-                            subtitle = stringResource(R.string.item_about_summary), onClick = onNavigateToAbout, showArrow = true)
-                    })
+                    LocalSettingsStyle.current.HomeSection(
+                        title = stringResource(R.string.section_system),
+                        searchKey = "系统",
+                        entries = listOf(
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.Storefront,
+                                title = stringResource(R.string.item_extensions_title),
+                                subtitle = stringResource(R.string.item_extensions_summary),
+                                onClick = onNavigateToMarket,
+                                showArrow = true,
+                                searchKey = "扩展",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.Tune,
+                                title = stringResource(R.string.item_setup_guide_title),
+                                subtitle = stringResource(R.string.item_setup_guide_summary),
+                                onClick = { onNavigateToRoute(SettingsRoutes.SetupGuide) },
+                                showArrow = true,
+                                searchKey = "按设备推荐配置",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.MoreHoriz,
+                                title = stringResource(R.string.item_other_title),
+                                subtitle = stringResource(
+                                    if (com.kingzcheung.xime.BuildConfig.DEV_TOOLS || com.kingzcheung.xime.BuildConfig.DEBUG)
+                                        R.string.item_other_summary_with_language else R.string.item_other_summary
+                                ),
+                                onClick = { onNavigateToRoute(SettingsRoutes.Other) },
+                                showArrow = true,
+                                searchKey = "其他设置",
+                            ),
+                            SettingsHomeEntry(
+                                icon = Icons.Outlined.Info,
+                                title = stringResource(R.string.item_about_title),
+                                subtitle = stringResource(R.string.item_about_summary),
+                                onClick = onNavigateToAbout,
+                                showArrow = true,
+                                searchKey = "关于 Zuto",
+                            ),
+                        ),
+                    )
                 }
             }
         }
       }
         LocalSettingsStyle.current.HomeTopBar(listState = listState, title = tabTitle)
+        LocalSettingsStyle.current.HomeOverlay(
+            listState = listState,
+            onSearch = focusSearch,
+            onScrollToTop = scrollToTop,
+            modifier = Modifier.fillMaxSize(),
+        )
         SettingsTabsNavBar(
             selected = tab,
             onSelect = { tab = it; if (it != 0) searchQuery = "" },

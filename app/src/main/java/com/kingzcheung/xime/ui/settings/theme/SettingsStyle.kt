@@ -26,6 +26,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -33,6 +34,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.ui.i18n.Text
 import com.kingzcheung.xime.ui.settings.DockTabItem
+import com.kingzcheung.xime.ui.settings.LocalSettingsSearchAnchors
+import com.kingzcheung.xime.ui.settings.SettingsItem
+import com.kingzcheung.xime.ui.settings.SettingsRowDivider
+import com.kingzcheung.xime.ui.settings.SettingsStatusTone
+import com.kingzcheung.xime.ui.settings.SettingsToggleItem
+import com.kingzcheung.xime.ui.settings.settingsSearchAnchor
 
 /** 设置中心可选的风格。加新风格：新建一个 [SettingsStyle] 实现并在 [SettingsStyles] 注册。 */
 enum class SettingsStyleId(val id: String, val label: String) {
@@ -47,6 +54,33 @@ enum class SettingsStyleId(val id: String, val label: String) {
             entries.firstOrNull { it.id == id } ?: M3_VIBRANT
     }
 }
+
+/** 首页一项的开关状态：勾选值 + 切换回调。 */
+data class SettingsHomeToggle(
+    val checked: Boolean,
+    val onCheckedChange: (Boolean) -> Unit,
+)
+
+/**
+ * 首页的一个设置项。默认实现把它画成 [SettingsItem] / [SettingsToggleItem]；
+ * 结构风格（Miuix 两列卡片网格）可以按自己的骨架重排这些项，页面代码不用改。
+ *
+ * [onClick] 与 [toggle] 同时存在时，点行跳转、开关独立切换（和 [SettingsToggleItem] 一致）；
+ * 只有 [toggle] 时点整行切换。
+ */
+data class SettingsHomeEntry(
+    val icon: ImageVector,
+    val title: String,
+    val subtitle: String,
+    val onClick: (() -> Unit)? = null,
+    val showArrow: Boolean = false,
+    val status: String? = null,
+    val statusTone: SettingsStatusTone = SettingsStatusTone.NEUTRAL,
+    val toggle: SettingsHomeToggle? = null,
+    val searchKey: String = title,
+    /** 耗性能的开关下面多一行实测代价（仅开关项用）。 */
+    val costItem: com.kingzcheung.xime.settings.PerformanceCosts.Item? = null,
+)
 
 /**
  * 设置中心风格。
@@ -184,6 +218,69 @@ interface SettingsStyle {
      */
     @Composable
     fun HomeTopBar(listState: LazyListState, title: String) {
+    }
+
+    /**
+     * 首页的一个分组：组标题 + 一组设置项。默认按纵向列表画（[SettingsItem] / [SettingsToggleItem]）；
+     * 结构风格可以换骨架 —— Miuix 把它排成两列卡片网格，页面只交数据。
+     */
+    @Composable
+    fun HomeSection(
+        title: String,
+        entries: List<SettingsHomeEntry>,
+        modifier: Modifier = Modifier,
+        searchKey: String = title,
+    ) {
+        Column(modifier) {
+            SectionHeader(title)
+            GroupSurface(
+                modifier = Modifier.fillMaxWidth().then(
+                    if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier
+                ),
+            ) {
+                entries.forEachIndexed { index, entry ->
+                    if (index > 0) SettingsRowDivider()
+                    val toggle = entry.toggle
+                    if (toggle != null) {
+                        SettingsToggleItem(
+                            icon = entry.icon,
+                            title = entry.title,
+                            subtitle = entry.subtitle,
+                            checked = toggle.checked,
+                            onCheckedChange = toggle.onCheckedChange,
+                            onClick = entry.onClick,
+                            showArrow = entry.showArrow,
+                            searchKey = entry.searchKey,
+                            costItem = entry.costItem,
+                        )
+                    } else {
+                        SettingsItem(
+                            icon = entry.icon,
+                            title = entry.title,
+                            subtitle = entry.subtitle,
+                            onClick = entry.onClick ?: {},
+                            showArrow = entry.showArrow,
+                            status = entry.status,
+                            statusTone = entry.statusTone,
+                            searchKey = entry.searchKey,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 首页悬浮层：FAB、底部操作栏等。默认不画。
+     * 页面只提供「搜索」「回到顶部」两个动作，具体画什么由风格决定（Material 3 Expressive）。
+     */
+    @Composable
+    fun HomeOverlay(
+        listState: LazyListState,
+        onSearch: () -> Unit,
+        onScrollToTop: () -> Unit,
+        modifier: Modifier = Modifier,
+    ) {
     }
 
     /**

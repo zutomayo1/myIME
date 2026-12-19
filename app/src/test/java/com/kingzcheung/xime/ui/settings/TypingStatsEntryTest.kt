@@ -13,10 +13,11 @@ class TypingStatsEntryTest {
 
     @Test fun smartSectionAlwaysShowsTheTypingStatsSwitch() {
         val smart = main.substringAfter("searchKey = \"智能\"").substringBefore("R.string.section_system")
-        assertTrue("智能组里要有打字统计一行", smart.contains("TypingStatsSmartRow"))
-        val row = main.substringAfter("private fun TypingStatsSmartRow").substringBefore("\n}\n")
-        assertTrue(row.contains("SettingsToggleItem"))
-        assertTrue("关着也要显示，不能提前 return", !row.contains("return"))
+        assertTrue("智能组里要有打字统计一项", smart.contains("title = \"打字统计\""))
+        assertTrue("打字统计带开关", smart.contains("SettingsHomeToggle(typingEnabled"))
+        assertTrue("关着也要显示，不能提前 return", !smart.substringBefore("costItem").contains("return"))
+        val helper = main.substringAfter("private fun rememberTypingStatsState").substringBefore("\n}\n")
+        assertTrue("开关状态从统计偏好读", helper.contains("TypingStats.isEnabled"))
         val search = File("src/main/java/com/kingzcheung/xime/ui/settings/SettingsSearch.kt").readText()
         assertTrue(search.contains("page(\"打字统计\", smart, SettingsRoutes.TypingStats"))
     }

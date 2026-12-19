@@ -55,6 +55,7 @@ import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
@@ -790,7 +791,12 @@ internal fun searchTextFor(
 }
 
 @Composable
-internal fun SettingsSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun SettingsSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+) {
     var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
     val english = com.kingzcheung.xime.ui.i18n.LocalUiTranslations.current
     // 外面改了搜索词（点清除、返回时恢复）才同步回输入框；拼音还在拼时 query 不变，不打断输入法。
@@ -824,7 +830,9 @@ internal fun SettingsSearchField(query: String, onQueryChange: (String) -> Unit,
                 }, singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.searchFieldTextSize.sp, color = tokens.onSurface),
                 cursorBrush = SolidColor(tokens.primary),
-                modifier = Modifier.fillMaxWidth().testTag("settings-search"))
+                modifier = Modifier.fillMaxWidth()
+                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                    .testTag("settings-search"))
             if (field.text.isEmpty()) Text("搜索设置，如“拂动”“长按”“字号”", style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.searchFieldTextSize.sp),
                 color = tokens.onSurfaceVariant.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

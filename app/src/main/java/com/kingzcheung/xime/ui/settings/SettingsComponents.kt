@@ -256,7 +256,7 @@ enum class SettingsStatusTone { OK, WARNING, NEUTRAL }
 
 /** 绿色和提醒色按页面底色深浅取不同明度，浅色、深色与半透明玻璃底上都看得清。 */
 @Composable
-private fun SettingsStatusTone.color(): Color {
+internal fun SettingsStatusTone.color(): Color {
     val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
     return when (this) {
         SettingsStatusTone.OK -> if (dark) Color(0xFF81C995) else Color(0xFF1E8E3E)
