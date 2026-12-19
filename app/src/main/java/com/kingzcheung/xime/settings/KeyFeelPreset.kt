@@ -1,7 +1,7 @@
 package com.kingzcheung.xime.settings
 
 /**
- * 按键效果的「手感预设」：把音色、按键音开关、触觉模式、键面光效、回弹和键缝光效打包成一套。
+ * 按键效果的「手感预设」：把音色、按键音开关、触觉模式、键面光效、回弹、键缝光效、同键随机微变和振动节奏打包成一套。
  * 点一下整组写入；用户之后单独改了其中任何一项，就显示为自定义（不再高亮任何预设）。
  */
 data class KeyFeelState(
@@ -11,6 +11,10 @@ data class KeyFeelState(
     val faceLight: KeyFaceLight,
     val keyAnimation: Boolean,
     val gapLight: Boolean,
+    /** 同键随机微变（后来加的开关；旧构造点不传时按默认开）。 */
+    val soundVariation: Boolean = true,
+    /** 振动节奏 single / double / ramp（旧构造点不传时按标准单拍）。 */
+    val vibrationRhythm: String = "single",
 )
 
 data class KeyFeelPreset(

@@ -646,6 +646,23 @@ class BackupManagerTest {
         assertTrue(BackupManager.unrecognizedBackupMessage(portableJson).contains("跨端备份"))
 
         val randomBytes = "plain text".toByteArray(Charsets.UTF_8)
-        assertEquals("所选文件不是 CyIME 备份", BackupManager.unrecognizedBackupMessage(randomBytes))
+        assertEquals("所选文件不是 Zuto 备份", BackupManager.unrecognizedBackupMessage(randomBytes))
+    }
+
+    @Test
+    fun `backup includes custom key sound wavs but not exported zips`() {
+        assertTrue(BackupManager.isFilesEntry("key_sounds/custom/standard.wav", false))
+        assertTrue(BackupManager.isFilesEntry("key_sounds/custom/delete.wav", true))
+        assertTrue(!BackupManager.isFilesEntry("key_sounds/export/zuto-keyboard-skin.zip", false))
+        assertTrue(!BackupManager.isFilesEntry("key_sounds/custom/notes.txt", false))
+
+        val files = tempDir.newFolder("files-key-sounds")
+        val custom = File(files, "key_sounds/custom").apply { mkdirs() }
+        val export = File(files, "key_sounds/export").apply { mkdirs() }
+        File(custom, "standard.wav").writeBytes(byteArrayOf(1, 2, 3))
+        File(export, "pack.zip").writeBytes(byteArrayOf(1))
+        val entries = BackupManager.localBackupFiles(files, includePersonal = false).map { it.first }
+        assertTrue(entries.any { it.endsWith("files/key_sounds/custom/standard.wav") })
+        assertTrue(entries.none { it.contains("key_sounds/export") })
     }
 }

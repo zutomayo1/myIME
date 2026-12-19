@@ -34,6 +34,8 @@ class KeyFeelPresetsTest {
         assertNull(KeyFeelPresets.matching(p.state.copy(faceLight = KeyFaceLight.OFF)))
         assertNull(KeyFeelPresets.matching(p.state.copy(keyAnimation = false)))
         assertNull(KeyFeelPresets.matching(p.state.copy(gapLight = true)))
+        assertNull(KeyFeelPresets.matching(p.state.copy(soundVariation = false)))
+        assertNull(KeyFeelPresets.matching(p.state.copy(vibrationRhythm = "ramp")))
     }
 
     @Test fun `presets differ in sound haptics and light so each one is distinctive`() {
@@ -47,5 +49,9 @@ class KeyFeelPresetsTest {
         assertEquals("qipao", KeyFeelPresets.byId("cute")!!.state.soundStyle)
         assertTrue(KeyFeelPresets.byId("cute")!!.state.gapLight)
         assertTrue(KeyFeelPresets.byId("cute")!!.state.keyAnimation)
+        for (p in KeyFeelPresets.all) {
+            assertEquals(true, p.state.soundVariation)
+            assertEquals("single", p.state.vibrationRhythm)
+        }
     }
 }

@@ -102,10 +102,9 @@ internal val FixedKeyboardCardShape = RoundedCornerShape(
 private val FixedKeyboardBottomRoundedShape = RoundedCornerShape(
     bottomStart = FloatingKeyboardCardCorner, bottomEnd = FloatingKeyboardCardCorner,
 )
-/** 键盘底板圆角：随皮肤策略「面板轮廓」；默认仍是原来的 16dp。 */
+/** 固定键盘底板圆角半径：随皮肤策略；标准仍是原来的 16dp。哪几个角圆由顶部样式/底部圆角决定。 */
 internal fun keyboardPanelCorner(): Dp = when (com.kingzcheung.xime.ui.theme.KeyboardSkins.current.panel) {
     com.kingzcheung.xime.ui.theme.KeyboardPanelOutline.ROUND -> 28.dp
-    com.kingzcheung.xime.ui.theme.KeyboardPanelOutline.SQUARE -> 0.dp
     else -> FloatingKeyboardCardCorner
 }
 

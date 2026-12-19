@@ -128,7 +128,7 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
         _uiState.update { it.copy(vibrationRhythm = id) }
     }
 
-    /** 一键手感预设：按键音开关、音色、触觉模式、键面光效、回弹、键缝光效一起写。 */
+    /** 一键手感预设：按键音开关、音色、触觉模式、键面光效、回弹、键缝光效、随机微变、振动节奏一起写。 */
     fun applyKeyFeelPreset(preset: com.kingzcheung.xime.settings.KeyFeelPreset) {
         val s = preset.state
         val prefs = SettingsPreferences.getPrefsPublic(context)
@@ -140,6 +140,8 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
         KeyEffectPreferences.setFaceLight(prefs, s.faceLight)
         KeyEffectPreferences.setAnimationEnabled(prefs, s.keyAnimation)
         com.kingzcheung.xime.settings.KeyGapLightPreferences.setEnabled(prefs, s.gapLight)
+        KeyEffectPreferences.setSoundVariationEnabled(prefs, s.soundVariation)
+        KeyEffectPreferences.setVibrationRhythm(prefs, s.vibrationRhythm)
         _uiState.update {
             it.copy(
                 soundEnabled = s.soundEnabled,
@@ -149,6 +151,8 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
                 keyGlowEnabled = s.faceLight.glow,
                 keyAnimationEnabled = s.keyAnimation,
                 gapLight = it.gapLight.copy(enabled = s.gapLight),
+                soundVariation = s.soundVariation,
+                vibrationRhythm = s.vibrationRhythm,
             )
         }
     }

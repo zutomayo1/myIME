@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -28,6 +29,10 @@ import com.kingzcheung.xime.ui.theme.MaterialLevel
 import com.kingzcheung.xime.ui.theme.VisualStyle
 import com.kingzcheung.xime.ui.theme.VisualStyles
 import com.kingzcheung.xime.ui.theme.KeyShape
+import com.kingzcheung.xime.ui.keyboard.LocalKeyboardInputPreferences
+import com.kingzcheung.xime.ui.keyboard.rememberRoundedKeyboardBottom
+import com.kingzcheung.xime.ui.keyboard.rememberRoundedKeyboardTop
+import com.kingzcheung.xime.ui.theme.LiquidGlass
 import com.kingzcheung.xime.ui.theme.KeyboardSkinSpec
 import com.kingzcheung.xime.ui.theme.KeyCapOutline
 import com.kingzcheung.xime.ui.theme.KeyCapMaterial
@@ -98,7 +103,7 @@ internal fun VisualStylePicker(selected: VisualStyle, onSelect: (VisualStyle) ->
  * the choice is saved on release, so the keyboard theme is not reloaded on every step.
  */
 @Composable
-internal fun KeyShapePicker(selected: KeyShape, onSelect: (KeyShape) -> Unit) {
+internal fun KeyShapePicker(selected: KeyShape, capsule: Boolean = false, onSelect: (KeyShape) -> Unit) {
     val keyboard = LocalKeyboardPalette.current
     val style = VisualStyles.current
     // The theme's own radius; the preview caps it the way the keyboard would.
@@ -108,7 +113,8 @@ internal fun KeyShapePicker(selected: KeyShape, onSelect: (KeyShape) -> Unit) {
     val shown = stops[position.roundToInt().coerceIn(0, stops.lastIndex)]
     Column(Modifier.settingsSearchAnchor("按键形状", bleed = 6.dp, bleedVertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SettingsGroupTitle("按键形状：${shown.title}")
-        Text("所有布局的按键一起改。",
+        Text(if (capsule) "当前键帽轮廓是「胶囊」；拖动滑块会切回「经典」轮廓并按所选圆角生效。"
+        else "所有布局的按键一起改。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val palette = MaterialTheme.colorScheme
         val surface = keyboard?.background ?: palette.surface
@@ -116,15 +122,17 @@ internal fun KeyShapePicker(selected: KeyShape, onSelect: (KeyShape) -> Unit) {
         val key = keyboard?.key ?: palette.surfaceContainerHigh
         val ink = keyboard?.text ?: palette.onSurface
         val radius = shown.radius(configured).dp
+        val previewRadius: androidx.compose.ui.unit.Dp = if (capsule) 999.dp else radius
+        val previewShape = if (capsule) RoundedCornerShape(percent = 50) else RoundedCornerShape(radius)
         val cardShape = RoundedCornerShape(16.dp)
         CompositionLocalProvider(LocalMaterialPalette provides MaterialPalette(surface, accent)) {
             Row(Modifier.fillMaxWidth().testTag("key-shape-preview").clip(cardShape).background(surface)
                 .visualEnvironment(style).border(1.dp, accent.copy(alpha = .24f), cardShape).padding(10.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf("A", "S", "D", "F").forEach { label ->
-                    Box(Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(radius))
+                    Box(Modifier.weight(1f).height(42.dp).clip(previewShape)
                         .background(key)
-                        .visualMaterial(style, radius), contentAlignment = Alignment.Center) {
+                        .visualMaterial(style, previewRadius), contentAlignment = Alignment.Center) {
                         Text(label, color = ink, fontSize = 16.sp)
                     }
                 }
@@ -172,6 +180,13 @@ internal fun KeyCapStylePicker(
     val ink = keyboard?.text ?: palette.onSurface
     val keyRadius = KeysConfigHelper.getKeyboardKeyConfig().cornerRadius.dp
     val spec = KeyboardSkinSpec(outline, material)
+    val context = LocalContext.current
+    val inputPreferences = LocalKeyboardInputPreferences.current
+    val styleOverridesMaterial = VisualStyles.current != VisualStyle.ORIGINAL ||
+        (inputPreferences.frostedGlass.enabled && LiquidGlass.enabled(context))
+    val roundedTop = rememberRoundedKeyboardTop()
+    val roundedBottom = rememberRoundedKeyboardBottom()
+    val hasRoundedCorner = roundedTop || roundedBottom
     Column(Modifier.settingsSearchAnchor("键帽材质", bleed = 6.dp, bleedVertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SettingsGroupTitle("键帽轮廓：${outline.title}")
@@ -179,21 +194,28 @@ internal fun KeyCapStylePicker(
         SettingsGroupTitle("键帽材质：${material.title}")
         Text("只改键帽的轮廓和材质，颜色仍跟随主题。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SettingsSegmented(KeyCapMaterial.entries, material, { it.title }, "keycap-material") { onMaterial(it) }
+        SettingsSegmented(KeyCapMaterial.entries, material, { it.title }, "keycap-material",
+            enabled = !styleOverridesMaterial) { onMaterial(it) }
+        if (styleOverridesMaterial) {
+            Text("当前「视觉样式」或液态玻璃会盖过键帽材质（它们优先）；切回「原有外观」并关闭液态玻璃后材质才生效。",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Row(Modifier.fillMaxWidth().testTag("key-cap-preview"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("A", "S", "D").forEach { label ->
                 Box(Modifier.weight(1f).height(44.dp)
                     .clip(spec.keyShape(keyRadius))
                     .background(key)
-                    .keyCapMaterial(spec, keyRadius, ink) { false },
+                    .keyCapMaterial(spec, keyRadius, ink, respectOverrides = false) { false },
                     contentAlignment = Alignment.Center) {
                     Text(label, color = ink, fontSize = 16.sp)
                 }
             }
         }
-        SettingsGroupTitle("键盘面板轮廓：${panel.title}")
-        SettingsSegmented(KeyboardPanelOutline.entries, panel, { it.title }, "keyboard-panel-outline") { onPanel(it) }
-        Text("键盘底板的圆角：默认沿用原来的 16dp，直角为 0，大圆角为 28dp。",
+        SettingsGroupTitle("固定键盘面板圆角：${panel.title}")
+        SettingsSegmented(KeyboardPanelOutline.entries, panel, { it.title }, "keyboard-panel-outline",
+            enabled = hasRoundedCorner) { onPanel(it) }
+        Text(if (hasRoundedCorner) "只改底板圆角的大小：标准 16dp / 大圆角 28dp；哪几个角圆由「键盘顶部样式」「键盘底部圆角」决定。悬浮键盘不受此项影响。"
+        else "当前固定键盘顶部和底部都没有圆角（顶部直角或柔化、底部直角），没有圆角可调；先在「键盘顶部样式 / 键盘底部圆角」打开圆角。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

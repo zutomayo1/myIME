@@ -1264,6 +1264,14 @@ object SettingsPreferences {
         com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(specialAccent = enabled)
     }
 
+    /** 最近导入的键帽皮肤包名字，导出时带回去；默认「我的键帽皮肤」。 */
+    const val KEY_KEYCAP_SKIN_NAME = "keycap_skin_name"
+    fun getKeycapSkinName(context: Context): String? =
+        getPrefs(context).getString(KEY_KEYCAP_SKIN_NAME, null)?.takeIf { it.isNotBlank() }
+    fun setKeycapSkinName(context: Context, name: String) {
+        getPrefs(context).edit().putString(KEY_KEYCAP_SKIN_NAME, name.take(40)).apply()
+    }
+
     
     fun setKeyboardTheme(context: Context, themeId: String) {
         getPrefs(context).edit().putString(KEY_KEYBOARD_THEME, themeId).apply()

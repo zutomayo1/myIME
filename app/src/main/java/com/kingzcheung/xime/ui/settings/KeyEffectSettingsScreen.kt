@@ -94,6 +94,8 @@ fun KeyEffectSettingsContent(
                             faceLight = KeyFaceLight.from(uiState.keyHighlightEnabled, uiState.keyGlowEnabled),
                             keyAnimation = uiState.keyAnimationEnabled,
                             gapLight = uiState.gapLight.enabled,
+                            soundVariation = uiState.soundVariation,
+                            vibrationRhythm = uiState.vibrationRhythm,
                         )
                     )?.id,
                     onSelect = viewModel::applyKeyFeelPreset,
@@ -239,31 +241,32 @@ fun KeyEffectSettingsContent(
                                 }
                             }
                         }
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            text = "振动节奏",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = "标准单拍 / 双击 / 三下渐强；按键抬起、光标移动和连删重复不受影响",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        SettingsSegmented(
-                            options = listOf("single", "double", "ramp"),
-                            selected = uiState.vibrationRhythm,
-                            label = { when (it) {
-                                "double" -> "双击"
-                                "ramp" -> "渐强"
-                                else -> "标准"
-                            } },
-                            tag = "vibration-rhythm",
-                        ) { viewModel.setVibrationRhythm(it) }
                     }
 
                     if (uiState.hapticMode != "disabled") {
+                        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "振动节奏",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "标准单拍 / 双击 / 三下渐强；按键抬起、光标移动和连删重复不受影响。跟随系统时双击、渐强用默认强度，不跟系统强弱。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            SettingsSegmented(
+                                options = listOf("single", "double", "ramp"),
+                                selected = uiState.vibrationRhythm,
+                                label = { when (it) {
+                                    "double" -> "双击"
+                                    "ramp" -> "渐强"
+                                    else -> "标准"
+                                } },
+                                tag = "vibration-rhythm",
+                            ) { viewModel.setVibrationRhythm(it) }
+                        }
                         HorizontalDivider(
                             modifier = Modifier.padding(start = 16.dp),
                             thickness = 0.5.dp,

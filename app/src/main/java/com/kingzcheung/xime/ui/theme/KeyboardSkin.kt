@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -49,10 +50,12 @@ enum class KeyCapOutline(val id: String, val title: String) {
     }
 }
 
-/** 键盘底板（面板）的轮廓：默认沿用原来的 16dp 圆角（受顶部/底部圆角开关管）；直角；大圆角 28dp。 */
+/**
+ * 固定键盘底板圆角的半径：标准沿用原来的 16dp，或大圆角 28dp。
+ * 「哪几个角圆」仍由键盘顶部样式 / 键盘底部圆角决定，这张枚举不再覆盖直角；旧存的 square 读回 DEFAULT。
+ */
 enum class KeyboardPanelOutline(val id: String, val title: String) {
-    DEFAULT("default", "默认"),
-    SQUARE("square", "直角"),
+    DEFAULT("default", "标准"),
     ROUND("round", "大圆角");
 
     companion object {
@@ -97,10 +100,18 @@ internal fun Modifier.keyCapMaterial(
     spec: KeyboardSkinSpec,
     cornerRadius: Dp,
     foreground: Color,
+    /** false 供设置页的预览用；真实键帽上为 true：视觉样式 / 液态玻璃开着时它们优先，材质不叠画。 */
+    respectOverrides: Boolean = true,
     held: () -> Boolean = { false },
 ): Modifier {
     val material = spec.material
     if (material == KeyCapMaterial.FLAT) return this
+    if (respectOverrides) {
+        val input = com.kingzcheung.xime.ui.keyboard.LocalKeyboardInputPreferences.current
+        val liquidGlassWins = input.frostedGlass.enabled &&
+            LiquidGlass.enabled(LocalContext.current)
+        if (VisualStyles.current != VisualStyle.ORIGINAL || liquidGlassWins) return this
+    }
     val capsule = spec.outline == KeyCapOutline.CAPSULE
     val radiusPx = with(LocalDensity.current) { cornerRadius.toPx() }
     return this.drawBehind {

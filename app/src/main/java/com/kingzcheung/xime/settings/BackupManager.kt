@@ -72,7 +72,7 @@ object BackupManager {
 
     private const val MAX_ARCHIVE_BYTES = 256L * 1024 * 1024
 
-    private val BACKUP_SUBDIRS = setOf("learning-profiles", "handwriting_templates", "handwriting_training")
+    private val BACKUP_SUBDIRS = setOf("learning-profiles", "handwriting_templates", "handwriting_training", "key_sounds")
 
     private val HANDWRITING_FILES = setOf(
         "handwriting_templates/latin.json", "handwriting_templates/kana_och.json", "handwriting_training/samples.jsonl")
@@ -81,6 +81,8 @@ object BackupManager {
     internal fun isFilesEntry(relative: String, personal: Boolean): Boolean = when {
         relative == "custom-keyboard-layouts.json" -> true
         relative == DoublePinyinSchemes.FILE -> true
+        // 自定义按键音效包：只带 custom 的四个 wav（export 里的导出 zip 不带）。
+        relative.startsWith("key_sounds/custom/") && relative.endsWith(".wav") -> true
         relative == "user_ngram_cache.json" -> personal
         relative.startsWith("learning-profiles/") && relative.endsWith(".json") &&
             relative.count { it == '/' } == 1 -> personal
@@ -201,7 +203,8 @@ object BackupManager {
             }
         }
         filesDir.walkTopDown()
-            .onEnter { it == filesDir || (it.parentFile == filesDir && it.name in BACKUP_SUBDIRS) }
+            .onEnter { it == filesDir || (it.parentFile == filesDir && it.name in BACKUP_SUBDIRS) ||
+                (it.parentFile?.name == "key_sounds" && it.name == "custom") }
             .filter { it.isFile }
             .forEach { file ->
                 val relative = file.relativeTo(filesDir).path.replace('\\', '/')
@@ -451,6 +454,8 @@ object BackupManager {
         // 自定义双拼只备份键位表，方案文件按它重新生成。
         DoublePinyinSchemes.install(context, SchemaManager.getRimeDir(context))
         KeysConfigHelper.loadConfig(context)
+        // 外观状态（视觉样式、按键形状、键帽轮廓/材质/面板、特殊键描边）是内存里的 Compose 状态，恢复 prefs 后要重新读一遍。
+        com.kingzcheung.xime.ui.theme.KeyboardThemes.reload(context)
     }
 
     /** 剪贴板记录、打字统计合并进来，已有的不重复；这一步失败不算恢复失败。只在恢复成功后做（合并的记录退不回去）。 */

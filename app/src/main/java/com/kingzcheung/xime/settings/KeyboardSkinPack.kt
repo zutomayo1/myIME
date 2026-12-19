@@ -84,7 +84,7 @@ object KeyboardSkinPack {
     /** 把当前形态设置打包成 zip 放在 files/skins/export/。 */
     fun export(context: Context): File {
         val doc = SkinPackDocument(
-            name = DEFAULT_NAME,
+            name = SettingsPreferences.getKeycapSkinName(context) ?: DEFAULT_NAME,
             outline = SettingsPreferences.getKeyCapOutline(context).id,
             material = SettingsPreferences.getKeyCapMaterial(context).id,
             panel = SettingsPreferences.getKeyboardPanelOutline(context).id,
@@ -140,6 +140,7 @@ object KeyboardSkinPack {
         SettingsPreferences.setKeyboardPanelOutline(context, KeyboardPanelOutline.fromId(doc.panel))
         SettingsPreferences.setKeyCapSpecialAccentEnabled(context, doc.specialAccent)
         SettingsPreferences.setKeyShape(context, KeyShape.fromId(doc.keyShape))
+        SettingsPreferences.setKeycapSkinName(context, doc.name)
         KeyboardThemes.reload(context)
         doc.name
     }

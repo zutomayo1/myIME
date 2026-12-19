@@ -20,7 +20,7 @@ class KeyCapSkinTest {
         assertEquals(KeyboardPanelOutline.DEFAULT, s.panel)
         assertEquals(false, s.specialAccent)
         assertEquals(KeyboardPanelOutline.DEFAULT, KeyboardPanelOutline.fromId(null))
-        assertEquals(KeyboardPanelOutline.SQUARE, KeyboardPanelOutline.fromId("square"))
+        assertEquals(KeyboardPanelOutline.DEFAULT, KeyboardPanelOutline.fromId("square"))
         assertEquals(KeyboardPanelOutline.ROUND, KeyboardPanelOutline.fromId("round"))
     }
 

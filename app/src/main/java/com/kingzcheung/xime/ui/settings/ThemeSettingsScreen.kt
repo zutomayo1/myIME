@@ -291,8 +291,15 @@ private fun ThemeSettingsPage(
                 }
             }
             item {
-                KeyShapePicker(com.kingzcheung.xime.ui.theme.KeyShapes.current) { shape ->
-                    changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyShape(context, shape) }
+                val capsuleOutline = com.kingzcheung.xime.ui.theme.KeyboardSkins.current.outline ==
+                    com.kingzcheung.xime.ui.theme.KeyCapOutline.CAPSULE
+                KeyShapePicker(com.kingzcheung.xime.ui.theme.KeyShapes.current, capsule = capsuleOutline) { shape ->
+                    changeAppearance(context, onThemeChanged) {
+                        SettingsPreferences.setKeyShape(context, shape)
+                        // 胶囊下主键盘不看圆角滑块：改圆角就切回经典轮廓，让最后一次操作生效，两个控件不再互相抵消。
+                        if (capsuleOutline) SettingsPreferences.setKeyCapOutline(
+                            context, com.kingzcheung.xime.ui.theme.KeyCapOutline.CLASSIC)
+                    }
                 }
             }
             item {

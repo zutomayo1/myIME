@@ -133,10 +133,13 @@ fun SpaceKeyButton(
     var swipeUpProgress by remember { mutableFloatStateOf(0f) }
     var swipeUpArmed by remember { mutableStateOf(false) }
     val frostedGlass = settings.frostedGlass
-    val shadow = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled) {
+    val skin = KeyboardSkins.current
+    val shadow = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled, skin.outline) {
         if (shadowEnabled && !frostedGlass.enabled) Modifier.drawBehind {
             drawRoundRect(crispShadowColor(backgroundColor), topLeft = Offset(0f, shadowElevation.toPx()),
-                size = size, cornerRadius = CornerRadius(KeyShapes.current.radius(shadowShapeRadius).toPx()))
+                size = size, cornerRadius = CornerRadius(
+                    if (skin.outline == com.kingzcheung.xime.ui.theme.KeyCapOutline.CAPSULE) size.height / 2f
+                    else KeyShapes.current.radius(shadowShapeRadius).toPx()))
         } else Modifier
     }
     val keyFill = frostedKeyColor(
@@ -210,7 +213,6 @@ fun SpaceKeyButton(
         flashAlpha.animateTo(0f, tween(fadeLeft.coerceIn(1L, SpaceLanguageFlash.FADE_MS).toInt(), easing = LinearEasing))
     }
     val flashVisible by remember { derivedStateOf { flashAlpha.value > 0f } }
-    val skin = KeyboardSkins.current
     BoxWithConstraints(
         modifier.fillMaxSize().testTag("space-key")
             .onGloballyPositioned {
