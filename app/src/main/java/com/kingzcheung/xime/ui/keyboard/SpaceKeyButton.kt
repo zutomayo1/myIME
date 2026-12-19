@@ -603,5 +603,68 @@ private fun SpaceKeyGlyph(style: SpaceGlyphStyle, color: Color, sizeDp: Float, a
             drawCircle(color = color, radius = w * 0.09f, center = Offset(w * 0.61f, h * 0.32f))
             drawCircle(color = color, radius = w * 0.085f, center = Offset(w * 0.78f, h * 0.41f))
         }
+        SpaceGlyphStyle.HEART -> androidx.compose.foundation.Canvas(modifier) {
+            val w = size.width
+            val h = size.height
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * 0.50f, h * 0.86f)
+                cubicTo(w * 0.10f, h * 0.61f, w * 0.06f, h * 0.24f, w * 0.30f, h * 0.20f)
+                cubicTo(w * 0.40f, h * 0.18f, w * 0.48f, h * 0.27f, w * 0.50f, h * 0.36f)
+                cubicTo(w * 0.52f, h * 0.27f, w * 0.60f, h * 0.18f, w * 0.70f, h * 0.20f)
+                cubicTo(w * 0.94f, h * 0.24f, w * 0.90f, h * 0.61f, w * 0.50f, h * 0.86f)
+                close()
+            }
+            drawPath(path, color)
+        }
+        SpaceGlyphStyle.STAR -> androidx.compose.foundation.Canvas(modifier) {
+            val w = size.width
+            val h = size.height
+            val outer = minOf(w, h) * 0.46f
+            val inner = outer * 0.46f
+            val path = androidx.compose.ui.graphics.Path()
+            for (i in 0 until 10) {
+                val r = if (i % 2 == 0) outer else inner
+                val a = (-90f + i * 36f) * (Math.PI / 180.0)
+                val x = w * 0.5f + (kotlin.math.cos(a) * r).toFloat()
+                val y = h * 0.52f + (kotlin.math.sin(a) * r).toFloat()
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+            drawPath(path, color)
+        }
+        SpaceGlyphStyle.FISH -> androidx.compose.foundation.Canvas(modifier) {
+            val w = size.width
+            val h = size.height
+            drawOval(color = color, topLeft = Offset(w * 0.14f, h * 0.31f),
+                size = androidx.compose.ui.geometry.Size(w * 0.58f, h * 0.38f))
+            val tail = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * 0.66f, h * 0.50f)
+                lineTo(w * 0.92f, h * 0.27f)
+                lineTo(w * 0.92f, h * 0.73f)
+                close()
+            }
+            drawPath(tail, color)
+            val fin = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * 0.36f, h * 0.33f)
+                lineTo(w * 0.48f, h * 0.16f)
+                lineTo(w * 0.55f, h * 0.33f)
+                close()
+            }
+            drawPath(fin, color)
+        }
+        SpaceGlyphStyle.FLOWER -> androidx.compose.foundation.Canvas(modifier) {
+            val w = size.width
+            val h = size.height
+            val cx = w * 0.5f
+            val cy = h * 0.5f
+            val petalR = minOf(w, h) * 0.19f
+            val dist = minOf(w, h) * 0.27f
+            for (i in 0 until 5) {
+                val a = (-90f + i * 72f) * (Math.PI / 180.0)
+                drawCircle(color = color, radius = petalR,
+                    center = Offset(cx + (kotlin.math.cos(a) * dist).toFloat(), cy + (kotlin.math.sin(a) * dist).toFloat()))
+            }
+            drawCircle(color = color.copy(alpha = color.alpha * 0.75f), radius = minOf(w, h) * 0.11f, center = Offset(cx, cy))
+        }
     }
 }

@@ -66,7 +66,11 @@ enum class SpecialKeyShape(val id: String, val title: String) {
 enum class SpaceGlyphStyle(val id: String, val title: String) {
     DEFAULT("default", "默认"),
     LINE("line", "线条"),
-    PAW("paw", "猫爪");
+    PAW("paw", "猫爪"),
+    HEART("heart", "爱心"),
+    STAR("star", "星星"),
+    FISH("fish", "小鱼"),
+    FLOWER("flower", "小花");
 
     companion object {
         fun fromId(id: String?): SpaceGlyphStyle = entries.firstOrNull { it.id == id } ?: DEFAULT
