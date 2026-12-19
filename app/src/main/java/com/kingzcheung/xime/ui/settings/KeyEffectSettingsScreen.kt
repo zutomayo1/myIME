@@ -1,5 +1,8 @@
 package com.kingzcheung.xime.ui.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.Canvas
 import com.kingzcheung.xime.settings.KeyFaceLight
@@ -32,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.TextButton
 import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -43,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -60,6 +65,7 @@ import com.kingzcheung.xime.viewmodel.KeyEffectSettingsViewModel
 import com.kingzcheung.xime.settings.KeyFeelPreset
 import com.kingzcheung.xime.settings.KeyFeelPresets
 import com.kingzcheung.xime.settings.KeyFeelState
+import com.kingzcheung.xime.settings.CustomSoundPack
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,6 +171,34 @@ fun KeyEffectSettingsContent(
                             thickness = 0.5.dp,
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                         )
+                        Row(
+                            modifier = Modifier.settingsSearchAnchor("同键随机微变")
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "同键随机微变",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "每次按键的音高、音量略有不同；连按删除时音高逐级升高",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = uiState.soundVariation,
+                                onCheckedChange = { viewModel.setSoundVariationEnabled(it) }
+                            )
+                        }
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 16.dp),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
                         KeySoundCapturableSetting()
                     }
                 })
@@ -205,6 +239,28 @@ fun KeyEffectSettingsContent(
                                 }
                             }
                         }
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            text = "振动节奏",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "标准单拍 / 双击 / 三下渐强；按键抬起、光标移动和连删重复不受影响",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        SettingsSegmented(
+                            options = listOf("single", "double", "ramp"),
+                            selected = uiState.vibrationRhythm,
+                            label = { when (it) {
+                                "double" -> "双击"
+                                "ramp" -> "渐强"
+                                else -> "标准"
+                            } },
+                            tag = "vibration-rhythm",
+                        ) { viewModel.setVibrationRhythm(it) }
                     }
 
                     if (uiState.hapticMode != "disabled") {
@@ -561,9 +617,28 @@ private fun keyFeelIcon(id: String) = when (id) {
     else -> Icons.Outlined.Favorite
 }
 
-/** 按键音色：原有 default / mahjong，加合成的 qingci（青瓷）/ muyu（木鱼），加 CC0 实录的 shuidi（水滴）/ fengling（风铃）。 */
+/** 按键音色：原有 default / mahjong，加合成的 qingci（青瓷）/ muyu（木鱼）、CC0 实录的若干音色，以及用户导入的 custom。 */
 @Composable
 private fun KeySoundStyleSetting(style: String, onSelect: (String) -> Unit) {
+    val context = LocalContext.current
+    var customName by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(CustomSoundPack.name(context))
+    }
+    var customExists by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(CustomSoundPack.exists(context))
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            CustomSoundPack.import(context, uri).onSuccess { name ->
+                customName = name
+                customExists = true
+                onSelect("custom")
+                Toast.makeText(context, "已导入「$name」", Toast.LENGTH_SHORT).show()
+            }.onFailure { e ->
+                Toast.makeText(context, "导入失败：${e.message ?: "请检查音效包"}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     Column(modifier = Modifier.settingsSearchAnchor("按键音色").padding(16.dp)) {
         Text(text = "按键音色", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         Text(text = "选好立即生效", style = MaterialTheme.typography.bodySmall,
@@ -573,18 +648,19 @@ private fun KeySoundStyleSetting(style: String, onSelect: (String) -> Unit) {
             // 标题按两行算：「Rain75 紫薇轴」在窄屏要换行才放得下。
             HAPTIC_CARD_TEXT_HEIGHT.toDp() + MaterialTheme.typography.bodyMedium.lineHeight.toDp() * 2
         } + 4.dp + 32.dp + 6.dp + 4.dp
-        val styles = listOf(
-            KeySoundStyleOption("mahjong", "Rain75 紫薇轴", "默认 · 线性轴"),
-            KeySoundStyleOption("default", "经典音色", "屏幕键盘原音"),
-            KeySoundStyleOption("qingci", "青瓷", "清脆 · 瓷质回响"),
-            KeySoundStyleOption("muyu", "木鱼", "温润 · 木质敲击"),
-            KeySoundStyleOption("shuidi", "水滴", "清澈 · 水珠滴落"),
-            KeySoundStyleOption("fengling", "风铃", "轻盈 · 玻璃清响"),
-            KeySoundStyleOption("cherry", "Cherry 原声", "真实 · 键盘实录"),
-            KeySoundStyleOption("qinxian", "琴弦", "清亮 · 拨弦余音"),
-            KeySoundStyleOption("muqin", "木琴", "圆润 · 木琴敲击"),
-            KeySoundStyleOption("qipao", "气泡", "俏皮 · 气泡轻响"),
-        )
+        val styles = buildList {
+            add(KeySoundStyleOption("mahjong", "Rain75 紫薇轴", "默认 · 线性轴"))
+            add(KeySoundStyleOption("default", "经典音色", "屏幕键盘原音"))
+            add(KeySoundStyleOption("qingci", "青瓷", "清脆 · 瓷质回响"))
+            add(KeySoundStyleOption("muyu", "木鱼", "温润 · 木质敲击"))
+            add(KeySoundStyleOption("shuidi", "水滴", "清澈 · 水珠滴落"))
+            add(KeySoundStyleOption("fengling", "风铃", "轻盈 · 玻璃清响"))
+            add(KeySoundStyleOption("cherry", "Cherry 原声", "真实 · 键盘实录"))
+            add(KeySoundStyleOption("qinxian", "琴弦", "清亮 · 拨弦余音"))
+            add(KeySoundStyleOption("muqin", "木琴", "圆润 · 木琴敲击"))
+            add(KeySoundStyleOption("qipao", "气泡", "俏皮 · 气泡轻响"))
+            if (customExists) add(KeySoundStyleOption("custom", customName ?: "自定义音效包", "我的 · 自定义音效包"))
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             styles.chunked(2).forEach { rowStyles ->
                 Row(modifier = Modifier.fillMaxWidth().height(maxOf(104.dp, rowHeight)),
@@ -600,6 +676,34 @@ private fun KeySoundStyleSetting(style: String, onSelect: (String) -> Unit) {
                         }
                     }
                 }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        Spacer(Modifier.height(10.dp))
+        Text(text = "自定义音效包", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        Text(
+            text = "zip 内含 standard.wav / space.wav / enter.wav / delete.wav（16-bit PCM，每个 ≤1.5MB、20ms–2.5s）",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            TextButton(onClick = {
+                importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+            }) { Text(if (customExists) "更换音效包" else "导入音效包") }
+            if (customExists) {
+                TextButton(onClick = {
+                    if (!CustomSoundPack.preview(context)) Toast.makeText(context, "试听失败", Toast.LENGTH_SHORT).show()
+                }) { Text("试听") }
+                TextButton(onClick = {
+                    if (!CustomSoundPack.share(context)) Toast.makeText(context, "分享失败", Toast.LENGTH_SHORT).show()
+                }) { Text("分享") }
+                TextButton(onClick = {
+                    CustomSoundPack.delete(context)
+                    customExists = false
+                    customName = null
+                    if (style == "custom") onSelect("mahjong")
+                    Toast.makeText(context, "已删除自定义音效包", Toast.LENGTH_SHORT).show()
+                }) { Text("删除") }
             }
         }
     }
@@ -799,6 +903,15 @@ private fun KeySoundStyleIcon(style: String, modifier: Modifier = Modifier) {
                     style = Stroke(width = 1.3.dp.toPx()))
                 drawCircle(color = primary.copy(alpha = 0.55f), radius = x(1.9f), center = Offset(x(44f), y(27f)))
                 drawCircle(color = primary.copy(alpha = 0.35f), radius = x(1.3f), center = Offset(x(11f), y(9f)))
+            }
+            "custom" -> {
+                // 自定义音效包：五根高低不同的声波条
+                val heights = listOf(8f, 15f, 24f, 13f, 9f)
+                heights.forEachIndexed { i, hgt ->
+                    val cx = x(15f + i * 6.5f)
+                    drawLine(primary, Offset(cx, y(18f - hgt / 2f)), Offset(cx, y(18f + hgt / 2f)),
+                        strokeWidth = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                }
             }
         }
     }

@@ -435,10 +435,12 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         // 外观 › 按键效果
         SettingsSearchEntry("启用按键音", effect, SettingsRoutes.KeyEffect, "按键音 声音 音效 静音 打字声"),
         SettingsSearchEntry("手感预设", effect, SettingsRoutes.KeyEffect, "机械轴 静音 禅意 软萌 一键 预设 音色 振动 光效 手感", section = "手感预设"),
-        SettingsSearchEntry("按键音色", effect, SettingsRoutes.KeyEffect, "音色 Rain75 紫薇轴 青瓷 木鱼 水滴 风铃 Cherry 琴弦 木琴 气泡 机械键盘 实体键盘 按键声音 音效", section = "按键音效"),
+        SettingsSearchEntry("按键音色", effect, SettingsRoutes.KeyEffect, "音色 Rain75 紫薇轴 青瓷 木鱼 水滴 风铃 Cherry 琴弦 木琴 气泡 自定义 音效包 导入 机械键盘 实体键盘 按键声音 音效", section = "按键音效"),
+        SettingsSearchEntry("同键随机微变", effect, SettingsRoutes.KeyEffect, "随机 微变 音高 音量 每次不同 连删", section = "按键音效"),
         SettingsSearchEntry("音量大小", effect, SettingsRoutes.KeyEffect, "音量 声音大小 按键音", section = "按键音效"),
         SettingsSearchEntry("录屏时包含按键音", effect, SettingsRoutes.KeyEffect, "录屏 录制 屏幕录制 按键音 媒体音量 声音", section = "按键音效"),
         SettingsSearchEntry("触觉反馈模式", effect, SettingsRoutes.KeyEffect, "振动 震动 触感 触觉 跟随系统 关闭振动 马达"),
+        SettingsSearchEntry("振动节奏", effect, SettingsRoutes.KeyEffect, "节奏 双击 渐强 振动 震动 波形", section = "振动反馈"),
         SettingsSearchEntry("按键抬起振动", effect, SettingsRoutes.KeyEffect, "抬起 松手 振动 震动", section = "振动反馈"),
         // 12-07：时长、振幅四条滑条合成两条强度滑条，旧名字照样搜得到。
         SettingsSearchEntry("点按振动", effect, SettingsRoutes.KeyEffect,

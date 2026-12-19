@@ -74,6 +74,8 @@ class FeedbackManager(private val context: Context) {
 
     private var soundEnabled = true
     private var soundVolume = 50
+    private var soundVariation = true
+    private var vibrationRhythm = com.kingzcheung.xime.settings.VibrationRhythm.SINGLE
     private var hapticMode = HapticMode.FollowingSystem
     private var hapticOnKeyUp = false
     private var pressDuration = 0L
@@ -91,16 +93,34 @@ class FeedbackManager(private val context: Context) {
         /**
          * 按键音色：default（经典音色，屏幕键盘原音）、mahjong（Rain75 紫薇轴，用户实录）、
          * qingci（青瓷）、muyu（木鱼）、shuidi（水滴）、fengling（风铃）、cherry（Cherry 原声）、
-         * qinxian（琴弦）、muqin（木琴）、qipao（气泡）；只影响普通键、空格、回车、删除。
-         * 音源与许可见 docs/key-sound-credits.md。未选音色时软键盘和实体键盘都用 Rain75；
-         * 「经典音色」是屏幕键盘原音，实体键盘仍用 Rain75；其余音色软硬键盘都跟着选；
-         * 旧值（如已删的 crisp）与未知值按原规则回退。
+         * qinxian（琴弦）、muqin（木琴）、qipao（气泡）、custom（用户导入的音效包）；
+         * 只影响普通键、空格、回车、删除。音源与许可见 docs/key-sound-credits.md。
+         * 未选音色时软键盘和实体键盘都用 Rain75；「经典音色」是屏幕键盘原音，实体键盘仍用 Rain75；
+         * 其余音色（包括自定义）软硬键盘都跟着选；旧值（如已删的 crisp）与未知值按原规则回退。
          */
         fun resolveKeySoundStyle(stored: String?, hardware: Boolean): String = when (stored) {
             null, "mahjong" -> "mahjong"
-            "qingci", "muyu", "shuidi", "fengling", "cherry", "qinxian", "muqin", "qipao" -> stored
+            "qingci", "muyu", "shuidi", "fengling", "cherry", "qinxian", "muqin", "qipao", "custom" -> stored
             else -> if (hardware) "mahjong" else "default"
         }
+
+        /**
+         * 「同键随机微变」的音高倍率：普通键 ±3%、空格/回车 ±2%、删除 ±1.5%；
+         * 删除连按时再按连击数逐级升高（每级 +1.2%，最多 8 级）。
+         */
+        fun keySoundRate(keyType: String, random: Float, deleteStreak: Int = 0): Float {
+            val spread = when (keyType) {
+                "delete" -> 0.03f
+                "space", "enter" -> 0.04f
+                else -> 0.06f
+            }
+            val step = if (keyType == "delete") minOf(deleteStreak, 8) * 0.012f else 0f
+            return (1f + (random.coerceIn(0f, 1f) - 0.5f) * spread + step).coerceIn(0.5f, 2f)
+        }
+
+        /** 「同键随机微变」的音量倍率：±4%。 */
+        fun keySoundVolumeScale(random: Float): Float =
+            1f + (random.coerceIn(0f, 1f) - 0.5f) * 0.08f
 
         /** 不支持点击触感的普通马达上，按键震动时长：短于约 30 ms 时转子马达基本震不起来。 */
         fun plainMotorDurationMs(longPress: Boolean, light: Boolean): Long = when {
@@ -343,6 +363,12 @@ class FeedbackManager(private val context: Context) {
             soundIds["qipao:delete"] = pool.load(context, R.raw.kb_qipao_delete, 1)
             soundIds["qipao:space"] = pool.load(context, R.raw.kb_qipao_space, 1)
             soundIds["qipao:enter"] = pool.load(context, R.raw.kb_qipao_enter, 1)
+            // 自定义音效包：用户导入到 files/key_sounds/custom/ 的四个 wav；缺的键位回退到经典 raw。
+            val customDir = com.kingzcheung.xime.settings.CustomSoundPack.dir(context)
+            for (kind in listOf("standard", "delete", "space", "enter")) {
+                val f = java.io.File(customDir, "$kind.wav")
+                if (f.isFile) soundIds["custom:$kind"] = pool.load(f.absolutePath, 1)
+            }
             soundIds["voice_start"] = pool.load(context, R.raw.kb_voice_start, 1)
             soundIds["voice_end"] = pool.load(context, R.raw.kb_voice_end, 1)
             soundIds["handwriting_erase"] = pool.load(context, R.raw.kb_handwriting_erase, 1)
@@ -353,6 +379,10 @@ class FeedbackManager(private val context: Context) {
         soundEnabled = SettingsPreferences.isSoundEnabled(context)
         soundVolume = SettingsPreferences.getSoundVolume(context)
         keySoundStyle = readKeySoundStyle()
+        soundVariation = com.kingzcheung.xime.settings.KeyEffectPreferences.soundVariationEnabled(
+            SettingsPreferences.getPrefsPublic(context))
+        vibrationRhythm = com.kingzcheung.xime.settings.KeyEffectPreferences.vibrationRhythm(
+            SettingsPreferences.getPrefsPublic(context))
         hapticMode = HapticMode.fromValue(SettingsPreferences.getHapticMode(context))
         hapticOnKeyUp = SettingsPreferences.isHapticOnKeyUp(context)
         pressDuration = SettingsPreferences.getVibrationPressDuration(context).toLong()
@@ -382,6 +412,18 @@ class FeedbackManager(private val context: Context) {
                 "sound_enabled" -> soundEnabled = SettingsPreferences.isSoundEnabled(context)
                 "sound_volume" -> soundVolume = SettingsPreferences.getSoundVolume(context)
                 KEY_SOUND_STYLE -> keySoundStyle = readKeySoundStyle()
+                com.kingzcheung.xime.settings.KeyEffectPreferences.SOUND_VARIATION -> soundVariation =
+                    com.kingzcheung.xime.settings.KeyEffectPreferences.soundVariationEnabled(
+                        SettingsPreferences.getPrefsPublic(context))
+                com.kingzcheung.xime.settings.KeyEffectPreferences.VIBRATION_RHYTHM -> vibrationRhythm =
+                    com.kingzcheung.xime.settings.KeyEffectPreferences.vibrationRhythm(
+                        SettingsPreferences.getPrefsPublic(context))
+                com.kingzcheung.xime.settings.CustomSoundPack.VERSION_KEY -> soundHandler().post {
+                    // 音效包换了：和录屏按键音一样在声音线程重建 SoundPool，避免正在放的那一下踩到已释放的池。
+                    soundPool?.release()
+                    soundIds.clear()
+                    initSoundPool()
+                }
                 KEY_SOUND_CAPTURABLE -> {
                     val capturable = SettingsPreferences.getPrefsPublic(context).getBoolean(KEY_SOUND_CAPTURABLE, false)
                     if (capturable != soundCapturable) {
@@ -423,13 +465,34 @@ class FeedbackManager(private val context: Context) {
             val soundId = soundIds["$style:$keyType"] ?: soundIds[keyType] ?: soundIds["standard"] ?: return@post
             // 长按删除每 30 ms 连发一次：新的一下切断上一下删除音，避免多层叠成刺耳的嗡声。
             if (chokesPrevious(keyType)) lastDeleteStream.takeIf { it != 0 }?.let { pool.stop(it) }
-            val stream = pool.play(soundId, volume, volume, 1, 0, 1.0f)
+            val rate: Float
+            val vol: Float
+            if (soundVariation) {
+                val now = android.os.SystemClock.uptimeMillis()
+                val streak = if (keyType == "delete") {
+                    if (now - lastDeleteVariationAt <= 180L) deleteVariationStreak + 1 else 0
+                } else 0
+                if (keyType == "delete") {
+                    deleteVariationStreak = streak
+                    lastDeleteVariationAt = now
+                }
+                rate = keySoundRate(keyType, variationRandom.nextFloat(), streak)
+                vol = (volume * keySoundVolumeScale(variationRandom.nextFloat())).coerceIn(0f, 1f)
+            } else {
+                rate = 1f
+                vol = volume
+            }
+            val stream = pool.play(soundId, vol, vol, 1, 0, rate)
             if (chokesPrevious(keyType)) lastDeleteStream = stream
         }
     }
 
     /** 只在声音线程上读写。 */
     private var lastDeleteStream = 0
+    /** 只在声音线程上读写：删除连按的微变级数与上次时间（间隔超过 180ms 清零）。 */
+    private var deleteVariationStreak = 0
+    private var lastDeleteVariationAt = 0L
+    private val variationRandom = java.util.Random()
 
     /** When a physical key last went down (uptime ms), sounding or not. */
     @Volatile var lastHardwareKeyUptime = 0L
@@ -482,6 +545,9 @@ class FeedbackManager(private val context: Context) {
         }
 
         val light = keyUp || hfc == HapticFeedbackConstants.TEXT_HANDLE_MOVE
+        // 振动节奏：标准走原来的各厂商适配路径；双击 / 渐强自己发一段波形（只作用于按键按下，不影响抬起、光标和连删重复）。
+        if (!light && !deleteRepeat && vibrationRhythm != com.kingzcheung.xime.settings.VibrationRhythm.SINGLE &&
+            emitRhythmVibration(duration, amplitude)) return
         // 部分机型（如红魔 / 努比亚、部分澎湃 / ColorOS 机型，#1151）对系统 KEYBOARD_RELEASE 返回 true 却不触发马达，
         // 导致「按键抬起振动」开启无效；抬起反馈改由下方原语 TICK / 预设 TICK / 短脉冲直接驱动，无马达时再兜底系统触感。
         if (!keyUp && prefersSystemHaptic(bypassSystemKeyHaptic, custom, duration, amplitude, primitivesSupported, systemEnabled)) {
@@ -565,6 +631,31 @@ class FeedbackManager(private val context: Context) {
         hapticFeedback(view, type = type, deleteRepeat = repeat)
     }
 
+
+    /** 设备支持组合原语（线性马达）时按原语震动；振幅 0 用 [defaultScale]。不支持或厂商跳过时返回 false 交给脉冲路径。 */
+    private fun emitRhythmVibration(duration: Long, amplitude: Int): Boolean {
+        if (!vibrator.hasVibrator()) return false
+        val base = if (duration > 0L) duration else 24L
+        val full = if (hasAmplitudeControl && amplitude != 0) amplitude.coerceIn(1, 255) else VibrationEffect.DEFAULT_AMPLITUDE
+        fun scaled(f: Float): Int = if (full == VibrationEffect.DEFAULT_AMPLITUDE) full else (full * f).toInt().coerceAtLeast(1)
+        val timings: LongArray
+        val amplitudes: IntArray
+        when (vibrationRhythm) {
+            com.kingzcheung.xime.settings.VibrationRhythm.DOUBLE -> {
+                val second = (base * 0.65f).toLong().coerceAtLeast(8L)
+                timings = longArrayOf(0L, base, 46L, second)
+                amplitudes = intArrayOf(0, full, 0, scaled(0.65f))
+            }
+            com.kingzcheung.xime.settings.VibrationRhythm.RAMP -> {
+                val step = (base * 0.55f).toLong().coerceAtLeast(8L)
+                timings = longArrayOf(0L, step, 32L, step, 32L, step)
+                amplitudes = intArrayOf(0, scaled(0.45f), 0, scaled(0.72f), 0, full)
+            }
+            else -> return false
+        }
+        vibrateTouch(VibrationEffect.createWaveform(timings, amplitudes, -1))
+        return true
+    }
 
     /** 设备支持组合原语（线性马达）时按原语震动；振幅 0 用 [defaultScale]。不支持或厂商跳过时返回 false 交给脉冲路径。 */
     private fun vibratePrimitive(primitive: Int, amplitude: Int, defaultScale: Float = 1f): Boolean {

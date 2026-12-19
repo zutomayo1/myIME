@@ -55,4 +55,19 @@ object KeyEffectPreferences {
     fun setCandidateMotionEnabled(prefs: SharedPreferences, enabled: Boolean) {
         prefs.edit().putBoolean(CANDIDATE_MOTION, enabled).apply()
     }
+
+    /** 同一次按键的音高/音量随机微变；默认开。 */
+    const val SOUND_VARIATION = "key_sound_variation"
+    fun soundVariationEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(SOUND_VARIATION, true)
+    fun setSoundVariationEnabled(prefs: SharedPreferences, enabled: Boolean) {
+        prefs.edit().putBoolean(SOUND_VARIATION, enabled).apply()
+    }
+
+    /** 振动节奏：single / double / ramp，默认 standard（single）。 */
+    const val VIBRATION_RHYTHM = "vibration_rhythm"
+    fun vibrationRhythm(prefs: SharedPreferences): VibrationRhythm =
+        VibrationRhythm.of(prefs.getString(VIBRATION_RHYTHM, null))
+    fun setVibrationRhythm(prefs: SharedPreferences, id: String) {
+        prefs.edit().putString(VIBRATION_RHYTHM, id).apply()
+    }
 }

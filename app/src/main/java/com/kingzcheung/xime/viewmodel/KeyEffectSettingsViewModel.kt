@@ -15,6 +15,10 @@ data class KeyEffectUiState(
     val soundEnabled: Boolean = true,
     /** 当前按键音色（FeedbackManager 的 key_sound_style；未知值按 resolveKeySoundStyle 回退后的结果）。 */
     val keySoundStyle: String = "mahjong",
+    /** 同键随机微变（音高/音量），默认开。 */
+    val soundVariation: Boolean = true,
+    /** 振动节奏：single / double / ramp。 */
+    val vibrationRhythm: String = "single",
     val keyHighlightEnabled: Boolean = true,
     val keyGlowEnabled: Boolean = false,
     val keyAnimationEnabled: Boolean = false,
@@ -41,6 +45,8 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
                 com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE, null),
             hardware = false,
         ),
+        soundVariation = KeyEffectPreferences.soundVariationEnabled(SettingsPreferences.getPrefsPublic(context)),
+        vibrationRhythm = KeyEffectPreferences.vibrationRhythm(SettingsPreferences.getPrefsPublic(context)).id,
         keyHighlightEnabled = KeyEffectPreferences.highlightEnabled(SettingsPreferences.getPrefsPublic(context)),
         keyGlowEnabled = KeyEffectPreferences.glowEnabled(SettingsPreferences.getPrefsPublic(context)),
         keyAnimationEnabled = KeyEffectPreferences.animationEnabled(SettingsPreferences.getPrefsPublic(context)),
@@ -110,6 +116,16 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
         SettingsPreferences.getPrefsPublic(context).edit()
             .putString(com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE, style).apply()
         _uiState.update { it.copy(keySoundStyle = style) }
+    }
+
+    fun setSoundVariationEnabled(enabled: Boolean) {
+        KeyEffectPreferences.setSoundVariationEnabled(SettingsPreferences.getPrefsPublic(context), enabled)
+        _uiState.update { it.copy(soundVariation = enabled) }
+    }
+
+    fun setVibrationRhythm(id: String) {
+        KeyEffectPreferences.setVibrationRhythm(SettingsPreferences.getPrefsPublic(context), id)
+        _uiState.update { it.copy(vibrationRhythm = id) }
     }
 
     /** 一键手感预设：按键音开关、音色、触觉模式、键面光效、回弹、键缝光效一起写。 */

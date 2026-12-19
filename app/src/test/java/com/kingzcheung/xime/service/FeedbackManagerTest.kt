@@ -341,4 +341,29 @@ class FeedbackManagerTest {
         val railBlock = kv.substringAfter("onRailPinyinSelect = {").substringBefore("onDelete = {")
         org.junit.Assert.assertFalse("onRailPinyinSelect/onCommitText 不应重复触发 onHapticFeedback", railBlock.contains("onHapticFeedback"))
     }
+
+    @Test fun `same key sound variation stays in bounds and delete chain rises`() {
+        for (keyType in listOf("standard", "space", "enter", "delete")) {
+            org.junit.Assert.assertEquals(1f, FeedbackManager.keySoundRate(keyType, 0.5f), 0.0001f)
+            val lo = FeedbackManager.keySoundRate(keyType, 0f)
+            val hi = FeedbackManager.keySoundRate(keyType, 1f)
+            org.junit.Assert.assertTrue("$keyType $lo", lo in 0.9f..1.0f)
+            org.junit.Assert.assertTrue("$keyType $hi", hi in 1.0f..1.1f)
+        }
+        org.junit.Assert.assertEquals(1f, FeedbackManager.keySoundRate("delete", 0.5f, 0), 0.0001f)
+        org.junit.Assert.assertEquals(1f + 3 * 0.012f, FeedbackManager.keySoundRate("delete", 0.5f, 3), 0.0001f)
+        org.junit.Assert.assertEquals(1f + 8 * 0.012f, FeedbackManager.keySoundRate("delete", 0.5f, 50), 0.0001f)
+        org.junit.Assert.assertEquals(0.96f, FeedbackManager.keySoundVolumeScale(0f), 0.0001f)
+        org.junit.Assert.assertEquals(1.04f, FeedbackManager.keySoundVolumeScale(1f), 0.0001f)
+        org.junit.Assert.assertEquals("custom", FeedbackManager.resolveKeySoundStyle("custom", hardware = false))
+        org.junit.Assert.assertEquals("custom", FeedbackManager.resolveKeySoundStyle("custom", hardware = true))
+    }
+
+    @Test fun `vibration rhythm ids round trip and unknown falls back to single`() {
+        val r = com.kingzcheung.xime.settings.VibrationRhythm
+        org.junit.Assert.assertEquals(com.kingzcheung.xime.settings.VibrationRhythm.SINGLE, r.of(null))
+        org.junit.Assert.assertEquals(com.kingzcheung.xime.settings.VibrationRhythm.DOUBLE, r.of("double"))
+        org.junit.Assert.assertEquals(com.kingzcheung.xime.settings.VibrationRhythm.RAMP, r.of("ramp"))
+        org.junit.Assert.assertEquals(com.kingzcheung.xime.settings.VibrationRhythm.SINGLE, r.of("nope"))
+    }
 }
