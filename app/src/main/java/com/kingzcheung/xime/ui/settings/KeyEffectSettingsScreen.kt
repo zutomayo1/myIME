@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.VolumeOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,6 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kingzcheung.xime.viewmodel.KeyEffectSettingsViewModel
+import com.kingzcheung.xime.settings.KeyFeelPreset
+import com.kingzcheung.xime.settings.KeyFeelPresets
+import com.kingzcheung.xime.settings.KeyFeelState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +78,22 @@ fun KeyEffectSettingsContent(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = keyboardPreviewContentPadding()
         ) {
+            item {
+                KeyFeelPresetSection(
+                    active = KeyFeelPresets.matching(
+                        KeyFeelState(
+                            soundEnabled = uiState.soundEnabled,
+                            soundStyle = uiState.keySoundStyle,
+                            hapticMode = uiState.hapticMode,
+                            faceLight = KeyFaceLight.from(uiState.keyHighlightEnabled, uiState.keyGlowEnabled),
+                            keyAnimation = uiState.keyAnimationEnabled,
+                            gapLight = uiState.gapLight.enabled,
+                        )
+                    )?.id,
+                    onSelect = viewModel::applyKeyFeelPreset,
+                )
+            }
+
             item {
                 SettingsSection(title = "按键音效", content = {
                     Row(
@@ -104,7 +127,7 @@ fun KeyEffectSettingsContent(
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                         )
                         // 按键音色：和音量一样是按键音的从属行，按键音关掉时一起隐藏；写入即时生效（FeedbackManager 监听这个键）。
-                        KeySoundStyleSetting()
+                        KeySoundStyleSetting(uiState.keySoundStyle, viewModel::setKeySoundStyle)
                         HorizontalDivider(
                             modifier = Modifier.padding(start = 16.dp),
                             thickness = 0.5.dp,
@@ -485,17 +508,62 @@ private fun KeySoundCapturableSetting() {
 /** 一个按键音色选项：偏好值、名称、卡片里的两三字说明；图标由 [KeySoundStyleIcon] 按 value 画。 */
 private data class KeySoundStyleOption(val value: String, val label: String, val caption: String)
 
+/** 手感预设：四张卡，一键把音色、按键音开关、触觉模式、键面光效、回弹和键缝光效换成同一套。 */
+@Composable
+private fun KeyFeelPresetSection(active: String?, onSelect: (KeyFeelPreset) -> Unit) {
+    SettingsSection(title = "手感预设", searchKey = "手感预设", content = {
+        Column(Modifier.settingsSearchAnchor("手感预设").padding(16.dp)) {
+            Text("一键换手感", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text("音色、振动、键面光效、键缝光效一起换；单独改过任何一项就是自定义",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            val rowHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
+                HAPTIC_CARD_TEXT_HEIGHT.toDp() + MaterialTheme.typography.bodyMedium.lineHeight.toDp() * 2
+            } + 4.dp + 32.dp + 6.dp + 4.dp
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                KeyFeelPresets.all.chunked(2).forEach { rowPresets ->
+                    Row(modifier = Modifier.fillMaxWidth().height(maxOf(104.dp, rowHeight)),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowPresets.forEach { preset ->
+                            IllustratedChoiceCard(preset.label, active == preset.id,
+                                onClick = { onSelect(preset) },
+                                modifier = Modifier.weight(1f),
+                                tag = "key-feel:${preset.id}") {
+                                val primary = MaterialTheme.colorScheme.primary
+                                Icon(
+                                    imageVector = keyFeelIcon(preset.id),
+                                    contentDescription = null,
+                                    tint = primary,
+                                    modifier = Modifier.width(26.dp).height(26.dp),
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(preset.caption, fontSize = 12.sp, lineHeight = 16.sp,
+                                    color = primary, maxLines = 2,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                }
+            }
+            if (active == null) {
+                Spacer(Modifier.height(8.dp))
+                Text("当前为自定义组合", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    })
+}
+
+private fun keyFeelIcon(id: String) = when (id) {
+    "mechanical" -> Icons.Outlined.Keyboard
+    "silent" -> Icons.Outlined.VolumeOff
+    "zen" -> Icons.Outlined.Spa
+    else -> Icons.Outlined.Favorite
+}
+
 /** 按键音色：原有 default / mahjong，加合成的 qingci（青瓷）/ muyu（木鱼），加 CC0 实录的 shuidi（水滴）/ fengling（风铃）。 */
 @Composable
-private fun KeySoundStyleSetting() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = com.kingzcheung.xime.settings.SettingsPreferences.getPrefsPublic(context)
-    val key = com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE
-    // 以前选过已删的「清脆」（crisp）按默认显示，和 FeedbackManager 的处理一致。
-    var style by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(com.kingzcheung.xime.service.FeedbackManager.resolveKeySoundStyle(
-            prefs.getString(key, null), hardware = false))
-    }
+private fun KeySoundStyleSetting(style: String, onSelect: (String) -> Unit) {
     Column(modifier = Modifier.settingsSearchAnchor("按键音色").padding(16.dp)) {
         Text(text = "按键音色", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         Text(text = "选好立即生效", style = MaterialTheme.typography.bodySmall,
@@ -523,8 +591,7 @@ private fun KeySoundStyleSetting() {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowStyles.forEach { option ->
                         IllustratedChoiceCard(option.label, style == option.value, onClick = {
-                            style = option.value
-                            prefs.edit().putString(key, option.value).apply()
+                            onSelect(option.value)
                         }, modifier = Modifier.weight(1f), tag = "key-sound-style:${option.value}", titleMaxLines = 2) {
                             val primary = MaterialTheme.colorScheme.primary
                             KeySoundStyleIcon(option.value, Modifier.width(52.dp).height(32.dp))
@@ -539,7 +606,8 @@ private fun KeySoundStyleSetting() {
 }
 
 /**
- * 按键音色的标志图，全部用 Canvas 画（不用汉字）：键帽 / 音符 / 青瓷杯 / 木鱼与槌 / 水滴 / 风铃。
+ * 按键音色的标志图，全部用 Canvas 画（不用汉字）：键帽 / 音符 / 青瓷杯 / 木鱼与槌 / 水滴 / 风铃 /
+ * 樱桃 / 里拉琴 / 木琴 / 气泡。
  * 线稿坐标按 56×36 设计，随 [modifier] 的尺寸缩放；颜色取主题 primary，填充用同色低透明度。
  */
 @Composable

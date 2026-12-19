@@ -13,6 +13,8 @@ import com.kingzcheung.xime.platform.AndroidPlatform
 
 data class KeyEffectUiState(
     val soundEnabled: Boolean = true,
+    /** 当前按键音色（FeedbackManager 的 key_sound_style；未知值按 resolveKeySoundStyle 回退后的结果）。 */
+    val keySoundStyle: String = "mahjong",
     val keyHighlightEnabled: Boolean = true,
     val keyGlowEnabled: Boolean = false,
     val keyAnimationEnabled: Boolean = false,
@@ -34,6 +36,11 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
 
     private val _uiState = MutableStateFlow(KeyEffectUiState(
         soundEnabled = SettingsPreferences.isSoundEnabled(context),
+        keySoundStyle = com.kingzcheung.xime.service.FeedbackManager.resolveKeySoundStyle(
+            SettingsPreferences.getPrefsPublic(context).getString(
+                com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE, null),
+            hardware = false,
+        ),
         keyHighlightEnabled = KeyEffectPreferences.highlightEnabled(SettingsPreferences.getPrefsPublic(context)),
         keyGlowEnabled = KeyEffectPreferences.glowEnabled(SettingsPreferences.getPrefsPublic(context)),
         keyAnimationEnabled = KeyEffectPreferences.animationEnabled(SettingsPreferences.getPrefsPublic(context)),
@@ -97,6 +104,37 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
     fun setSoundVolume(volume: Int) {
         SettingsPreferences.setSoundVolume(context, volume)
         _uiState.update { it.copy(soundVolume = volume) }
+    }
+
+    fun setKeySoundStyle(style: String) {
+        SettingsPreferences.getPrefsPublic(context).edit()
+            .putString(com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE, style).apply()
+        _uiState.update { it.copy(keySoundStyle = style) }
+    }
+
+    /** 一键手感预设：按键音开关、音色、触觉模式、键面光效、回弹、键缝光效一起写。 */
+    fun applyKeyFeelPreset(preset: com.kingzcheung.xime.settings.KeyFeelPreset) {
+        val s = preset.state
+        val prefs = SettingsPreferences.getPrefsPublic(context)
+        SettingsPreferences.setSoundEnabled(context, s.soundEnabled)
+        prefs.edit()
+            .putString(com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE, s.soundStyle)
+            .apply()
+        SettingsPreferences.setHapticMode(context, s.hapticMode)
+        KeyEffectPreferences.setFaceLight(prefs, s.faceLight)
+        KeyEffectPreferences.setAnimationEnabled(prefs, s.keyAnimation)
+        com.kingzcheung.xime.settings.KeyGapLightPreferences.setEnabled(prefs, s.gapLight)
+        _uiState.update {
+            it.copy(
+                soundEnabled = s.soundEnabled,
+                keySoundStyle = s.soundStyle,
+                hapticMode = s.hapticMode,
+                keyHighlightEnabled = s.faceLight.highlight,
+                keyGlowEnabled = s.faceLight.glow,
+                keyAnimationEnabled = s.keyAnimation,
+                gapLight = it.gapLight.copy(enabled = s.gapLight),
+            )
+        }
     }
 
     fun setHapticMode(mode: String) {
