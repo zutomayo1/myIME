@@ -49,17 +49,36 @@ enum class KeyCapOutline(val id: String, val title: String) {
     }
 }
 
+/** 键盘底板（面板）的轮廓：默认沿用原来的 16dp 圆角（受顶部/底部圆角开关管）；直角；大圆角 28dp。 */
+enum class KeyboardPanelOutline(val id: String, val title: String) {
+    DEFAULT("default", "默认"),
+    SQUARE("square", "直角"),
+    ROUND("round", "大圆角");
+
+    companion object {
+        fun fromId(id: String?): KeyboardPanelOutline = entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}
+
 data class KeyboardSkinSpec(
     val outline: KeyCapOutline = KeyCapOutline.CLASSIC,
     val material: KeyCapMaterial = KeyCapMaterial.FLAT,
+    val panel: KeyboardPanelOutline = KeyboardPanelOutline.DEFAULT,
+    /** 空格 / 回车 / 删除 / Shift 这些特殊键加一圈强调色描边。 */
+    val specialAccent: Boolean = false,
 )
 
 object KeyboardSkins {
     var current by mutableStateOf(KeyboardSkinSpec())
         internal set
 
-    fun apply(outline: KeyCapOutline = current.outline, material: KeyCapMaterial = current.material) {
-        current = KeyboardSkinSpec(outline, material)
+    fun apply(
+        outline: KeyCapOutline = current.outline,
+        material: KeyCapMaterial = current.material,
+        panel: KeyboardPanelOutline = current.panel,
+        specialAccent: Boolean = current.specialAccent,
+    ) {
+        current = KeyboardSkinSpec(outline, material, panel, specialAccent)
     }
 }
 
@@ -147,5 +166,31 @@ internal fun DrawScope.drawKeyCapMaterial(
                 topLeft = Offset(1.3f, 1.3f), size = Size(w - 2.6f, h - 2.6f), cornerRadius = corner,
                 style = Stroke(width = 1.8.dp.toPx()))
         }
+    }
+}
+
+/** 特殊键（空格、回车、删除、Shift）的强调描边：只画一圈主题强调色线，不改变键帽形状与底色。 */
+@Composable
+internal fun Modifier.specialKeyAccent(
+    spec: KeyboardSkinSpec,
+    cornerRadius: Dp,
+    accent: Color,
+    held: () -> Boolean = { false },
+): Modifier {
+    if (!spec.specialAccent) return this
+    val capsule = spec.outline == KeyCapOutline.CAPSULE
+    val radiusPx = with(LocalDensity.current) { cornerRadius.toPx() }
+    return this.drawBehind {
+        val r = if (capsule) size.height / 2f else radiusPx
+        val corner = CornerRadius(r.coerceIn(0f, minOf(size.width, size.height) / 2f))
+        val inset = 2.2.dp.toPx()
+        if (size.width <= inset * 2 || size.height <= inset * 2) return@drawBehind
+        drawRoundRect(
+            color = accent.copy(alpha = if (held()) 0.85f else 0.5f),
+            topLeft = Offset(inset, inset),
+            size = Size(size.width - inset * 2, size.height - inset * 2),
+            cornerRadius = CornerRadius((corner.x - inset).coerceAtLeast(0f)),
+            style = Stroke(width = 1.5.dp.toPx()),
+        )
     }
 }

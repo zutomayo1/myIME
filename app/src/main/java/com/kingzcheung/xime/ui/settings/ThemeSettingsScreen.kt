@@ -300,11 +300,19 @@ private fun ThemeSettingsPage(
                 KeyCapStylePicker(
                     outline = skin.outline,
                     material = skin.material,
+                    panel = skin.panel,
+                    specialAccent = skin.specialAccent,
                     onOutline = { outline ->
                         changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapOutline(context, outline) }
                     },
                     onMaterial = { material ->
                         changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapMaterial(context, material) }
+                    },
+                    onPanel = { panel ->
+                        changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyboardPanelOutline(context, panel) }
+                    },
+                    onSpecialAccent = { on ->
+                        changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapSpecialAccentEnabled(context, on) }
                     },
                 )
             }

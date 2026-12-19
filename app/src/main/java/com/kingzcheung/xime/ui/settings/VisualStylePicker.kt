@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,6 +31,7 @@ import com.kingzcheung.xime.ui.theme.KeyShape
 import com.kingzcheung.xime.ui.theme.KeyboardSkinSpec
 import com.kingzcheung.xime.ui.theme.KeyCapOutline
 import com.kingzcheung.xime.ui.theme.KeyCapMaterial
+import com.kingzcheung.xime.ui.theme.KeyboardPanelOutline
 import com.kingzcheung.xime.ui.theme.keyShape
 import com.kingzcheung.xime.ui.theme.keyCapMaterial
 import com.kingzcheung.xime.settings.KeysConfigHelper
@@ -157,8 +159,12 @@ internal val KEY_SHAPE_SLIDER_STOPS = listOf(KeyShape.SHARP, KeyShape.SQUARE, Ke
 internal fun KeyCapStylePicker(
     outline: KeyCapOutline,
     material: KeyCapMaterial,
+    panel: KeyboardPanelOutline,
+    specialAccent: Boolean,
     onOutline: (KeyCapOutline) -> Unit,
     onMaterial: (KeyCapMaterial) -> Unit,
+    onPanel: (KeyboardPanelOutline) -> Unit,
+    onSpecialAccent: (Boolean) -> Unit,
 ) {
     val keyboard = LocalKeyboardPalette.current
     val palette = MaterialTheme.colorScheme
@@ -184,6 +190,18 @@ internal fun KeyCapStylePicker(
                     Text(label, color = ink, fontSize = 16.sp)
                 }
             }
+        }
+        SettingsGroupTitle("键盘面板轮廓：${panel.title}")
+        SettingsSegmented(KeyboardPanelOutline.entries, panel, { it.title }, "keyboard-panel-outline") { onPanel(it) }
+        Text("键盘底板的圆角：默认沿用原来的 16dp，直角为 0，大圆角为 28dp。",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("特殊键强调描边", style = MaterialTheme.typography.bodyLarge)
+                Text("空格、回车、删除、Shift、数字/符号切换等功能键多一圈主题色线",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = specialAccent, onCheckedChange = onSpecialAccent)
         }
     }
 }

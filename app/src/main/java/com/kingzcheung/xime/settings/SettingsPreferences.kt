@@ -1245,6 +1245,25 @@ object SettingsPreferences {
         com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(material = material)
     }
 
+    const val KEY_KEYBOARD_PANEL_OUTLINE = "keyboard_panel_outline"
+    const val KEY_KEYCAP_SPECIAL_ACCENT = "keycap_special_accent"
+
+    fun getKeyboardPanelOutline(context: Context) = com.kingzcheung.xime.ui.theme.KeyboardPanelOutline.fromId(
+        getPrefs(context).getString(KEY_KEYBOARD_PANEL_OUTLINE, null))
+
+    fun setKeyboardPanelOutline(context: Context, panel: com.kingzcheung.xime.ui.theme.KeyboardPanelOutline) {
+        getPrefs(context).edit().putString(KEY_KEYBOARD_PANEL_OUTLINE, panel.id).apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(panel = panel)
+    }
+
+    fun isKeyCapSpecialAccentEnabled(context: Context) =
+        getPrefs(context).getBoolean(KEY_KEYCAP_SPECIAL_ACCENT, false)
+
+    fun setKeyCapSpecialAccentEnabled(context: Context, enabled: Boolean) {
+        getPrefs(context).edit().putBoolean(KEY_KEYCAP_SPECIAL_ACCENT, enabled).apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(specialAccent = enabled)
+    }
+
     
     fun setKeyboardTheme(context: Context, themeId: String) {
         getPrefs(context).edit().putString(KEY_KEYBOARD_THEME, themeId).apply()

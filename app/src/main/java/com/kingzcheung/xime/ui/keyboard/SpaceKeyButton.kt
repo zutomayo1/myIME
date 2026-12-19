@@ -39,6 +39,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import com.kingzcheung.xime.ui.theme.KeyboardSkins
+import com.kingzcheung.xime.ui.theme.keyCapMaterial
+import com.kingzcheung.xime.ui.theme.keyShape
+import com.kingzcheung.xime.ui.theme.specialKeyAccent
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -206,6 +210,7 @@ fun SpaceKeyButton(
         flashAlpha.animateTo(0f, tween(fadeLeft.coerceIn(1L, SpaceLanguageFlash.FADE_MS).toInt(), easing = LinearEasing))
     }
     val flashVisible by remember { derivedStateOf { flashAlpha.value > 0f } }
+    val skin = KeyboardSkins.current
     BoxWithConstraints(
         modifier.fillMaxSize().testTag("space-key")
             .onGloballyPositioned {
@@ -427,8 +432,10 @@ fun SpaceKeyButton(
             }
             .padding(scaledKeyVisualPadding())
             .keyGlow(Modifier.then(shadow)
-            .clip(RoundedCornerShape(LocalKeyCornerRadius.current))
+            .clip(skin.keyShape(LocalKeyCornerRadius.current))
             .background(cancelColors?.background ?: keyFill)
+            .keyCapMaterial(skin, LocalKeyCornerRadius.current, textColor) { keyDown }
+            .specialKeyAccent(skin, LocalKeyCornerRadius.current, accentColor) { keyDown }
             .drawBehind {
                 // 开始说话：强调色从按住的地方铺满整个空格，之后随音量轻轻变深；上滑时一点点让给删除色。
                 val spread = voiceSpread.value * (1f - cancelProgress)

@@ -137,6 +137,8 @@ object KeyboardThemes {
         KeyboardSkins.apply(
             outline = com.kingzcheung.xime.settings.SettingsPreferences.getKeyCapOutline(context),
             material = com.kingzcheung.xime.settings.SettingsPreferences.getKeyCapMaterial(context),
+            panel = com.kingzcheung.xime.settings.SettingsPreferences.getKeyboardPanelOutline(context),
+            specialAccent = com.kingzcheung.xime.settings.SettingsPreferences.isKeyCapSpecialAccentEnabled(context),
         )
         IconAppearance.reload(context)
         configOverrides = KeysConfigHelper.loadColorSchemes(context).filterKeys {

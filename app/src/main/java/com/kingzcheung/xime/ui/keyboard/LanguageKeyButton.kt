@@ -383,9 +383,10 @@ fun LanguageKeyButton(
             onPress = onPress, onRelease = onRelease,
             longPressItems = null,
             onLongPressSelect = null,
-            shadowEnabled = shadowEnabled, shadowElevation = shadowElevation,
-            shadowShapeRadius = shadowShapeRadius,
-        )
+    shadowEnabled = shadowEnabled, shadowElevation = shadowElevation,
+    shadowShapeRadius = shadowShapeRadius,
+    special = true,
+)
         if (menuOpen) {
             // 弹窗铺满整块面板：常驻时点菜单外任何地方只关菜单，不会顺手打出下面的键。
             val positionProvider = remember(menuPanel) {

@@ -5,6 +5,7 @@ import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.KeyCapOutline
 import com.kingzcheung.xime.ui.theme.keyCapMaterial
 import com.kingzcheung.xime.ui.theme.keyShape
+import com.kingzcheung.xime.ui.theme.specialKeyAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -170,6 +171,8 @@ fun KeyButton(
     isTypingKey: Boolean = false,
     /** 已由调用方算好含毛玻璃在内的最终底色（如表情/颜文字选中态），不再经 frostedKeyColor 二次改色。 */
     directFill: Boolean = false,
+    /** 特殊键（回车、删除等）：开启「特殊键强调描边」时额外画一圈强调色线。 */
+    special: Boolean = false,
 ) {
     var ownPressed by remember { mutableStateOf(false) }
     val release = keyReleaseOrShared(onRelease, onPress != null)
@@ -225,7 +228,11 @@ fun KeyButton(
             .keyGlow(Modifier.then(shadowModifier)
             .clip(keyClipShape)
             .pressableKeyFill(backgroundColor, textColor, isHighlighted, directFill) { ownPressed || externalPressed }
-            .keyCapMaterial(skin, keyCornerRadius, textColor) { ownPressed || externalPressed },
+            .keyCapMaterial(skin, keyCornerRadius, textColor) { ownPressed || externalPressed }
+            .then(if (special) Modifier.specialKeyAccent(skin, keyCornerRadius,
+                com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary) {
+                ownPressed || externalPressed
+            } else Modifier),
                 // 键缝动效的长按进度：这个键有长按动作才画。
                 gapLightHoldMillis = keyActions.longPressDelayMillis(
                     androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis)),
@@ -372,6 +379,7 @@ fun SwipeableKeyButton(
      */
     ctrlShortcutLetter: Char? = null,
     isTypingKey: Boolean = letterGroup != null,
+    special: Boolean = false,
 ) {
     val customLayout = LocalCustomLayout.current
     val letterGeometry = LocalLetterGeometry.current
@@ -826,6 +834,11 @@ fun SwipeableKeyButton(
         skin, keyCornerRadius, if (frostedGlass.enabled) textColor else resolvedText) {
         shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
     }
+    val specialAccentModifier = if (!special || hexagonal) Modifier else Modifier.specialKeyAccent(
+        skin, keyCornerRadius,
+        com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary) {
+        shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
+    }
     val keyLabelFontFamily = AppFonts.keyLabelFontFamily
     val keyFontFamily = AppFonts.keyFontFamily
 
@@ -862,7 +875,8 @@ fun SwipeableKeyButton(
             .pressableKeyFill(resolvedBackground, if (frostedGlass.enabled) textColor else resolvedText, isHighlighted) {
                 shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
             }
-            .then(keyCapModifier),
+            .then(keyCapModifier)
+            .then(specialAccentModifier),
                 // 键缝动效的长按进度：按这个键实际生效的那套手势算（角标长按、长按菜单、九键数字），没有长按就不画。
                 gapLightHoldMillis = effectiveActions.longPressDelayMillis(
                     androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis),
@@ -1111,6 +1125,7 @@ fun IconKeyButton(
     modifier: Modifier = Modifier,
     isHighlighted: Boolean = false,
     iconSize: androidx.compose.ui.unit.Dp = KeyboardKeyMetrics.FunctionIconSize,
+    special: Boolean = false,
     onPress: (() -> Unit)? = null,
     onRelease: (() -> Unit)? = null,
     shadowEnabled: Boolean = true,
@@ -1199,7 +1214,11 @@ fun IconKeyButton(
                 functionDepth = glassFunctionKeyDepth(backgroundColor),
             )), materialLevel = com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED, gapLight = gapLight,
                 gapLightTrigger = gapLightTrigger)
-            .keyCapMaterial(skin, keyCornerRadius, iconColor) { isPressed },
+            .keyCapMaterial(skin, keyCornerRadius, iconColor) { isPressed }
+            .then(if (special) Modifier.specialKeyAccent(skin, keyCornerRadius,
+                com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary) {
+                isPressed
+            } else Modifier),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -1258,6 +1277,7 @@ fun SwipeableIconKeyButton(
     gapLight: GapLightKind = if (deleteKey) GapLightKind.PULL else GapLightKind.PRESS,
     /** 单次长按，例如合并回车换行。onLongClick 仍用于连删等连续动作。 */
     onLongPressOnce: (() -> Unit)? = null,
+    special: Boolean = false,
 ) {
     // Gesture coroutines survive recomposition; route to the current editor/input callbacks.
     val currentOnClick by rememberUpdatedState(onClick)
@@ -1315,6 +1335,9 @@ fun SwipeableIconKeyButton(
     }
     val keyCapModifier = if (honeycombEdge != null) Modifier
         else Modifier.keyCapMaterial(skin, keyCornerRadius, iconColor) { isPressed }
+    val specialAccentModifier = if (!special || honeycombEdge != null) Modifier else Modifier.specialKeyAccent(
+        skin, keyCornerRadius,
+        com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary) { isPressed }
     
     fun darkenColor(color: Color, factor: Float = 0.15f): Color {
         return Color(
@@ -1382,6 +1405,7 @@ fun SwipeableIconKeyButton(
                 glowVisibility = if (feedback == KeyFlickFeedback.NORMAL) 1f else 1f - (flickPreview?.progress ?: 0f),
                 gapLight = gapLight)
             .then(keyCapModifier)
+            .then(specialAccentModifier)
             .then(if (honeycombEdge != null) Modifier.honeycombLabelArea(half = true) else Modifier),
         contentAlignment = Alignment.Center
     ) {

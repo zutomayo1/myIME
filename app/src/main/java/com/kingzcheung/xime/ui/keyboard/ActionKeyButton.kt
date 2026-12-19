@@ -45,6 +45,7 @@ fun ActionKeyButton(
         shadowShapeRadius = shadowShapeRadius,
         // 键缝动效：删除往里收；其余都是回车（发送、搜索、完成……），点一下整排往上扫。
         gapLight = if (text == "删除") GapLightKind.PULL else GapLightKind.SWEEP,
+        special = true,
         onLongClick = onLongClick)
 }
 
