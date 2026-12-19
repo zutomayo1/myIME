@@ -379,6 +379,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("按键形状", theme, SettingsRoutes.Theme, "形状 圆角 方形 方角 直角 方块 键帽 按键外形 iOS 胶囊"),
         SettingsSearchEntry("特殊键强调描边", theme, SettingsRoutes.Theme, "特殊键 强调 描边 空格 回车 删除 Shift 功能键", section = "特殊键强调描边"),
         SettingsSearchEntry("特殊键造型", theme, SettingsRoutes.Theme, "特殊键 造型 空格 图案 猫爪 线条 回车图标 Shift 文字 轮廓 胶囊 圆角", section = "特殊键造型"),
+        SettingsSearchEntry("按键贴纸", theme, SettingsRoutes.Theme, "按键贴纸 贴纸 字母 星星 爱心 猫爪 小花 樱桃 逐键 贴图", section = "按键贴纸"),
         SettingsSearchEntry("皮肤包", theme, SettingsRoutes.Theme, "皮肤包 皮肤 导入 导出 分享 键帽 皮肤 zip 皮肤文件", section = "皮肤包"),
         SettingsSearchEntry("按键字号", theme, SettingsRoutes.Theme, "字号 字体 文字大小 按键文字 字体大小"),
         SettingsSearchEntry("盲打模式", theme, SettingsRoutes.Theme, "盲打 空白键帽 隐藏字母 数字 角标 按键文字 无字键盘"),

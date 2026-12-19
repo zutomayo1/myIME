@@ -332,6 +332,7 @@ private fun ThemeSettingsPage(
                     changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapSpecialAccentEnabled(context, on) }
                 }
             }
+            item { KeyStickerPicker() }
             item { KeySkinPackSettings(onImported = { onThemeChanged() }) }
             item { KeyboardAppearanceSettings() }
             item {

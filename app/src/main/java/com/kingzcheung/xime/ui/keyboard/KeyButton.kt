@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.kingzcheung.xime.settings.ButtonLayout
+import com.kingzcheung.xime.settings.KeyStickers
 import com.kingzcheung.xime.util.CharInfo
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -256,6 +257,12 @@ fun KeyButton(
         Box(Modifier.fillMaxSize().keyFace(hideFace).graphicsLayer {
             alpha = 1f - (flickPreview?.progress ?: 0f)
         }, contentAlignment = Alignment.Center) {
+            // 逐键贴纸：字母键左上角的小图案（不替换字母、不挡上下角标）。
+            val keySticker = KeyStickers.forText(text)
+            if (keySticker != null) {
+                Text(text = keySticker.glyph, fontSize = 11.sp, lineHeight = 11.sp,
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 1.dp))
+            }
             Text(
                 text = punctuationKeyLabel(text),
                 modifier = Modifier.fillMaxWidth().offset(y = if (!swipeText.isNullOrEmpty() && keyHeight >= 40.dp) 2.dp else 0.dp),
@@ -927,6 +934,11 @@ fun SwipeableKeyButton(
         Box(Modifier.fillMaxSize().keyFace(isTypingKey && inputPreferences.blindTyping).graphicsLayer {
             alpha = (1f - if (ctrlLetter != null) ctrlFade.value else 0f) * (if (showDisc) 1f else 1f - flickFade.strongest)
         }, contentAlignment = if (layoutMode == ButtonLayout.COMPACT) Alignment.TopStart else Alignment.Center) {
+            val keySticker = KeyStickers.forText(letterGroup ?: text)
+            if (keySticker != null && layoutMode != ButtonLayout.COMPACT) {
+                Text(text = keySticker.glyph, fontSize = 11.sp, lineHeight = 11.sp,
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 1.dp))
+            }
             if (layoutMode == ButtonLayout.COMPACT) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     if (icon != null) {

@@ -148,6 +148,7 @@ object KeyboardThemes {
             pressEffect = com.kingzcheung.xime.settings.SettingsPreferences.getPressEffectStyle(context),
         )
         IconAppearance.reload(context)
+        com.kingzcheung.xime.settings.KeyStickers.load(context)
         configOverrides = KeysConfigHelper.loadColorSchemes(context).filterKeys {
             it != "858AdvanceColor"
         }
