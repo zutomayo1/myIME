@@ -345,6 +345,7 @@ fun KeyEffectSettingsContent(
                 KeyVisualEffectSettings(
                     uiState, viewModel::setFaceLight, viewModel::setKeyAnimationEnabled,
                     viewModel::setGapLightEnabled, viewModel::setGapLight,
+                    viewModel::setPressEffect,
                 )
             }
         }
@@ -358,6 +359,7 @@ internal fun KeyVisualEffectSettings(
     onAnimationChange: (Boolean) -> Unit,
     onGapLightChange: (Boolean) -> Unit,
     onGapLightConfigChange: (com.kingzcheung.xime.settings.KeyGapLightConfig) -> Unit,
+    onPressEffectChange: (String) -> Unit,
 ) {
     val light = KeyFaceLight.from(state.keyHighlightEnabled, state.keyGlowEnabled)
     val gapLight = state.gapLight
@@ -382,6 +384,15 @@ internal fun KeyVisualEffectSettings(
             if (gapLight.enabled) KeyGapLightDetailSettings(gapLight, onGapLightConfigChange)
             Spacer(Modifier.height(12.dp))
             CandidateMotionToggle()
+            Spacer(Modifier.height(12.dp))
+            Text("按下动效", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(6.dp))
+            SettingsSegmented(
+                options = listOf("none", "ripple", "ink"),
+                selected = state.pressEffect,
+                label = { when (it) { "ripple" -> "涟漪"; "ink" -> "墨滴"; else -> "无" } },
+                tag = "press-effect",
+            ) { onPressEffectChange(it) }
             Spacer(Modifier.height(12.dp))
             Text("点按下方按键预览。",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

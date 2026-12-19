@@ -320,10 +320,7 @@ private fun ThemeSettingsPage(
                     spaceGlyph = skin.spaceGlyph,
                     enterIcon = skin.enterIcon,
                     shiftIcon = skin.shiftIcon,
-                    onSpecialShape = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setSpecialKeyShape(context, v) } },
-                    onSpaceGlyph = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setSpaceGlyphStyle(context, v) } },
-                    onEnterIcon = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setEnterIconStyle(context, v) } },
-                    onShiftIcon = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setShiftIconStyle(context, v) } },
+                    onLook = { look -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setSpecialKeyLook(context, look) } },
                 )
             }
             item {

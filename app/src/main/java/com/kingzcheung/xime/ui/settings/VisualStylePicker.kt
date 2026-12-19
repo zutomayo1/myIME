@@ -187,7 +187,7 @@ internal fun SpecialKeyAccentSetting(specialAccent: Boolean, onSpecialAccent: (B
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("特殊键强调描边", style = MaterialTheme.typography.bodyLarge)
-            Text("空格、回车、删除、Shift、数字/符号切换等功能键多一圈主题色线",
+            Text("给特殊键加一圈主题色描边",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = specialAccent, onCheckedChange = onSpecialAccent)

@@ -145,6 +145,7 @@ object KeyboardThemes {
             spaceGlyph = com.kingzcheung.xime.settings.SettingsPreferences.getSpaceGlyphStyle(context),
             enterIcon = com.kingzcheung.xime.settings.SettingsPreferences.getEnterIconStyle(context),
             shiftIcon = com.kingzcheung.xime.settings.SettingsPreferences.getShiftIconStyle(context),
+            pressEffect = com.kingzcheung.xime.settings.SettingsPreferences.getPressEffectStyle(context),
         )
         IconAppearance.reload(context)
         configOverrides = KeysConfigHelper.loadColorSchemes(context).filterKeys {

@@ -1288,6 +1288,25 @@ object SettingsPreferences {
         com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(shiftIcon = style)
     }
 
+    /** 特殊键造型整套写：一个预设同时改轮廓、空格图案、回车图标、Shift 图标。 */
+    fun setSpecialKeyLook(context: Context, look: com.kingzcheung.xime.ui.theme.SpecialKeyLook) {
+        getPrefs(context).edit()
+            .putString(KEY_SPECIAL_KEY_SHAPE, look.shape.id)
+            .putString(KEY_SPACE_GLYPH, look.space.id)
+            .putString(KEY_ENTER_ICON, look.enter.id)
+            .putString(KEY_SHIFT_ICON, look.shift.id)
+            .apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(
+            specialShape = look.shape, spaceGlyph = look.space, enterIcon = look.enter, shiftIcon = look.shift)
+    }
+
+    fun getPressEffectStyle(context: Context) = com.kingzcheung.xime.settings.PressEffectStyle.fromId(
+        getPrefs(context).getString(KeyEffectPreferences.PRESS_EFFECT, null))
+    fun setPressEffectStyle(context: Context, style: com.kingzcheung.xime.settings.PressEffectStyle) {
+        getPrefs(context).edit().putString(KeyEffectPreferences.PRESS_EFFECT, style.id).apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(pressEffect = style)
+    }
+
     /** 最近导入的键帽皮肤包名字，导出时带回去；默认「我的键帽皮肤」。 */
     const val KEY_KEYCAP_SKIN_NAME = "keycap_skin_name"
     fun getKeycapSkinName(context: Context): String? =

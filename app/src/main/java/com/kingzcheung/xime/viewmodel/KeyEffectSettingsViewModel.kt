@@ -19,6 +19,8 @@ data class KeyEffectUiState(
     val soundVariation: Boolean = true,
     /** 振动节奏：single / double / ramp。 */
     val vibrationRhythm: String = "single",
+    /** 按下动效：none / ripple / ink。 */
+    val pressEffect: String = "none",
     val keyHighlightEnabled: Boolean = true,
     val keyGlowEnabled: Boolean = false,
     val keyAnimationEnabled: Boolean = false,
@@ -47,6 +49,7 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
         ),
         soundVariation = KeyEffectPreferences.soundVariationEnabled(SettingsPreferences.getPrefsPublic(context)),
         vibrationRhythm = KeyEffectPreferences.vibrationRhythm(SettingsPreferences.getPrefsPublic(context)).id,
+        pressEffect = KeyEffectPreferences.pressEffect(SettingsPreferences.getPrefsPublic(context)).id,
         keyHighlightEnabled = KeyEffectPreferences.highlightEnabled(SettingsPreferences.getPrefsPublic(context)),
         keyGlowEnabled = KeyEffectPreferences.glowEnabled(SettingsPreferences.getPrefsPublic(context)),
         keyAnimationEnabled = KeyEffectPreferences.animationEnabled(SettingsPreferences.getPrefsPublic(context)),
@@ -126,6 +129,11 @@ class KeyEffectSettingsViewModel(application: Application) : AndroidViewModel(ap
     fun setVibrationRhythm(id: String) {
         KeyEffectPreferences.setVibrationRhythm(SettingsPreferences.getPrefsPublic(context), id)
         _uiState.update { it.copy(vibrationRhythm = id) }
+    }
+
+    fun setPressEffect(id: String) {
+        SettingsPreferences.setPressEffectStyle(context, com.kingzcheung.xime.settings.PressEffectStyle.fromId(id))
+        _uiState.update { it.copy(pressEffect = id) }
     }
 
     /** 一键手感预设：按键音开关、音色、触觉模式、键面光效、回弹、键缝光效、随机微变、振动节奏一起写。 */

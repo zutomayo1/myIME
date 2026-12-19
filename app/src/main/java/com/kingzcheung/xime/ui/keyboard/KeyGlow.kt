@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -38,6 +39,7 @@ internal const val KEY_CAP_DURATION_MS = 235
 /** Background tint kept while a key is held after the press animation, and its release fade. */
 internal const val KEY_GLOW_HOLD_ALPHA = 0.4f
 internal const val KEY_GLOW_RELEASE_MS = 180
+internal const val KEY_PRESS_EFFECT_DURATION_MS = 420
 
 private data class GlowSquare(val x: Float, val y: Float, val side: Float, val angle: Float, val spin: Float)
 
@@ -68,6 +70,7 @@ internal fun Modifier.keyGlow(
 ): Modifier = composed {
     val visibility by rememberUpdatedState(glowVisibility.coerceIn(0f, 1f))
     val preferences = LocalKeyboardInputPreferences.current
+    val pressEffect = KeyboardSkins.current.pressEffect
     // 液态玻璃（玻璃开着才生效）代替按键上的视觉样式；蜂窝布局的六边形键不画（高光按圆角矩形画）。
     val liquidCap = applyMaterial && liquid && preferences.frostedGlass.enabled && !LocalHoneycombKeys.current &&
         com.kingzcheung.xime.ui.theme.LiquidGlass.enabled(androidx.compose.ui.platform.LocalContext.current)
@@ -84,7 +87,9 @@ internal fun Modifier.keyGlow(
     // 键缝动效：在键帽上登记位置、旁观按下；没开时是空的。放在键帽缩放之前，登记的是不缩放的位置。
     val gapSource = keyGapLightSource(gapLight, holdMillis = gapLightHoldMillis, trigger = gapLightTrigger,
         slideLit = slideLit == true)
-    if (!glowEnabled && !motionEnabled) return@composed this.then(gapSource).then(paintedCap)
+    if (!glowEnabled && !motionEnabled && pressEffect == com.kingzcheung.xime.settings.PressEffectStyle.NONE) {
+        return@composed this.then(gapSource).then(paintedCap)
+    }
     // One coherent colour per press, as in the reference; overlapping squares
     // vary in brightness instead of mixing three unrelated theme colours.
     // 光色跟随主题强调色（相邻几种色相）；单色主题用带一点冷暖的中性光，不再是固定的七彩。
@@ -95,6 +100,8 @@ internal fun Modifier.keyGlow(
     val scope = rememberCoroutineScope()
     var animation by remember(glowEnabled, motionEnabled) { mutableStateOf<Job?>(null) }
     var particles by remember(glowEnabled, motionEnabled) { mutableStateOf(emptyList<GlowSquare>()) }
+    // 按下位置（键帽坐标）：涟漪 / 墨滴从这里扩散；滑行/无坐标时退回键中心。
+    var pressOrigin by remember(glowEnabled, motionEnabled) { mutableStateOf(Offset.Unspecified) }
     // While the finger stays down (e.g. a repeating arrow key) the colour stays lit after the
     // squares finish, and only fades once the key is released.
     val held = remember(glowEnabled, motionEnabled) { Animatable(0f) }
@@ -102,9 +109,10 @@ internal fun Modifier.keyGlow(
     DisposableEffect(glowEnabled, motionEnabled) {
         onDispose { animation?.cancel() }
     }
-    fun pressLight() {
+    fun pressLight(origin: Offset = Offset.Unspecified) {
         animation?.cancel()
         release?.cancel()
+        pressOrigin = origin
         if (glowEnabled) scope.launch { held.snapTo(KEY_GLOW_HOLD_ALPHA) }
         if (glowEnabled) {
             color = glowColors[Random.nextInt(glowColors.size)]
@@ -119,7 +127,11 @@ internal fun Modifier.keyGlow(
             elapsed.snapTo(0f)
             // This is only the clock. Scale, travel and opacity each have their own
             // continuous nonlinear curve below; none waits at an intermediate state.
-            val duration = if (glowEnabled) KEY_GLOW_DURATION_MS else KEY_CAP_DURATION_MS
+            val duration = when {
+                glowEnabled -> KEY_GLOW_DURATION_MS
+                motionEnabled -> KEY_CAP_DURATION_MS
+                else -> KEY_PRESS_EFFECT_DURATION_MS
+            }
             // Keep the original cap curve; motion-only stops its clock after cap recovery.
             elapsed.animateTo(duration.toFloat() / KEY_GLOW_DURATION_MS, tween(duration, easing = LinearEasing))
         }
@@ -136,7 +148,7 @@ internal fun Modifier.keyGlow(
             // 只旁观 DOWN，因此同一帧内按下/松开也不会丢失动画；不干扰拂动和长按。
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             if (down.isConsumed || (penWrites && down.type.isPen())) return@awaitEachGesture
-            pressLight()
+            pressLight(down.position)
             // Watch (never consume) until every pointer is up, then let the held colour fade.
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -166,7 +178,7 @@ internal fun Modifier.keyGlow(
         }
     } else Modifier
     val painted = observed.then(gapSource).then(animatedCap).then(paintedCap)
-    if (!glowEnabled) return@composed painted
+    if (!glowEnabled && pressEffect == com.kingzcheung.xime.settings.PressEffectStyle.NONE) return@composed painted
     painted.drawWithCache {
         // A direction sector owns a disc-sized hit target, but its particles use one key's size.
         val lightSize = particleSize?.let { Size(it.width.toPx(), it.height.toPx()) } ?: size
@@ -177,14 +189,16 @@ internal fun Modifier.keyGlow(
             listOf(color.copy(alpha = 0.25f), Color.Transparent),
             center = Offset.Zero, radius = lightSize.maxDimension.coerceAtLeast(1f) * 0.8f,
         )
+        val effectColor = themeAccent ?: Color.White
+        val effectOrigin = pressOrigin.takeIf { it.x.isFinite() && it.y.isFinite() } ?: Offset(size.width / 2f, size.height / 2f)
         onDrawWithContent {
             // The glow sits above the key fill, so it must yield to the clear/undo warning colour.
             val shown = visibility
             if (shown <= 0f) { drawContent(); return@onDrawWithContent }
             val t = elapsed.value
             val hold = held.value * shown
-            if (t >= 1f && hold > 0f && particles.isNotEmpty()) drawRect(color, alpha = hold)
-            if (t < 1f && particles.isNotEmpty()) {
+            if (glowEnabled && t >= 1f && hold > 0f && particles.isNotEmpty()) drawRect(color, alpha = hold)
+            if (glowEnabled && t < 1f && particles.isNotEmpty()) {
                 val remaining = keyGlowRemaining(t)
                 // The first rendered DOWN frame is already lit in the reference.
                 val fade = remaining * shown
@@ -205,6 +219,9 @@ internal fun Modifier.keyGlow(
                         drawKeyGlowSquare(color, center, side, fade)
                     }
                 }
+            }
+            if (pressEffect != com.kingzcheung.xime.settings.PressEffectStyle.NONE && t < 1f) {
+                drawPressEffect(pressEffect, t, effectOrigin, effectColor, shown)
             }
             drawContent() // Keep glyphs sharp, above the light.
         }
@@ -237,6 +254,36 @@ internal fun DrawScope.drawKeyGlowSquare(color: Color, center: Offset, side: Flo
             alpha = alpha * if (layer == 0) 0.22f else 0.035f,
             blendMode = BlendMode.Screen,
         )
+    }
+}
+
+/** 按下动效：涟漪是一圈由按点扩散并淡出的光，墨滴是两团软光慢慢摊开。只画在键帽的矩形范围内。 */
+private fun DrawScope.drawPressEffect(style: com.kingzcheung.xime.settings.PressEffectStyle, t: Float, origin: Offset, color: Color, visibility: Float) {
+    val p = t.coerceIn(0f, 1f)
+    val eased = 1f - (1f - p) * (1f - p)
+    val w = size.width
+    val h = size.height
+    if (w <= 0f || h <= 0f) return
+    val center = Offset(origin.x.coerceIn(0f, w), origin.y.coerceIn(0f, h))
+    val maxR = minOf(w, h) * 0.52f
+    clipRect(0f, 0f, w, h) {
+        when (style) {
+            com.kingzcheung.xime.settings.PressEffectStyle.RIPPLE -> {
+                val r = maxR * (0.18f + 0.82f * eased)
+                val alpha = (1f - p).coerceIn(0f, 1f) * 0.7f * visibility
+                drawCircle(color = color.copy(alpha = alpha), radius = r, center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = (1.8.dp.toPx() * (1f - p * 0.4f)).coerceAtLeast(1f)))
+                drawCircle(color = color.copy(alpha = alpha * 0.35f), radius = r * 0.72f, center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+            }
+            com.kingzcheung.xime.settings.PressEffectStyle.INK -> {
+                val r = maxR * (0.2f + 0.8f * eased)
+                val alpha = (1f - p).coerceIn(0f, 1f) * visibility
+                drawCircle(color = color.copy(alpha = alpha * 0.30f), radius = r, center = center)
+                drawCircle(color = color.copy(alpha = alpha * 0.32f), radius = r * 0.55f, center = center)
+            }
+            else -> Unit
+        }
     }
 }
 

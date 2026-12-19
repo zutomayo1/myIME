@@ -70,4 +70,12 @@ object KeyEffectPreferences {
     fun setVibrationRhythm(prefs: SharedPreferences, id: String) {
         prefs.edit().putString(VIBRATION_RHYTHM, id).apply()
     }
+
+    /** 按下动效：none / ripple / ink，默认 none（原有）。 */
+    const val PRESS_EFFECT = "press_effect_style"
+    fun pressEffect(prefs: SharedPreferences): PressEffectStyle =
+        PressEffectStyle.fromId(prefs.getString(PRESS_EFFECT, null))
+    fun setPressEffect(prefs: SharedPreferences, style: PressEffectStyle) {
+        prefs.edit().putString(PRESS_EFFECT, style.id).apply()
+    }
 }
