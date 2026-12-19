@@ -108,6 +108,46 @@ class FeedbackManagerTest {
         org.junit.Assert.assertEquals("mahjong", FeedbackManager.resolveKeySoundStyle("crisp", hardware = true))
     }
 
+    @Test fun `qingci and muyu sound on both keyboards while default stays screen only`() {
+        for (style in listOf("qingci", "muyu")) {
+            org.junit.Assert.assertEquals(style, FeedbackManager.resolveKeySoundStyle(style, hardware = false))
+            org.junit.Assert.assertEquals(style, FeedbackManager.resolveKeySoundStyle(style, hardware = true))
+        }
+        org.junit.Assert.assertEquals("mahjong", FeedbackManager.resolveKeySoundStyle("default", hardware = true))
+    }
+
+    @Test fun `new key styles ship four valid short pcm wavs each`() {
+        for (style in listOf("qingci", "muyu")) for (kind in listOf("standard", "space", "enter", "delete")) {
+            val file = java.io.File("src/main/res/raw/kb_${style}_${kind}.wav")
+            org.junit.Assert.assertTrue("missing ${file.name}", file.isFile)
+            val b = file.readBytes()
+            org.junit.Assert.assertEquals("RIFF", String(b, 0, 4, Charsets.US_ASCII))
+            org.junit.Assert.assertEquals("WAVE", String(b, 8, 4, Charsets.US_ASCII))
+            org.junit.Assert.assertEquals("fmt ", String(b, 12, 4, Charsets.US_ASCII))
+            org.junit.Assert.assertEquals("data", String(b, 36, 4, Charsets.US_ASCII))
+            val bb = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            org.junit.Assert.assertEquals(1, bb.getShort(20).toInt())       // PCM
+            org.junit.Assert.assertEquals(1, bb.getShort(22).toInt())       // mono
+            org.junit.Assert.assertEquals(44100, bb.getInt(24))             // sample rate
+            org.junit.Assert.assertEquals(16, bb.getShort(34).toInt())      // 16-bit
+            val n = (b.size - 44) / 2
+            val ms = n / 44.1
+            org.junit.Assert.assertTrue("$style/$kind too short: $ms ms", ms in 60.0..300.0)
+            var peak = 0
+            var sumSq = 0.0
+            for (i in 0 until n) {
+                val lo = b[44 + i * 2].toInt() and 0xFF
+                val hi = b[44 + i * 2 + 1].toInt()
+                val s = (lo or (hi shl 8)).toShort().toInt()
+                if (Math.abs(s) > peak) peak = Math.abs(s)
+                sumSq += s.toDouble() * s
+            }
+            org.junit.Assert.assertTrue("$style/$kind peak $peak", peak > 6000)
+            val rms = Math.sqrt(sumSq / n) / 32768
+            org.junit.Assert.assertTrue("$style/$kind rms $rms", rms in 0.02..0.08)
+        }
+    }
+
     @Test fun `key sounds stay system sounds unless screen-recording capture is switched on`() {
         org.junit.Assert.assertEquals(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION, FeedbackManager.soundUsage(false))
         org.junit.Assert.assertEquals(android.media.AudioAttributes.USAGE_GAME, FeedbackManager.soundUsage(true))

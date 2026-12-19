@@ -473,7 +473,7 @@ private fun KeySoundCapturableSetting() {
     }
 }
 
-/** 按键音色二选一，沿用原有的 default / mahjong 存储值。 */
+/** 按键音色：原有的 default / mahjong 加新合成的 qingci（青瓷）/ muyu（木鱼），两列卡片。 */
 @Composable
 private fun KeySoundStyleSetting() {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -493,17 +493,27 @@ private fun KeySoundStyleSetting() {
             // 标题按两行算：「Rain75 紫薇轴」在窄屏要换行才放得下。
             HAPTIC_CARD_TEXT_HEIGHT.toDp() + MaterialTheme.typography.bodyMedium.lineHeight.toDp() * 2
         } + 4.dp + 32.dp + 6.dp + 4.dp
-        Row(modifier = Modifier.fillMaxWidth().height(maxOf(104.dp, rowHeight)),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(Triple("mahjong", "Rain75 紫薇轴", "▣" to "默认 · 线性轴"), Triple("default", "经典音色", "♪" to "屏幕键盘原音")).forEach { (value, label, art) ->
-                IllustratedChoiceCard(label, style == value, onClick = {
-                    style = value
-                    prefs.edit().putString(key, value).apply()
-                }, modifier = Modifier.weight(1f), tag = "key-sound-style:$value", titleMaxLines = 2) {
-                    val primary = MaterialTheme.colorScheme.primary
-                    Text(art.first, fontSize = 20.sp, lineHeight = 24.sp, color = primary)
-                    Spacer(Modifier.height(4.dp))
-                    Text(art.second, fontSize = 12.sp, lineHeight = 16.sp, color = primary, maxLines = 1)
+        val styles = listOf(
+            Triple("mahjong", "Rain75 紫薇轴", "▣" to "默认 · 线性轴"),
+            Triple("default", "经典音色", "♪" to "屏幕键盘原音"),
+            Triple("qingci", "青瓷", "瓷" to "清脆 · 瓷质回响"),
+            Triple("muyu", "木鱼", "木" to "温润 · 木质敲击"),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            styles.chunked(2).forEach { rowStyles ->
+                Row(modifier = Modifier.fillMaxWidth().height(maxOf(104.dp, rowHeight)),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowStyles.forEach { (value, label, art) ->
+                        IllustratedChoiceCard(label, style == value, onClick = {
+                            style = value
+                            prefs.edit().putString(key, value).apply()
+                        }, modifier = Modifier.weight(1f), tag = "key-sound-style:$value", titleMaxLines = 2) {
+                            val primary = MaterialTheme.colorScheme.primary
+                            Text(art.first, fontSize = 20.sp, lineHeight = 24.sp, color = primary)
+                            Spacer(Modifier.height(4.dp))
+                            Text(art.second, fontSize = 12.sp, lineHeight = 16.sp, color = primary, maxLines = 1)
+                        }
+                    }
                 }
             }
         }

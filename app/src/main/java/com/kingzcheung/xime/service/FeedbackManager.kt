@@ -89,11 +89,16 @@ class FeedbackManager(private val context: Context) {
         const val KEY_SOUND_STYLE = "key_sound_style"
 
         /**
-         * 按键音色：default（原有）或 mahjong（显示名「Rain75 紫薇轴」，用户实录）；只影响普通键、空格、回车、删除。
-         * 未选音色时软键盘和实体键盘都用 Rain75；显式选用原音或旧值的软键盘保持原音。
+         * 按键音色：default（经典音色，屏幕键盘原音）、mahjong（Rain75 紫薇轴，用户实录）、
+         * qingci（青瓷，清脆瓷质回响）、muyu（木鱼，温润木质敲击）；只影响普通键、空格、回车、删除。
+         * 未选音色时软键盘和实体键盘都用 Rain75；「经典音色」是屏幕键盘原音，实体键盘仍用 Rain75。
+         * 青瓷、木鱼是完整音色，软硬键盘都跟着选；旧值（如已删的 crisp）与未知值按原规则回退。
          */
-        fun resolveKeySoundStyle(stored: String?, hardware: Boolean): String =
-            if (hardware || stored == null || stored == "mahjong") "mahjong" else "default"
+        fun resolveKeySoundStyle(stored: String?, hardware: Boolean): String = when (stored) {
+            null, "mahjong" -> "mahjong"
+            "qingci", "muyu" -> stored
+            else -> if (hardware) "mahjong" else "default"
+        }
 
         /** 不支持点击触感的普通马达上，按键震动时长：短于约 30 ms 时转子马达基本震不起来。 */
         fun plainMotorDurationMs(longPress: Boolean, light: Boolean): Long = when {
@@ -301,6 +306,15 @@ class FeedbackManager(private val context: Context) {
             soundIds["mahjong:delete"] = pool.load(context, R.raw.kb_rec_backspace, 1)
             soundIds["mahjong:space"] = pool.load(context, R.raw.kb_rec_space, 1)
             soundIds["mahjong:enter"] = pool.load(context, R.raw.kb_rec_enter, 1)
+            // 青瓷、木鱼：程序合成的短音（tools/gen_key_sounds.py），同样先全部加载好，点选即生效。
+            soundIds["qingci:standard"] = pool.load(context, R.raw.kb_qingci_standard, 1)
+            soundIds["qingci:delete"] = pool.load(context, R.raw.kb_qingci_delete, 1)
+            soundIds["qingci:space"] = pool.load(context, R.raw.kb_qingci_space, 1)
+            soundIds["qingci:enter"] = pool.load(context, R.raw.kb_qingci_enter, 1)
+            soundIds["muyu:standard"] = pool.load(context, R.raw.kb_muyu_standard, 1)
+            soundIds["muyu:delete"] = pool.load(context, R.raw.kb_muyu_delete, 1)
+            soundIds["muyu:space"] = pool.load(context, R.raw.kb_muyu_space, 1)
+            soundIds["muyu:enter"] = pool.load(context, R.raw.kb_muyu_enter, 1)
             soundIds["voice_start"] = pool.load(context, R.raw.kb_voice_start, 1)
             soundIds["voice_end"] = pool.load(context, R.raw.kb_voice_end, 1)
             soundIds["handwriting_erase"] = pool.load(context, R.raw.kb_handwriting_erase, 1)
