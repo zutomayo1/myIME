@@ -284,44 +284,40 @@ private fun ThemeSettingsPage(
                 })
             }
 
-            // 视觉样式只有一组卡片，直接放在本页；按键显示（字号、角标、气泡、底部）也属于外观。
+            // 视觉样式只有一组卡片（机械键帽 / 果冻玻璃 / 描边也并在这组里），直接放在本页；按键显示（字号、角标、气泡、底部）也属于外观。
             item {
-                VisualStylePicker(VisualStyles.current) { style ->
-                    changeAppearance(context, onThemeChanged) { SettingsPreferences.setVisualStyle(context, style) }
+                val skin = com.kingzcheung.xime.ui.theme.KeyboardSkins.current
+                VisualStylePicker(VisualStyles.current, skin.material) { style, material ->
+                    changeAppearance(context, onThemeChanged) {
+                        // 材质和视觉样式互斥：键帽材质选项自带「原有外观」，其它三款样式自带「平面」。
+                        SettingsPreferences.setKeyCapMaterial(context, material)
+                        SettingsPreferences.setVisualStyle(context, style)
+                    }
                 }
             }
             item {
                 val capsuleOutline = com.kingzcheung.xime.ui.theme.KeyboardSkins.current.outline ==
                     com.kingzcheung.xime.ui.theme.KeyCapOutline.CAPSULE
-                KeyShapePicker(com.kingzcheung.xime.ui.theme.KeyShapes.current, capsule = capsuleOutline) { shape ->
-                    changeAppearance(context, onThemeChanged) {
-                        SettingsPreferences.setKeyShape(context, shape)
-                        // 胶囊下主键盘不看圆角滑块：改圆角就切回经典轮廓，让最后一次操作生效，两个控件不再互相抵消。
-                        if (capsuleOutline) SettingsPreferences.setKeyCapOutline(
-                            context, com.kingzcheung.xime.ui.theme.KeyCapOutline.CLASSIC)
-                    }
-                }
+                KeyShapePicker(com.kingzcheung.xime.ui.theme.KeyShapes.current, capsule = capsuleOutline,
+                    onSelect = { shape ->
+                        changeAppearance(context, onThemeChanged) {
+                            SettingsPreferences.setKeyShape(context, shape)
+                            // 胶囊是按键形状滑块的第五档；选回四档圆角就是经典轮廓。
+                            if (capsuleOutline) SettingsPreferences.setKeyCapOutline(
+                                context, com.kingzcheung.xime.ui.theme.KeyCapOutline.CLASSIC)
+                        }
+                    },
+                    onSelectCapsule = {
+                        changeAppearance(context, onThemeChanged) {
+                            SettingsPreferences.setKeyCapOutline(context, com.kingzcheung.xime.ui.theme.KeyCapOutline.CAPSULE)
+                        }
+                    })
             }
             item {
                 val skin = com.kingzcheung.xime.ui.theme.KeyboardSkins.current
-                KeyCapStylePicker(
-                    outline = skin.outline,
-                    material = skin.material,
-                    panel = skin.panel,
-                    specialAccent = skin.specialAccent,
-                    onOutline = { outline ->
-                        changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapOutline(context, outline) }
-                    },
-                    onMaterial = { material ->
-                        changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapMaterial(context, material) }
-                    },
-                    onPanel = { panel ->
-                        changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyboardPanelOutline(context, panel) }
-                    },
-                    onSpecialAccent = { on ->
-                        changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapSpecialAccentEnabled(context, on) }
-                    },
-                )
+                SpecialKeyAccentSetting(skin.specialAccent) { on ->
+                    changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapSpecialAccentEnabled(context, on) }
+                }
             }
             item { KeySkinPackSettings(onImported = { onThemeChanged() }) }
             item { KeyboardAppearanceSettings() }

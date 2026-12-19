@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.dp
 /**
  * 键盘皮肤策略层（形态/材质）。
  *
- * 颜色仍由主题 token 给；这里管的是「键帽长什么样」：轮廓（经典沿用按键形状的圆角 / 胶囊）和
- * 材质（平面 / 机械键帽 / 果冻玻璃 / 描边）。按键绘制（KeyButton 等）只读这一层，不再各自判断；
- * 以后皮肤包、特殊键造型、面板轮廓也都接在这里。
+ * 颜色仍由主题 token 给；这里只管键帽的形态：轮廓（经典走按键形状的圆角 / 胶囊）和材质
+ * （平面 / 机械键帽 / 果冻玻璃 / 描边）。材质选项和原来的「视觉样式」共用同一个选择器
+ * （见 VisualStylePicker 的 KEYBOARD_LOOKS）；按键绘制（KeyButton 等）只读这一层。
  */
 
 /** 键帽材质：只影响键帽本身的画法，不改颜色 token。 */
@@ -50,23 +50,9 @@ enum class KeyCapOutline(val id: String, val title: String) {
     }
 }
 
-/**
- * 固定键盘底板圆角的半径：标准沿用原来的 16dp，或大圆角 28dp。
- * 「哪几个角圆」仍由键盘顶部样式 / 键盘底部圆角决定，这张枚举不再覆盖直角；旧存的 square 读回 DEFAULT。
- */
-enum class KeyboardPanelOutline(val id: String, val title: String) {
-    DEFAULT("default", "标准"),
-    ROUND("round", "大圆角");
-
-    companion object {
-        fun fromId(id: String?): KeyboardPanelOutline = entries.firstOrNull { it.id == id } ?: DEFAULT
-    }
-}
-
 data class KeyboardSkinSpec(
     val outline: KeyCapOutline = KeyCapOutline.CLASSIC,
     val material: KeyCapMaterial = KeyCapMaterial.FLAT,
-    val panel: KeyboardPanelOutline = KeyboardPanelOutline.DEFAULT,
     /** 空格 / 回车 / 删除 / Shift 这些特殊键加一圈强调色描边。 */
     val specialAccent: Boolean = false,
 )
@@ -78,10 +64,9 @@ object KeyboardSkins {
     fun apply(
         outline: KeyCapOutline = current.outline,
         material: KeyCapMaterial = current.material,
-        panel: KeyboardPanelOutline = current.panel,
         specialAccent: Boolean = current.specialAccent,
     ) {
-        current = KeyboardSkinSpec(outline, material, panel, specialAccent)
+        current = KeyboardSkinSpec(outline, material, specialAccent)
     }
 }
 
@@ -100,7 +85,7 @@ internal fun Modifier.keyCapMaterial(
     spec: KeyboardSkinSpec,
     cornerRadius: Dp,
     foreground: Color,
-    /** false 供设置页的预览用；真实键帽上为 true：视觉样式 / 液态玻璃开着时它们优先，材质不叠画。 */
+    /** false 供设置页的预览用；真实键帽上为 true 时，液态玻璃开着就由它接管（和原来的视觉样式同一条规则）。 */
     respectOverrides: Boolean = true,
     held: () -> Boolean = { false },
 ): Modifier {
@@ -108,8 +93,7 @@ internal fun Modifier.keyCapMaterial(
     if (material == KeyCapMaterial.FLAT) return this
     if (respectOverrides) {
         val input = com.kingzcheung.xime.ui.keyboard.LocalKeyboardInputPreferences.current
-        val liquidGlassWins = input.frostedGlass.enabled &&
-            LiquidGlass.enabled(LocalContext.current)
+        val liquidGlassWins = input.frostedGlass.enabled && LiquidGlass.enabled(LocalContext.current)
         if (VisualStyles.current != VisualStyle.ORIGINAL || liquidGlassWins) return this
     }
     val capsule = spec.outline == KeyCapOutline.CAPSULE

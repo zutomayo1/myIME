@@ -27,7 +27,7 @@ class KeyboardSkinPackTest {
 
     @Test fun `round trip keeps every skin field`() {
         val doc = SkinPackDocument(name = "我的测试", outline = "capsule", material = "jelly",
-            panel = "round", specialAccent = true, keyShape = "square")
+            visualStyle = "original", specialAccent = true, keyShape = "square")
         val back = KeyboardSkinPack.readZip(zipWith("pack/nested/skin.json", KeyboardSkinPack.encode(doc)))
         assertEquals(doc, back)
     }
@@ -36,7 +36,7 @@ class KeyboardSkinPackTest {
         val back = KeyboardSkinPack.decode(KeyboardSkinPack.encode(SkinPackDocument()))
         assertEquals("classic", back.outline)
         assertEquals("flat", back.material)
-        assertEquals("default", back.panel)
+        assertEquals("original", back.visualStyle)
         assertEquals(false, back.specialAccent)
         assertEquals("rounded", back.keyShape)
         assertEquals(KeyboardSkinPack.DEFAULT_NAME, back.name)
@@ -55,7 +55,7 @@ class KeyboardSkinPackTest {
         assertTrue(rejects { KeyboardSkinPack.decode(KeyboardSkinPack.encode(SkinPackDocument(format = "other"))) })
         assertTrue(rejects { KeyboardSkinPack.decode(KeyboardSkinPack.encode(SkinPackDocument(version = 99))) })
         assertTrue(rejects { KeyboardSkinPack.decode(KeyboardSkinPack.encode(SkinPackDocument(material = "chrome"))) })
-        assertTrue(rejects { KeyboardSkinPack.decode(KeyboardSkinPack.encode(SkinPackDocument(panel = "rounder"))) })
+        assertTrue(rejects { KeyboardSkinPack.decode(KeyboardSkinPack.encode(SkinPackDocument(visualStyle = "mechanical"))) })
         assertTrue(rejects { KeyboardSkinPack.decode(KeyboardSkinPack.encode(SkinPackDocument(keyShape = "hex"))) })
         assertTrue(rejects { KeyboardSkinPack.readZip(zipWith("readme.txt", "hi")) })
     }

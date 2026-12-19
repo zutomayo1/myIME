@@ -45,6 +45,7 @@ import com.kingzcheung.xime.ui.settings.KeyShapePicker
 import com.kingzcheung.xime.ui.settings.VisualStylePicker
 import com.kingzcheung.xime.ui.theme.KeyShape
 import com.kingzcheung.xime.ui.theme.KeyShapes
+import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.KeyboardThemes
 import com.kingzcheung.xime.ui.theme.LocalKeyboardPalette
 import com.kingzcheung.xime.ui.theme.VisualStyle
@@ -219,8 +220,8 @@ class KeyShapeRenderTest {
                 MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
                     Column(Modifier.requiredWidth(360.dp).testTag("picker-body")
                         .background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
-                        VisualStylePicker(VisualStyles.current) {}
-                        Box(Modifier.padding(top = 16.dp)) { KeyShapePicker(KeyShapes.current) {} }
+                        VisualStylePicker(VisualStyles.current, KeyboardSkins.current.material) { _, _ -> }
+                        Box(Modifier.padding(top = 16.dp)) { KeyShapePicker(KeyShapes.current, onSelect = {}) }
                     }
                 }
             }

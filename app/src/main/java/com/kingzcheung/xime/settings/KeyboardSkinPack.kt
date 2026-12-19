@@ -8,7 +8,9 @@ import androidx.core.content.FileProvider
 import com.kingzcheung.xime.ui.theme.KeyCapMaterial
 import com.kingzcheung.xime.ui.theme.KeyCapOutline
 import com.kingzcheung.xime.ui.theme.KeyShape
-import com.kingzcheung.xime.ui.theme.KeyboardPanelOutline
+import com.kingzcheung.xime.ui.theme.VisualStyle
+import com.kingzcheung.xime.ui.theme.VisualStyles
+import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.KeyboardThemes
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -26,13 +28,14 @@ data class SkinPackDocument(
     val name: String = KeyboardSkinPack.DEFAULT_NAME,
     val outline: String = KeyCapOutline.CLASSIC.id,
     val material: String = KeyCapMaterial.FLAT.id,
-    val panel: String = KeyboardPanelOutline.DEFAULT.id,
+    /** 和原来「视觉样式」同一组选项（original / neon / facet）；选了键帽材质时它固定为 original。 */
+    val visualStyle: String = VisualStyle.ORIGINAL.id,
     val specialAccent: Boolean = false,
     val keyShape: String = KeyShape.ROUNDED.id,
 )
 
 /**
- * 键帽皮肤包：zip 里一份 skin.json（UTF-8），记录键帽轮廓、材质、面板轮廓、特殊键强调描边和按键形状。
+ * 键帽皮肤包：zip 里一份 skin.json（UTF-8），记录键帽轮廓、材质、视觉样式、特殊键强调描边和按键形状。
  * 只打形态参数，颜色/背景仍跟当前主题走。导出的 zip 在 files/skins/export/，走 FileProvider 分享。
  */
 object KeyboardSkinPack {
@@ -53,7 +56,7 @@ object KeyboardSkinPack {
         require(doc.version == VERSION) { "不支持这个皮肤包版本（v${doc.version}，需要 v$VERSION）" }
         require(doc.outline in KeyCapOutline.entries.map { it.id }) { "未知的键帽轮廓：${doc.outline}" }
         require(doc.material in KeyCapMaterial.entries.map { it.id }) { "未知的键帽材质：${doc.material}" }
-        require(doc.panel in KeyboardPanelOutline.entries.map { it.id }) { "未知的键盘面板轮廓：${doc.panel}" }
+        require(doc.visualStyle in VisualStyle.offered.map { it.id }) { "未知的视觉样式：${doc.visualStyle}" }
         require(doc.keyShape in KeyShape.entries.map { it.id }) { "未知的按键形状：${doc.keyShape}" }
         return doc.copy(name = doc.name.trim().ifBlank { DEFAULT_NAME }.take(40))
     }
@@ -86,8 +89,8 @@ object KeyboardSkinPack {
         val doc = SkinPackDocument(
             name = SettingsPreferences.getKeycapSkinName(context) ?: DEFAULT_NAME,
             outline = SettingsPreferences.getKeyCapOutline(context).id,
-            material = SettingsPreferences.getKeyCapMaterial(context).id,
-            panel = SettingsPreferences.getKeyboardPanelOutline(context).id,
+            material = KeyboardSkins.current.material.id,
+            visualStyle = VisualStyles.current.id,
             specialAccent = SettingsPreferences.isKeyCapSpecialAccentEnabled(context),
             keyShape = SettingsPreferences.getKeyShape(context).id,
         )
@@ -135,9 +138,12 @@ object KeyboardSkinPack {
             out.toByteArray()
         }
         val doc = readZip(bytes)
+        val material = KeyCapMaterial.fromId(doc.material)
+        // 材质与视觉样式共用同一个「外观」选择：选了材质就固定成原有外观，避免两套叠加。
+        val style = if (material != KeyCapMaterial.FLAT) VisualStyle.ORIGINAL else VisualStyle.fromId(doc.visualStyle)
+        SettingsPreferences.setVisualStyle(context, style)
+        SettingsPreferences.setKeyCapMaterial(context, material)
         SettingsPreferences.setKeyCapOutline(context, KeyCapOutline.fromId(doc.outline))
-        SettingsPreferences.setKeyCapMaterial(context, KeyCapMaterial.fromId(doc.material))
-        SettingsPreferences.setKeyboardPanelOutline(context, KeyboardPanelOutline.fromId(doc.panel))
         SettingsPreferences.setKeyCapSpecialAccentEnabled(context, doc.specialAccent)
         SettingsPreferences.setKeyShape(context, KeyShape.fromId(doc.keyShape))
         SettingsPreferences.setKeycapSkinName(context, doc.name)

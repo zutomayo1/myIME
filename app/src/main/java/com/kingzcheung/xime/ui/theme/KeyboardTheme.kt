@@ -134,10 +134,12 @@ object KeyboardThemes {
     fun reload(context: Context) {
         VisualStyles.current = com.kingzcheung.xime.settings.SettingsPreferences.getVisualStyle(context)
         KeyShapes.current = com.kingzcheung.xime.settings.SettingsPreferences.getKeyShape(context)
+        // 材质和视觉样式是同一个「外观」选择（见 KEYBOARD_LOOKS）：视觉样式不是原有外观时，旧存的材质不叠加。
+        val keycapMaterial = if (VisualStyles.current == VisualStyle.ORIGINAL)
+            com.kingzcheung.xime.settings.SettingsPreferences.getKeyCapMaterial(context) else KeyCapMaterial.FLAT
         KeyboardSkins.apply(
             outline = com.kingzcheung.xime.settings.SettingsPreferences.getKeyCapOutline(context),
-            material = com.kingzcheung.xime.settings.SettingsPreferences.getKeyCapMaterial(context),
-            panel = com.kingzcheung.xime.settings.SettingsPreferences.getKeyboardPanelOutline(context),
+            material = keycapMaterial,
             specialAccent = com.kingzcheung.xime.settings.SettingsPreferences.isKeyCapSpecialAccentEnabled(context),
         )
         IconAppearance.reload(context)

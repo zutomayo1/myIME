@@ -102,16 +102,10 @@ internal val FixedKeyboardCardShape = RoundedCornerShape(
 private val FixedKeyboardBottomRoundedShape = RoundedCornerShape(
     bottomStart = FloatingKeyboardCardCorner, bottomEnd = FloatingKeyboardCardCorner,
 )
-/** 固定键盘底板圆角半径：随皮肤策略；标准仍是原来的 16dp。哪几个角圆由顶部样式/底部圆角决定。 */
-internal fun keyboardPanelCorner(): Dp = when (com.kingzcheung.xime.ui.theme.KeyboardSkins.current.panel) {
-    com.kingzcheung.xime.ui.theme.KeyboardPanelOutline.ROUND -> 28.dp
-    else -> FloatingKeyboardCardCorner
-}
-
 internal fun keyboardPanelShape(isFloating: Boolean, roundedBottom: Boolean = false, roundedTop: Boolean = true) = when {
-    isFloating || roundedTop && roundedBottom -> RoundedCornerShape(keyboardPanelCorner())
-    roundedTop -> RoundedCornerShape(topStart = keyboardPanelCorner(), topEnd = keyboardPanelCorner())
-    roundedBottom -> RoundedCornerShape(bottomStart = keyboardPanelCorner(), bottomEnd = keyboardPanelCorner())
+    isFloating || roundedTop && roundedBottom -> FloatingKeyboardCardShape
+    roundedTop -> FixedKeyboardCardShape
+    roundedBottom -> FixedKeyboardBottomRoundedShape
     else -> RectangleShape
 }
 
@@ -123,10 +117,10 @@ internal fun keyboardPanelShape(isFloating: Boolean, roundedBottom: Boolean = fa
 internal fun filledSidesCardShape(touchesLeft: Boolean, touchesRight: Boolean, roundedTop: Boolean, roundedBottom: Boolean) =
     if (touchesLeft && touchesRight) keyboardPanelShape(false, roundedBottom, roundedTop)
     else RoundedCornerShape(
-        topStart = if (roundedTop && touchesLeft) keyboardPanelCorner() else 0.dp,
-        topEnd = if (roundedTop && touchesRight) keyboardPanelCorner() else 0.dp,
-        bottomEnd = if (roundedBottom && touchesRight) keyboardPanelCorner() else 0.dp,
-        bottomStart = if (roundedBottom && touchesLeft) keyboardPanelCorner() else 0.dp,
+        topStart = if (roundedTop && touchesLeft) FloatingKeyboardCardCorner else 0.dp,
+        topEnd = if (roundedTop && touchesRight) FloatingKeyboardCardCorner else 0.dp,
+        bottomEnd = if (roundedBottom && touchesRight) FloatingKeyboardCardCorner else 0.dp,
+        bottomStart = if (roundedBottom && touchesLeft) FloatingKeyboardCardCorner else 0.dp,
     )
 
 /** 键盘卡片顶部两角的圆角，由裁切卡片的容器提供；候选栏的描边按它画，才不会被卡片圆角切掉。 */
@@ -203,7 +197,7 @@ internal fun FloatingKeyboardContainer(
     val roundedTop = rememberRoundedKeyboardTop()
     val roundedBottom = rememberRoundedKeyboardBottom()
     val fixedCardShape = keyboardPanelShape(false, roundedBottom, roundedTop)
-    val fixedTopCorner = if (roundedTop) keyboardPanelCorner() else 0.dp
+    val fixedTopCorner = if (roundedTop) FloatingKeyboardCardCorner else 0.dp
     // 两侧铺满时卡片只在贴着屏幕边的角上圆；候选栏描边两角都圆时才跟着圆。
     fun cardShape(touchesLeft: Boolean, touchesRight: Boolean) = if (!sidesFilled) fixedCardShape
         else filledSidesCardShape(touchesLeft, touchesRight, roundedTop, roundedBottom)
