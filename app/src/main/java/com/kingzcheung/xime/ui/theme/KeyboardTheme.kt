@@ -146,6 +146,7 @@ object KeyboardThemes {
             enterIcon = com.kingzcheung.xime.settings.SettingsPreferences.getEnterIconStyle(context),
             shiftIcon = com.kingzcheung.xime.settings.SettingsPreferences.getShiftIconStyle(context),
             pressEffect = com.kingzcheung.xime.settings.SettingsPreferences.getPressEffectStyle(context),
+            keyFont = com.kingzcheung.xime.settings.SettingsPreferences.getKeyFontStyle(context),
         )
         IconAppearance.reload(context)
         com.kingzcheung.xime.settings.KeyStickers.load(context)

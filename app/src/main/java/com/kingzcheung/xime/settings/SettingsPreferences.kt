@@ -1295,6 +1295,14 @@ object SettingsPreferences {
         com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(pressEffect = style)
     }
 
+    const val KEY_KEY_FONT_STYLE = "key_font_style"
+    fun getKeyFontStyle(context: Context) = com.kingzcheung.xime.settings.KeyFontStyle.fromId(
+        getPrefs(context).getString(KEY_KEY_FONT_STYLE, null))
+    fun setKeyFontStyle(context: Context, style: com.kingzcheung.xime.settings.KeyFontStyle) {
+        getPrefs(context).edit().putString(KEY_KEY_FONT_STYLE, style.id).apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(keyFont = style)
+    }
+
     /** 最近导入的键帽皮肤包名字，导出时带回去；默认「我的键帽皮肤」。 */
     const val KEY_KEYCAP_SKIN_NAME = "keycap_skin_name"
     fun getKeycapSkinName(context: Context): String? =

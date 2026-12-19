@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kingzcheung.xime.settings.PressEffectStyle
+import com.kingzcheung.xime.settings.KeyFontStyle
 
 /**
  * 键盘皮肤策略层（形态/材质）。
@@ -108,6 +109,8 @@ data class KeyboardSkinSpec(
     val shiftIcon: ShiftIconStyle = ShiftIconStyle.ARROW,
     /** 按下时键面上的动效（无 / 涟漪 / 墨滴）。 */
     val pressEffect: PressEffectStyle = PressEffectStyle.NONE,
+    /** 键帽主字的字体（默认 / 等宽 / 衬线 / 手写）。 */
+    val keyFont: KeyFontStyle = KeyFontStyle.DEFAULT,
 )
 
 object KeyboardSkins {
@@ -123,8 +126,9 @@ object KeyboardSkins {
         enterIcon: EnterIconStyle = current.enterIcon,
         shiftIcon: ShiftIconStyle = current.shiftIcon,
         pressEffect: PressEffectStyle = current.pressEffect,
+        keyFont: KeyFontStyle = current.keyFont,
     ) {
-        current = KeyboardSkinSpec(outline, material, specialAccent, specialShape, spaceGlyph, enterIcon, shiftIcon, pressEffect)
+        current = KeyboardSkinSpec(outline, material, specialAccent, specialShape, spaceGlyph, enterIcon, shiftIcon, pressEffect, keyFont)
     }
 }
 

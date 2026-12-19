@@ -72,8 +72,13 @@ object AppFonts {
     /** 注释 Typeface */
     val commentTypeface: Typeface get() = _commentTypeface ?: Typeface.DEFAULT
 
-    /** 按键主字 FontFamily */
-    val keyFontFamily: FontFamily get() = _keyFontFamily ?: FontFamily.Default
+    /** 按键主字 FontFamily：默认用 AppFonts 配置的字体，用户在「键帽字体」里选了别的就换系统字体。 */
+    val keyFontFamily: FontFamily get() = when (com.kingzcheung.xime.ui.theme.KeyboardSkins.current.keyFont) {
+        com.kingzcheung.xime.settings.KeyFontStyle.DEFAULT -> _keyFontFamily ?: FontFamily.Default
+        com.kingzcheung.xime.settings.KeyFontStyle.MONOSPACE -> FontFamily.Monospace
+        com.kingzcheung.xime.settings.KeyFontStyle.SERIF -> FontFamily.Serif
+        com.kingzcheung.xime.settings.KeyFontStyle.CURSIVE -> FontFamily.Cursive
+    }
     /** 字根标签 FontFamily */
     val keyLabelFontFamily: FontFamily get() = _keyLabelFontFamily ?: chaiPuaFontFamily
     /** 候选项 FontFamily */

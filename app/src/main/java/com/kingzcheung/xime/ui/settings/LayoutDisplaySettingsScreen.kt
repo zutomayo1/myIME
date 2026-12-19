@@ -1026,6 +1026,7 @@ internal fun KeyboardAppearanceSettings() {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         InputExperienceSettings(setOf(InputExperiencePart.KEY_TEXT), "键盘上显示的字")
+        KeyFontPicker()
                 SettingsSection(title = "角标与气泡", content = {
                     // 11-01：去掉和「双拼键位提示」的互锁和「和角标一起显示」开关；都开着时键面自动分层（KeyButton 的 dpWithCorners）。
                     val keyPrefs = com.kingzcheung.xime.ui.keyboard.rememberKeyboardInputPreferences()
