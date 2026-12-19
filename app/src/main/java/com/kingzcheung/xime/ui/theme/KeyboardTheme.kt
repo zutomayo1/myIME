@@ -134,6 +134,10 @@ object KeyboardThemes {
     fun reload(context: Context) {
         VisualStyles.current = com.kingzcheung.xime.settings.SettingsPreferences.getVisualStyle(context)
         KeyShapes.current = com.kingzcheung.xime.settings.SettingsPreferences.getKeyShape(context)
+        KeyboardSkins.apply(
+            outline = com.kingzcheung.xime.settings.SettingsPreferences.getKeyCapOutline(context),
+            material = com.kingzcheung.xime.settings.SettingsPreferences.getKeyCapMaterial(context),
+        )
         IconAppearance.reload(context)
         configOverrides = KeysConfigHelper.loadColorSchemes(context).filterKeys {
             it != "858AdvanceColor"

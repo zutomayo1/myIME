@@ -27,6 +27,11 @@ import com.kingzcheung.xime.ui.theme.MaterialLevel
 import com.kingzcheung.xime.ui.theme.VisualStyle
 import com.kingzcheung.xime.ui.theme.VisualStyles
 import com.kingzcheung.xime.ui.theme.KeyShape
+import com.kingzcheung.xime.ui.theme.KeyboardSkinSpec
+import com.kingzcheung.xime.ui.theme.KeyCapOutline
+import com.kingzcheung.xime.ui.theme.KeyCapMaterial
+import com.kingzcheung.xime.ui.theme.keyShape
+import com.kingzcheung.xime.ui.theme.keyCapMaterial
 import com.kingzcheung.xime.settings.KeysConfigHelper
 import com.kingzcheung.xime.ui.theme.visualMaterial
 import com.kingzcheung.xime.ui.theme.visualEnvironment
@@ -143,3 +148,42 @@ internal fun KeyShapePicker(selected: KeyShape, onSelect: (KeyShape) -> Unit) {
 
 /** Slider stops from square to round. Same four stored shapes as before; only the order on screen is by radius. */
 internal val KEY_SHAPE_SLIDER_STOPS = listOf(KeyShape.SHARP, KeyShape.SQUARE, KeyShape.ROUNDED, KeyShape.ROUNDER)
+
+/**
+ * 键帽轮廓 + 材质：独立于「按键形状」的圆角和主题色。胶囊轮廓会盖掉圆角档位；材质只叠在键帽上，
+ * 不改鼠标/触摸热区（KeyButton 的点击区仍是最外层 padding 之前）。
+ */
+@Composable
+internal fun KeyCapStylePicker(
+    outline: KeyCapOutline,
+    material: KeyCapMaterial,
+    onOutline: (KeyCapOutline) -> Unit,
+    onMaterial: (KeyCapMaterial) -> Unit,
+) {
+    val keyboard = LocalKeyboardPalette.current
+    val palette = MaterialTheme.colorScheme
+    val key = keyboard?.key ?: palette.surfaceContainerHigh
+    val ink = keyboard?.text ?: palette.onSurface
+    val keyRadius = KeysConfigHelper.getKeyboardKeyConfig().cornerRadius.dp
+    val spec = KeyboardSkinSpec(outline, material)
+    Column(Modifier.settingsSearchAnchor("键帽材质", bleed = 6.dp, bleedVertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SettingsGroupTitle("键帽轮廓：${outline.title}")
+        SettingsSegmented(KeyCapOutline.entries, outline, { it.title }, "keycap-outline") { onOutline(it) }
+        SettingsGroupTitle("键帽材质：${material.title}")
+        Text("只改键帽的轮廓和材质，颜色仍跟随主题。",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SettingsSegmented(KeyCapMaterial.entries, material, { it.title }, "keycap-material") { onMaterial(it) }
+        Row(Modifier.fillMaxWidth().testTag("key-cap-preview"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("A", "S", "D").forEach { label ->
+                Box(Modifier.weight(1f).height(44.dp)
+                    .clip(spec.keyShape(keyRadius))
+                    .background(key)
+                    .keyCapMaterial(spec, keyRadius, ink) { false },
+                    contentAlignment = Alignment.Center) {
+                    Text(label, color = ink, fontSize = 16.sp)
+                }
+            }
+        }
+    }
+}

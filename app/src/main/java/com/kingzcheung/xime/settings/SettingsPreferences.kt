@@ -1226,6 +1226,25 @@ object SettingsPreferences {
         com.kingzcheung.xime.ui.theme.KeyShapes.current = shape
     }
 
+    const val KEY_KEYCAP_OUTLINE = "keycap_outline"
+    const val KEY_KEYCAP_MATERIAL = "keycap_material"
+
+    fun getKeyCapOutline(context: Context) = com.kingzcheung.xime.ui.theme.KeyCapOutline.fromId(
+        getPrefs(context).getString(KEY_KEYCAP_OUTLINE, null))
+
+    fun setKeyCapOutline(context: Context, outline: com.kingzcheung.xime.ui.theme.KeyCapOutline) {
+        getPrefs(context).edit().putString(KEY_KEYCAP_OUTLINE, outline.id).apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(outline = outline)
+    }
+
+    fun getKeyCapMaterial(context: Context) = com.kingzcheung.xime.ui.theme.KeyCapMaterial.fromId(
+        getPrefs(context).getString(KEY_KEYCAP_MATERIAL, null))
+
+    fun setKeyCapMaterial(context: Context, material: com.kingzcheung.xime.ui.theme.KeyCapMaterial) {
+        getPrefs(context).edit().putString(KEY_KEYCAP_MATERIAL, material.id).apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(material = material)
+    }
+
     
     fun setKeyboardTheme(context: Context, themeId: String) {
         getPrefs(context).edit().putString(KEY_KEYBOARD_THEME, themeId).apply()

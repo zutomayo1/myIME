@@ -1,6 +1,10 @@
 package com.kingzcheung.xime.ui.keyboard
 
 import com.kingzcheung.xime.ui.theme.KeyShapes
+import com.kingzcheung.xime.ui.theme.KeyboardSkins
+import com.kingzcheung.xime.ui.theme.KeyCapOutline
+import com.kingzcheung.xime.ui.theme.keyCapMaterial
+import com.kingzcheung.xime.ui.theme.keyShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -192,23 +196,25 @@ fun KeyButton(
     val currentActions by rememberUpdatedState(keyActions)
 
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
-    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled) {
+    val skin = KeyboardSkins.current
+    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled, skin.outline) {
         if (shadowEnabled && !frostedGlass.enabled) {
             val offsetPx = with(density) { shadowElevation.toPx() }
             val cornerPx = with(density) { KeyShapes.current.radius(shadowShapeRadius).toPx() }
+            val capsule = skin.outline == KeyCapOutline.CAPSULE
             val color = crispShadowColor(backgroundColor)
             Modifier.drawBehind {
                 drawRoundRect(
                     color = color,
                     topLeft = Offset(0f, offsetPx),
                     size = size,
-                    cornerRadius = CornerRadius(cornerPx)
+                    cornerRadius = CornerRadius(if (capsule) size.height / 2f else cornerPx)
                 )
             }
         } else Modifier
     }
     val keyCornerRadius = LocalKeyCornerRadius.current
-    val keyClipShape = remember(keyCornerRadius) { RoundedCornerShape(keyCornerRadius) }
+    val keyClipShape = remember(keyCornerRadius, skin.outline) { skin.keyShape(keyCornerRadius) }
     
     BoxWithConstraints(
         modifier = modifier
@@ -218,7 +224,8 @@ fun KeyButton(
             .padding(scaledKeyVisualPadding())
             .keyGlow(Modifier.then(shadowModifier)
             .clip(keyClipShape)
-            .pressableKeyFill(backgroundColor, textColor, isHighlighted, directFill) { ownPressed || externalPressed },
+            .pressableKeyFill(backgroundColor, textColor, isHighlighted, directFill) { ownPressed || externalPressed }
+            .keyCapMaterial(skin, keyCornerRadius, textColor) { ownPressed || externalPressed },
                 // 键缝动效的长按进度：这个键有长按动作才画。
                 gapLightHoldMillis = keyActions.longPressDelayMillis(
                     androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis)),
@@ -794,23 +801,31 @@ fun SwipeableKeyButton(
 
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
     val hexagonal = LocalHoneycombKeys.current && (letterGroup ?: text).let { it.length == 1 && it[0].lowercaseChar() in 'a'..'z' }
-    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, resolvedBackground, frostedGlass.enabled, hexagonal) {
+    val skin = KeyboardSkins.current
+    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, resolvedBackground, frostedGlass.enabled, hexagonal, skin.outline) {
         if (shadowEnabled && !frostedGlass.enabled && !hexagonal) {
             val offsetPx = with(density) { shadowElevation.toPx() }
             val cornerPx = with(density) { KeyShapes.current.radius(shadowShapeRadius).toPx() }
+            val capsule = skin.outline == KeyCapOutline.CAPSULE
             val color = crispShadowColor(resolvedBackground)
             Modifier.drawBehind {
                 drawRoundRect(
                     color = color,
                     topLeft = Offset(0f, offsetPx),
                     size = size,
-                    cornerRadius = CornerRadius(cornerPx)
+                    cornerRadius = CornerRadius(if (capsule) size.height / 2f else cornerPx)
                 )
             }
         } else Modifier
     }
     val keyCornerRadius = LocalKeyCornerRadius.current
-    val keyClipShape = remember(keyCornerRadius, hexagonal) { if (hexagonal) HexagonShape else RoundedCornerShape(keyCornerRadius) }
+    val keyClipShape = remember(keyCornerRadius, hexagonal, skin.outline) {
+        if (hexagonal) HexagonShape else skin.keyShape(keyCornerRadius)
+    }
+    val keyCapModifier = if (hexagonal) Modifier else Modifier.keyCapMaterial(
+        skin, keyCornerRadius, if (frostedGlass.enabled) textColor else resolvedText) {
+        shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
+    }
     val keyLabelFontFamily = AppFonts.keyLabelFontFamily
     val keyFontFamily = AppFonts.keyFontFamily
 
@@ -846,7 +861,8 @@ fun SwipeableKeyButton(
             .clip(keyClipShape)
             .pressableKeyFill(resolvedBackground, if (frostedGlass.enabled) textColor else resolvedText, isHighlighted) {
                 shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
-            },
+            }
+            .then(keyCapModifier),
                 // 键缝动效的长按进度：按这个键实际生效的那套手势算（角标长按、长按菜单、九键数字），没有长按就不画。
                 gapLightHoldMillis = effectiveActions.longPressDelayMillis(
                     androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis),
@@ -1118,23 +1134,25 @@ fun IconKeyButton(
     val density = LocalDensity.current
 
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
-    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled) {
+    val skin = KeyboardSkins.current
+    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled, skin.outline) {
         if (shadowEnabled && !frostedGlass.enabled) {
             val offsetPx = with(density) { shadowElevation.toPx() }
             val cornerPx = with(density) { KeyShapes.current.radius(shadowShapeRadius).toPx() }
+            val capsule = skin.outline == KeyCapOutline.CAPSULE
             val color = crispShadowColor(backgroundColor)
             Modifier.drawBehind {
                 drawRoundRect(
                     color = color,
                     topLeft = Offset(0f, offsetPx),
                     size = size,
-                    cornerRadius = CornerRadius(cornerPx)
+                    cornerRadius = CornerRadius(if (capsule) size.height / 2f else cornerPx)
                 )
             }
         } else Modifier
     }
     val keyCornerRadius = LocalKeyCornerRadius.current
-    val keyClipShape = remember(keyCornerRadius) { RoundedCornerShape(keyCornerRadius) }
+    val keyClipShape = remember(keyCornerRadius, skin.outline) { skin.keyShape(keyCornerRadius) }
     
     // 辅助函数：生成更深的颜色（混合黑色）
     fun darkenColor(color: Color, factor: Float = 0.15f): Color {
@@ -1180,7 +1198,8 @@ fun IconKeyButton(
                 opacityScale = glassFunctionKeyScale(backgroundColor),
                 functionDepth = glassFunctionKeyDepth(backgroundColor),
             )), materialLevel = com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED, gapLight = gapLight,
-                gapLightTrigger = gapLightTrigger),
+                gapLightTrigger = gapLightTrigger)
+            .keyCapMaterial(skin, keyCornerRadius, iconColor) { isPressed },
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -1272,26 +1291,30 @@ fun SwipeableIconKeyButton(
     val density = LocalDensity.current
 
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
-    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled) {
+    val skin = KeyboardSkins.current
+    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled, skin.outline) {
         if (shadowEnabled && !frostedGlass.enabled) {
             val offsetPx = with(density) { shadowElevation.toPx() }
             val cornerPx = with(density) { KeyShapes.current.radius(shadowShapeRadius).toPx() }
+            val capsule = skin.outline == KeyCapOutline.CAPSULE
             val color = crispShadowColor(backgroundColor)
             Modifier.drawBehind {
                 drawRoundRect(
                     color = color,
                     topLeft = Offset(0f, offsetPx),
                     size = size,
-                    cornerRadius = CornerRadius(cornerPx)
+                    cornerRadius = CornerRadius(if (capsule) size.height / 2f else cornerPx)
                 )
             }
         } else Modifier
     }
     val keyCornerRadius = LocalKeyCornerRadius.current
     val honeycombEdge = LocalHoneycombEdge.current
-    val keyClipShape = remember(keyCornerRadius, honeycombEdge) {
-        honeycombEdge?.let(::HalfHexagonShape) ?: RoundedCornerShape(keyCornerRadius)
+    val keyClipShape = remember(keyCornerRadius, honeycombEdge, skin.outline) {
+        honeycombEdge?.let(::HalfHexagonShape) ?: skin.keyShape(keyCornerRadius)
     }
+    val keyCapModifier = if (honeycombEdge != null) Modifier
+        else Modifier.keyCapMaterial(skin, keyCornerRadius, iconColor) { isPressed }
     
     fun darkenColor(color: Color, factor: Float = 0.15f): Color {
         return Color(
@@ -1358,6 +1381,7 @@ fun SwipeableIconKeyButton(
             .keyHeldHighlight(isPressed && feedback == KeyFlickFeedback.NORMAL), materialLevel = com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED,
                 glowVisibility = if (feedback == KeyFlickFeedback.NORMAL) 1f else 1f - (flickPreview?.progress ?: 0f),
                 gapLight = gapLight)
+            .then(keyCapModifier)
             .then(if (honeycombEdge != null) Modifier.honeycombLabelArea(half = true) else Modifier),
         contentAlignment = Alignment.Center
     ) {

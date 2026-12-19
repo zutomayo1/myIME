@@ -295,6 +295,19 @@ private fun ThemeSettingsPage(
                     changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyShape(context, shape) }
                 }
             }
+            item {
+                val skin = com.kingzcheung.xime.ui.theme.KeyboardSkins.current
+                KeyCapStylePicker(
+                    outline = skin.outline,
+                    material = skin.material,
+                    onOutline = { outline ->
+                        changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapOutline(context, outline) }
+                    },
+                    onMaterial = { material ->
+                        changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapMaterial(context, material) }
+                    },
+                )
+            }
             item { KeyboardAppearanceSettings() }
             item {
                 SettingsSection(title = "桌面图标") {
