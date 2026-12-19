@@ -91,6 +91,8 @@ data class SettingsTokens(
     val accentPalette: List<SettingsAccent> = emptyList(),
     /** 一行一值：有右侧状态值的行不再铺第二行说明，状态值直接跟在标题右边。 */
     val trailingValueRows: Boolean = false,
+    /** 玻璃质感强度：1 = 流光，低于 1 反光更柔、亮边更淡（素雅）。 */
+    val glassIntensity: Float = 1f,
 )
 
 val LocalSettingsTokens = staticCompositionLocalOf { M3VibrantPalette.light }

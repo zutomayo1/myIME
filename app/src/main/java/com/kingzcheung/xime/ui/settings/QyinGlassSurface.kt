@@ -88,7 +88,12 @@ private fun baseQyinGlassLook(kind: QyinGlassKind, dark: Boolean): QyinGlassLook
     )
 }
 
-private fun qyinGlassLook(kind: QyinGlassKind, dark: Boolean, config: QyinGlassConfig): QyinGlassLook {
+private fun qyinGlassLook(
+    kind: QyinGlassKind,
+    dark: Boolean,
+    config: QyinGlassConfig,
+    intensity: Float = 1f,
+): QyinGlassLook {
     val base = baseQyinGlassLook(kind, dark)
     val reflectionGain = when (config.reflection) {
         QyinGlassConfig.REFLECTION_SOFT -> 0.62f
@@ -101,17 +106,20 @@ private fun qyinGlassLook(kind: QyinGlassKind, dark: Boolean, config: QyinGlassC
     // 磨砂越高：反光带更散、高光团更软，再叠一层很淡的乳白雾面。
     val bandSoften = 1f / (0.78f + 0.22f * frost)
     val haze = ((frost - 0.55f) * 0.16f).coerceIn(0f, 0.18f) * (if (dark) 0.55f else 1f)
+    // 强度只压反光与亮边，不压玻璃底色：素雅仍是玻璃，只是不张扬。
+    val i = intensity.coerceIn(0f, 1f)
+    val soft = 0.45f + 0.55f * i
     return QyinGlassLook(
         fillAlpha = (base.fillAlpha * config.opacity).coerceIn(0.10f, 0.96f),
-        topLight = base.topLight * reflectionGain,
-        bottomTint = base.bottomTint * (0.70f + 0.30f * thickness),
-        sideLight = base.sideLight * reflectionGain,
-        sideTint = base.sideTint * (0.70f + 0.30f * thickness),
-        band = base.band * reflectionGain * refraction * bandSoften,
-        bloom = base.bloom * reflectionGain * (0.55f + 0.45f * refraction) * (0.75f + 0.25f * frost),
-        rim = base.rim * reflectionGain,
-        innerRim = base.innerRim * reflectionGain * (0.65f + 0.35f * refraction) * (0.70f + 0.30f * thickness),
-        frostHaze = haze,
+        topLight = base.topLight * reflectionGain * i,
+        bottomTint = base.bottomTint * (0.70f + 0.30f * thickness) * soft,
+        sideLight = base.sideLight * reflectionGain * i,
+        sideTint = base.sideTint * (0.70f + 0.30f * thickness) * soft,
+        band = base.band * reflectionGain * refraction * bandSoften * i,
+        bloom = base.bloom * reflectionGain * (0.55f + 0.45f * refraction) * (0.75f + 0.25f * frost) * i,
+        rim = base.rim * reflectionGain * i,
+        innerRim = base.innerRim * reflectionGain * (0.65f + 0.35f * refraction) * (0.70f + 0.30f * thickness) * i,
+        frostHaze = haze * i,
     )
 }
 
@@ -140,8 +148,9 @@ internal fun Modifier.qyinGlass(
     configOverride: State<QyinGlassConfig>? = null,
 ): Modifier {
     val configState = configOverride ?: LocalQyinGlassConfigState.current
+    val intensity = com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens.current.glassIntensity
     return qyinGlassWithConfig(
-        fill, dark, kind, configState, corner, topStart, topEnd, bottomStart, bottomEnd, topEdge, bottomEdge,
+        fill, dark, kind, configState, corner, topStart, topEnd, bottomStart, bottomEnd, topEdge, bottomEdge, intensity,
     )
 }
 
@@ -160,6 +169,7 @@ private class QyinGlassRender(
     private val dpInnerStroke: Float,
     private val dpRimWidth: Float,
     private val dpInnerInset: Float,
+    private val intensity: Float,
 ) {
     private var look: QyinGlassLook? = null
     private var geometryThickness = Float.NaN
@@ -219,7 +229,7 @@ private class QyinGlassRender(
 
     fun prepare(config: QyinGlassConfig) {
         if (geometryThickness != config.thickness) buildGeometry(config.thickness)
-        val next = qyinGlassLook(kind, dark, config)
+        val next = qyinGlassLook(kind, dark, config, intensity)
         baseFill = fill.copy(alpha = next.fillAlpha)
         hazeColor = Color(0xFFF4F8FF).copy(alpha = next.frostHaze)
         innerColor = Color.White.copy(alpha = next.innerRim)
@@ -297,6 +307,7 @@ private fun Modifier.qyinGlassWithConfig(
     bottomEnd: Dp,
     topEdge: Boolean,
     bottomEdge: Boolean,
+    intensity: Float,
 ): Modifier = drawWithCache {
     val maxCorner = minOf(size.width, size.height) / 2f
     val ts = topStart.toPx().coerceIn(0f, maxCorner)
@@ -317,6 +328,7 @@ private fun Modifier.qyinGlassWithConfig(
         dpInnerStroke = 0.9.dp.toPx(),
         dpRimWidth = 1.15.dp.toPx(),
         dpInnerInset = 1.5.dp.toPx(),
+        intensity = intensity,
     )
 
     onDrawBehind {
