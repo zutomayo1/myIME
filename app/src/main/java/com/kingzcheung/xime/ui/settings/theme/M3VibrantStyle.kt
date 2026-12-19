@@ -180,8 +180,8 @@ internal object M3VibrantPalette {
 
 /**
  * 流光：设置中心的主风格。
- * 骨架和其它风格不同——页头是品牌主视觉（渐变 + Zuto 标识 + 页标题 + 风格徽章），
- * 分组是带亮边的玻璃面板，分组标题是玻璃胶囊标签，行标题更大、面板圆角更大。
+ * 骨架和其它风格不同——页头是渐变玻璃横幅，分组是带亮边的玻璃面板，
+ * 分组标题是玻璃胶囊标签，行标题更大、面板圆角更大。
  */
 internal class M3VibrantStyle : M3StyleBase() {
     override val id = SettingsStyleId.M3_VIBRANT
@@ -190,7 +190,7 @@ internal class M3VibrantStyle : M3StyleBase() {
     override fun tokens(dark: Boolean): SettingsTokens =
         if (dark) M3VibrantPalette.dark else M3VibrantPalette.light
 
-    /** 品牌主视觉头：渐变玻璃横幅 + Zuto 标识 + 页标题 + 副标题 + 当前风格徽章。 */
+    /** 页头：渐变玻璃横幅，只放页标题与副标题。 */
     @Composable
     override fun Header(title: String, subtitle: String) {
         val tokens = LocalSettingsTokens.current
@@ -215,51 +215,6 @@ internal class M3VibrantStyle : M3StyleBase() {
                     .border(1.dp, tokens.cardBorder, shape)
                     .padding(18.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(Brush.linearGradient(gradient)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "Z",
-                            color = Color.White,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.Black,
-                        )
-                    }
-                    Spacer(Modifier.width(11.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "Zuto",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.2.sp,
-                            color = tokens.onSurface,
-                        )
-                        Text(
-                            "Zuto 输入法",
-                            fontSize = 11.5.sp,
-                            color = tokens.onSurfaceVariant,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(tokens.secondaryContainer)
-                            .padding(horizontal = 11.dp, vertical = 5.dp),
-                    ) {
-                        Text(
-                            LocalSettingsStyle.current.id.label,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = tokens.onSecondaryContainer,
-                        )
-                    }
-                }
-                Spacer(Modifier.size(14.dp))
                 Text(
                     title,
                     style = MaterialTheme.typography.headlineMedium.copy(
@@ -279,7 +234,7 @@ internal class M3VibrantStyle : M3StyleBase() {
         }
     }
 
-    /** 流光顶部条：滚动后出现的玻璃条 + 品牌标识，和子页面顶栏同一套。 */
+    /** 流光顶部条：滚动后出现的玻璃条，和子页面顶栏同一套。 */
     @Composable
     override fun HomeTopBar(listState: LazyListState, title: String) {
         val tokens = LocalSettingsTokens.current
@@ -314,8 +269,6 @@ internal class M3VibrantStyle : M3StyleBase() {
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BrandMark(20.dp)
-                Spacer(Modifier.width(10.dp))
                 Text(
                     title,
                     fontSize = 18.sp,
@@ -369,13 +322,7 @@ internal class M3VibrantStyle : M3StyleBase() {
                 .border(0.5.dp, tokens.cardBorder, edge),
         ) {
             TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BrandMark(20.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Box(Modifier.weight(1f, fill = false)) { title() }
-                    }
-                },
+                title = { title() },
                 navigationIcon = navigationIcon,
                 actions = actions,
                 colors = colors.copy(containerColor = Color.Transparent),
@@ -409,27 +356,6 @@ internal class M3VibrantStyle : M3StyleBase() {
                 )
             }
         }
-    }
-}
-
-/** 品牌标识：渐变圆角方块 + Z 字标。 */
-@Composable
-private fun BrandMark(size: Dp) {
-    val tokens = LocalSettingsTokens.current
-    val gradient = if (tokens.brandGradient.isNotEmpty()) tokens.brandGradient else listOf(tokens.primary, tokens.primary)
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(RoundedCornerShape(size * 0.32f))
-            .background(Brush.linearGradient(gradient)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            "Z",
-            color = Color.White,
-            fontSize = (size.value * 0.56f).sp,
-            fontWeight = FontWeight.Black,
-        )
     }
 }
 
