@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -241,7 +242,7 @@ internal class MiuixStyle : SettingsStyle {
                 if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier
             ),
         ) {
-            SectionHeader(title)
+            if (title.isNotEmpty()) SectionHeader(title)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 entries.chunked(2).forEach { rowEntries ->
                     Row(
@@ -436,7 +437,9 @@ private fun MiuixGridCard(entry: SettingsHomeEntry, modifier: Modifier = Modifie
         Spacer(Modifier.height(12.dp))
         Text(
             text = entry.title,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineBreak = LineBreak.Heading,
+            ),
             color = tokens.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -445,7 +448,10 @@ private fun MiuixGridCard(entry: SettingsHomeEntry, modifier: Modifier = Modifie
             Spacer(Modifier.height(3.dp))
             Text(
                 text = entry.subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                // 窄卡里按词断行并均分两行，不把「九键」「验证码复制」从中间劈开，也不留孤字。
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp, lineHeight = 17.sp, lineBreak = LineBreak.Heading,
+                ),
                 color = tokens.onSurfaceVariant,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,

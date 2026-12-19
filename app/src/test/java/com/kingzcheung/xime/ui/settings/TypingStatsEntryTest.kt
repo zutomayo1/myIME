@@ -12,7 +12,7 @@ class TypingStatsEntryTest {
     private val main = File("src/main/java/com/kingzcheung/xime/ui/settings/SettingsMainScreen.kt").readText()
 
     @Test fun smartSectionAlwaysShowsTheTypingStatsSwitch() {
-        val smart = main.substringAfter("searchKey = \"智能\"").substringBefore("R.string.section_system")
+        val smart = main.substringAfter("searchKey = \"智能\"").substringBefore("searchKey = \"系统\"")
         assertTrue("智能组里要有打字统计一项", smart.contains("title = \"打字统计\""))
         assertTrue("打字统计带开关", smart.contains("SettingsHomeToggle(typingEnabled"))
         assertTrue("关着也要显示，不能提前 return", !smart.substringBefore("costItem").contains("return"))

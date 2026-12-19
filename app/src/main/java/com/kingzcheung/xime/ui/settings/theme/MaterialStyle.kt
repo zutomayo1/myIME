@@ -371,7 +371,8 @@ internal class MaterialStyle : SettingsStyle {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(tokens.card)
+                // 顶栏与页面同底色（M3 的 surface），滚动时只靠底边细线分层；用卡片色会在深色下拉出一块亮色胶布。
+                .background(tokens.surface.copy(alpha = 0.97f))
                 .drawBehind {
                     drawLine(
                         color = tokens.outlineVariant.copy(alpha = 0.6f * progress),
@@ -415,7 +416,16 @@ internal class MaterialStyle : SettingsStyle {
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .background(tokens.card),
+                // 和页面同底色：卡片色在深色下比页底亮一级，整条顶栏会像贴上去的色块。
+                .background(tokens.surface.copy(alpha = 0.97f))
+                .drawBehind {
+                    drawLine(
+                        color = tokens.outlineVariant.copy(alpha = 0.6f),
+                        start = Offset(0f, size.height - 0.5f),
+                        end = Offset(size.width, size.height - 0.5f),
+                        strokeWidth = 1f,
+                    )
+                },
         ) {
             CompositionLocalProvider(
                 LocalTextStyle provides LocalTextStyle.current.copy(

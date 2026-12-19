@@ -232,7 +232,8 @@ interface SettingsStyle {
         searchKey: String = title,
     ) {
         Column(modifier) {
-            SectionHeader(title)
+            // 首页页头已经写着这一组的名字时（如 Tab「智能」下的首页组）传空串，不再重复画一遍组名。
+            if (title.isNotEmpty()) SectionHeader(title)
             GroupSurface(
                 modifier = Modifier.fillMaxWidth().then(
                     if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier

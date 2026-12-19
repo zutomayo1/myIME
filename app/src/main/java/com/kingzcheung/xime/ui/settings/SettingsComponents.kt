@@ -231,9 +231,13 @@ fun SettingsItem(
                 color = tokens.onSurface
             )
             // 一行一值：已经有右侧状态值时不再铺第二行说明，标题和值并排更干净。
+            // 不用 LineBreak.Heading：它按字数均分两行，会把「麦克风」「文件」从词中间劈开；
+            // 说明文案靠精简控制在一行，实在要折就交给默认断行（优先在逗号、顿号处断）。
             if (subtitle.isNotEmpty() && !(tokens.trailingValueRows && status != null)) Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp, fontWeight = tokens.rowSubtitleWeight),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = tokens.rowSubtitleSize.sp, fontWeight = tokens.rowSubtitleWeight,
+                ),
                 color = tokens.onSurfaceVariant
             )
         }
@@ -341,7 +345,9 @@ fun SettingsToggleItem(
             )
             if (subtitle.isNotEmpty()) Text(
                 text = settingsJumpText(subtitle, subtitleJumps, tokens.primary),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp, fontWeight = tokens.rowSubtitleWeight),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = tokens.rowSubtitleSize.sp, fontWeight = tokens.rowSubtitleWeight,
+                ),
                 color = tokens.onSurfaceVariant
             )
             if (lockMessage != null) SettingsLockNote(lockMessage)

@@ -35,14 +35,14 @@ fun HardwareKeyboardSettingsContent(onBack: () -> Unit) {
         example = com.kingzcheung.xime.keyboard.KeyboardPanelLaunch.Example.Hardware) { modifier ->
         Column(modifier.settingsVerticalScroll()
             .padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("语言切换", style = MaterialTheme.typography.titleMedium)
+            SettingsGroupTitle("语言切换")
             HardwareOption("Ctrl + 空格", "依次切换已启用的语言", options.ctrlSpace) { save("ctrl_space", it) }
             HardwareOption("单独轻按 Shift", "在当前语言和英文之间切换", options.shiftTap) { save("shift_tap", it) }
-            Text("工具快捷键", style = MaterialTheme.typography.titleMedium,
+            SettingsGroupTitle("工具快捷键",
                 modifier = Modifier.settingsSearchAnchor("工具快捷键", bleed = 8.dp, bleedVertical = 4.dp).fillMaxWidth())
             HardwareOption("Ctrl / Alt 组合键", "关闭后，由当前应用处理以下组合键", options.toolShortcuts) { save("tool_shortcuts", it) }
             Text("Ctrl + .：切换中英文标点(英文模式固定半角)。\nCtrl + 回车：发送。\nAlt + V：打开或关闭剪贴板，方向键选择，回车粘贴并关闭，Esc 取消。\nAlt + H：开始或停止语音输入。\nSYM 键（有的全键盘手机）：打开或关闭符号页。", style = MaterialTheme.typography.bodyMedium)
-            Text("候选翻页", style = MaterialTheme.typography.titleMedium,
+            SettingsGroupTitle("候选翻页",
                 modifier = Modifier.settingsSearchAnchor("候选翻页", bleed = 8.dp, bleedVertical = 4.dp).fillMaxWidth())
             HardwareArrowKeysOption(options.arrowKeys) {
                 HardwareKeyboardPreferences.setArrowKeys(context, it)
@@ -61,7 +61,7 @@ fun HardwareKeyboardSettingsContent(onBack: () -> Unit) {
             }
             Text("组词时按 Shift + Delete 或 Shift + Backspace 可删除或降权高亮候选（3 秒内可撤销）；触屏长按或鼠标右键点击候选可打开固定、拆词与忘记菜单。",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("候选窗口", style = MaterialTheme.typography.titleMedium,
+            SettingsGroupTitle("候选窗口",
                 modifier = Modifier.settingsSearchAnchor("候选窗口", bleed = 8.dp, bleedVertical = 4.dp).fillMaxWidth())
             val screenKeyboardNote = if (options.showScreenKeyboard) "已开启显示屏幕键盘，不显示独立候选窗与悬浮工具栏" else null
             CandidateWindowModeOption(options.candidateMode, lockMessage = screenKeyboardNote) { mode ->
@@ -78,7 +78,7 @@ fun HardwareKeyboardSettingsContent(onBack: () -> Unit) {
                 lockMessage = screenKeyboardNote) { save("association_in_window", it) }
             HardwareOption("自动避开输入区域", "自动调整位置，避免遮挡正在输入的文字", options.avoidEditor,
                 lockMessage = screenKeyboardNote) { save("avoid_editor", it) }
-            Text("悬浮工具栏", style = MaterialTheme.typography.titleMedium)
+            SettingsGroupTitle("悬浮工具栏")
             // 连接物理键盘时允许始终使用原来的完整屏幕键盘，按物理键也不自动收起（用户 12-10）。
             HardwareOption("显示屏幕键盘", "连接物理键盘时仍使用完整屏幕键盘，不收起为悬浮工具栏", options.showScreenKeyboard) {
                 save("show_screen_keyboard", it)
@@ -101,7 +101,7 @@ fun HardwareKeyboardSettingsContent(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium)
             // 浮窗上放哪些按钮（11-27）：展开屏幕键盘、语言键一直在；12-10 对齐 Windows 版收起/展开与自定义快捷符号。
             // 表情到设置这几个就是屏幕工具栏的按钮，存的键和默认值在按钮表里（HardwareToolbarButtons.kt）。
-            Text("工具栏按钮", style = MaterialTheme.typography.titleMedium,
+            SettingsGroupTitle("工具栏按钮",
                 modifier = Modifier.settingsSearchAnchor("工具栏按钮", bleed = 8.dp, bleedVertical = 4.dp).fillMaxWidth())
             HardwareOption("展开工具栏", "显示全部已启用按钮与自定义符号；也可点工具栏上的 ⋯ / ‹ 切换", options.toolbarExpanded,
                 lockMessage = hiddenNote) { save("toolbar_expanded", it) }
@@ -131,16 +131,16 @@ fun HardwareKeyboardSettingsContent(onBack: () -> Unit) {
                 options.toolbarSymbolsCollapsed,
                 lockMessage = hiddenNote ?: if (options.toolbarSymbols.isEmpty()) "请先添加自定义符号" else null,
             ) { save("toolbar_symbols_collapsed", it) }
-            Text("鼠标", style = MaterialTheme.typography.titleMedium)
+            SettingsGroupTitle("鼠标")
             HardwareOption("鼠标侧键", "输入时，后退键删除一个字母，前进键执行空格键操作", options.mouseSideButtons) {
                 save("mouse_side_buttons", it)
             }
             Text("滚轮可滚动候选栏和分类栏，右键单击相当于长按。", style = MaterialTheme.typography.bodyMedium)
-            Text("手柄", style = MaterialTheme.typography.titleMedium)
+            SettingsGroupTitle("手柄")
             HardwareOption("手柄操作", "使用手柄选择屏幕键盘上的按键", options.gamepad) { save("gamepad", it) }
             Text("十字键选键，A 按下，X 删除，Y 空格，B 返回；LB、RB 翻候选，LT 大写，RT 换语言，" +
                 "Start 回车，Select 符号。手指碰屏幕就回到触屏。", style = MaterialTheme.typography.bodyMedium)
-            Text("游戏", style = MaterialTheme.typography.titleMedium)
+            SettingsGroupTitle("游戏")
             HardwareOption("游戏直通", "游戏中隐藏屏幕键盘，按键由游戏直接处理",
                 options.gamePassthrough) { save("game_passthrough", it) }
             PassthroughAppsSection(options.passthroughApps) { app, on ->
@@ -268,7 +268,7 @@ private fun PassthroughAppsSection(selected: Set<String>, onChange: (String, Boo
     // 进这一页时记下的最近应用；开关以后行不挪位置。
     val last = remember { HardwareKeyboardPreferences.lastApp(context) }
     val apps = remember(selected) { (listOfNotNull(last) + selected.sorted()).distinct() }
-    Text("按应用直通", style = MaterialTheme.typography.titleMedium,
+    SettingsGroupTitle("按应用直通",
         modifier = Modifier.settingsSearchAnchor("按应用直通", bleed = 8.dp, bleedVertical = 4.dp).fillMaxWidth())
     Text("已启用的应用会直接接收按键，不显示屏幕键盘。请先在目标应用中使用实体键盘输入，再返回此页启用。",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

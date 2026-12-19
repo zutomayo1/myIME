@@ -429,7 +429,7 @@ fun SettingsMainTabsContent(
                 }
                 item {
                     LocalSettingsStyle.current.HomeSection(
-                        title = stringResource(R.string.section_input),
+                        title = "", // 页头已写「输入」，首页组名不再重复显示
                         searchKey = "输入",
                         entries = listOf(
                             SettingsHomeEntry(
@@ -500,7 +500,7 @@ fun SettingsMainTabsContent(
             } else if (tab == 1) {
                 item {
                     LocalSettingsStyle.current.HomeSection(
-                        title = stringResource(R.string.section_look),
+                        title = "", // 页头已写「外观」，首页组名不再重复显示
                         searchKey = "外观",
                         entries = listOf(
                             SettingsHomeEntry(
@@ -539,7 +539,7 @@ fun SettingsMainTabsContent(
                             SettingsHomeEntry(
                                 icon = Icons.Outlined.BlurOn,
                                 title = "液态玻璃效果",
-                                subtitle = "反光、透明度、磨砂、厚度与手感",
+                                subtitle = "反光、透明度、磨砂、厚度手感",
                                 onClick = { onNavigateToRoute(SettingsRoutes.GlassEffect) },
                                 showArrow = true,
                                 searchKey = "液态玻璃效果",
@@ -551,7 +551,7 @@ fun SettingsMainTabsContent(
                 item {
                     val (typingEnabled, onTypingChanged) = rememberTypingStatsState()
                     LocalSettingsStyle.current.HomeSection(
-                        title = stringResource(R.string.section_smart),
+                        title = "", // 页头已写「智能」，首页组名不再重复显示
                         searchKey = "智能",
                         entries = listOf(
                             SettingsHomeEntry(
@@ -573,7 +573,7 @@ fun SettingsMainTabsContent(
                             SettingsHomeEntry(
                                 icon = Icons.Outlined.QueryStats,
                                 title = "打字统计",
-                                subtitle = "只在本机记字数、速度和码长，不记内容",
+                                subtitle = "本机记字数、速度、码长，不记内容",
                                 onClick = { onNavigateToRoute(SettingsRoutes.TypingStats) },
                                 showArrow = true,
                                 toggle = SettingsHomeToggle(typingEnabled, onTypingChanged),
@@ -594,7 +594,7 @@ fun SettingsMainTabsContent(
             } else if (tab == 3) {
                 item {
                     LocalSettingsStyle.current.HomeSection(
-                        title = stringResource(R.string.section_system),
+                        title = "", // 页头已写「系统」，首页组名不再重复显示
                         searchKey = "系统",
                         entries = listOf(
                             SettingsHomeEntry(
