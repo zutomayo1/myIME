@@ -109,12 +109,7 @@ private fun ThemeSettingsPage(
             contentPadding = keyboardPreviewContentPadding()
         ) {
             item {
-                Text(
-                    text = "显示模式",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
+                SettingsGroupTitle("显示模式")
             }
             
             item {
@@ -208,12 +203,9 @@ private fun ThemeSettingsPage(
             }
 
             item {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "配色方案",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.settingsSearchAnchor("配色方案", bleed = 6.dp, bleedVertical = 4.dp).fillMaxWidth().padding(bottom = 6.dp)
+                SettingsGroupTitle(
+                    "配色方案",
+                    Modifier.settingsSearchAnchor("配色方案", bleed = 6.dp, bleedVertical = 4.dp),
                 )
             }
             
