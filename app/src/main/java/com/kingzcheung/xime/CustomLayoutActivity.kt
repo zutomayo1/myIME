@@ -38,7 +38,10 @@ import com.kingzcheung.xime.ui.settings.SettingsListRow
 import com.kingzcheung.xime.ui.settings.SettingsNote
 import com.kingzcheung.xime.ui.settings.SettingsRowDivider
 import com.kingzcheung.xime.ui.settings.SettingsSection
+import com.kingzcheung.xime.ui.settings.SettingsTopBar
 import com.kingzcheung.xime.ui.settings.settingsVerticalScroll
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsStyle
+import com.kingzcheung.xime.ui.settings.theme.SettingsStyleHost
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -159,10 +162,11 @@ internal fun CustomLayoutManager(themeId: String, dark: Boolean, createNew: Bool
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
+    SettingsStyleHost(dark = dark) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text(if (id == null) "布局管理" else "编辑布局") },
                 navigationIcon = {
                     IconButton(onClick = { back() }, enabled = !busy) {
@@ -252,8 +256,7 @@ internal fun CustomLayoutManager(themeId: String, dark: Boolean, createNew: Bool
                     Text("在第二排增加分号键，也可长按拖到其他位置", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(checked = layout.hasSemicolon(), onCheckedChange = { update(layout.setSemicolonEnabled(it)); selected = null }, enabled = !busy,
-                    colors = settingsSwitchColors())
+                LocalSettingsStyle.current.Switch(checked = layout.hasSemicolon(), onCheckedChange = { update(layout.setSemicolonEnabled(it)); selected = null }, enabled = !busy)
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { selected?.let { update(layout.merge(it)) }; selected = null },
@@ -294,11 +297,11 @@ internal fun CustomLayoutManager(themeId: String, dark: Boolean, createNew: Bool
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("强调元音 A E I O U", modifier = Modifier.weight(1f))
-                Switch(checked = red, onCheckedChange = { red = it }, enabled = !busy, colors = settingsSwitchColors())
+                LocalSettingsStyle.current.Switch(checked = red, onCheckedChange = { red = it }, enabled = !busy)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("强调改位字母", modifier = Modifier.weight(1f))
-                Switch(checked = redMoved, onCheckedChange = { redMoved = it }, enabled = !busy, colors = settingsSwitchColors())
+                LocalSettingsStyle.current.Switch(checked = redMoved, onCheckedChange = { redMoved = it }, enabled = !busy)
             }
             Text("开启后，对应字母的文字和按键底色随主题强调；两个选项均关闭时使用普通按键颜色。备用空位不显示在键盘中。只有开启“中排显示分号键”才增加分号按键。", style = MaterialTheme.typography.bodySmall)
             }
@@ -329,6 +332,7 @@ internal fun CustomLayoutManager(themeId: String, dark: Boolean, createNew: Bool
                 busy = false
             }
         }) { Text("删除") } }, dismissButton = { TextButton(onClick = { deleteId = null }) { Text("取消") } }) }
+    }
 }
 
 /** 布局管理里的一个布局：点整行编辑，复制和删除在「更多」里，和词库页的一行一样。 */

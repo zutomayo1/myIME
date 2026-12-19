@@ -114,11 +114,11 @@ private fun StyleOptionRow(
 }
 
 private fun styleDescription(id: SettingsStyleId): String = when (id) {
-    SettingsStyleId.M3_VIBRANT -> "玻璃卡片、亮边、大圆角，和 Material You 一致"
-    SettingsStyleId.M3_CALM -> "玻璃卡片、细边、小圆角，更平更安静"
+    SettingsStyleId.M3_VIBRANT -> "玻璃面板与亮边、胶囊分组标签，整页带反光与高光"
+    SettingsStyleId.M3_CALM -> "同样的玻璃但更柔：小圆角、无描边，更平更安静"
     SettingsStyleId.MIUIX -> "纯白平面卡片、简洁图标、蓝色主色与独立悬浮底栏"
     SettingsStyleId.MATERIAL -> "柔和紫灰卡片、分段圆角、表达性开关与底部导航栏"
-    SettingsStyleId.IOS -> "大标题页头、纯白圆角卡片、内缩细分隔线、绿色开关与悬浮胶囊底栏"
+    SettingsStyleId.IOS -> "折叠大标题、内嵌白卡与内缩发丝线、绿色开关与全宽 tab bar"
 }
 
 /** 用该风格自己的 tokens/Surface 画一张缩小的设置页，重风格（如液态玻璃）也能预览到材质。 */
