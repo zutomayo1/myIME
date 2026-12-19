@@ -17,7 +17,7 @@
   git -C app/src/main/jni/librime-lua apply --reverse --check "$(pwd)/app/src/main/jni/cmake/LuaCollector.patch"
   ```
 - [ ] 密钥资料没有进仓库：`app/keystore.properties`、`keystore-base64.txt`、`*.jks` 均应被 `.gitignore` 忽略；
-      `git ls-files | grep -Ei 'jks|keystore|keystore-base64'` 不应有输出。
+      `git ls-files | grep -Ei '\.jks$|\.keystore$|keystore\.properties$|keystore-base64'` 不应有输出（`keystore.properties.example` 模板除外）。
 - [ ] 发布说明只有当前版本会打进 APK：`app/build.gradle.kts` 的 `prepareReleaseNotes` 只复制 `docs/<当前版本>.md`，不再打包上游历史说明。
 
 ## 2. 签名密钥与单点防护
