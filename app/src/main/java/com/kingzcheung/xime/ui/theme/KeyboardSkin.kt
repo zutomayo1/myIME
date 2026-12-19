@@ -50,11 +50,57 @@ enum class KeyCapOutline(val id: String, val title: String) {
     }
 }
 
+/** 特殊键（空格 / 回车 / 删除 / Shift / 语言、数字、符号等功能键）自己的轮廓，独立于普通键的按键形状。 */
+enum class SpecialKeyShape(val id: String, val title: String) {
+    FOLLOW("follow", "跟随键帽"),
+    CAPSULE("capsule", "胶囊"),
+    ROUND("round", "圆角");
+
+    companion object {
+        fun fromId(id: String?): SpecialKeyShape = entries.firstOrNull { it.id == id } ?: FOLLOW
+    }
+}
+
+/** 空格中间的图案。 */
+enum class SpaceGlyphStyle(val id: String, val title: String) {
+    DEFAULT("default", "默认"),
+    LINE("line", "线条"),
+    PAW("paw", "猫爪");
+
+    companion object {
+        fun fromId(id: String?): SpaceGlyphStyle = entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}
+
+/** 回车键图标：跟随动作（发送/搜索/完成…各有图标）或固定回车符号。 */
+enum class EnterIconStyle(val id: String, val title: String) {
+    AUTO("auto", "跟随动作"),
+    RETURN("return", "回车符号");
+
+    companion object {
+        fun fromId(id: String?): EnterIconStyle = entries.firstOrNull { it.id == id } ?: AUTO
+    }
+}
+
+/** Shift 键图标：原来的三态箭头，或文字（shift / Shift / SHIFT 对应三态）。 */
+enum class ShiftIconStyle(val id: String, val title: String) {
+    ARROW("arrow", "箭头"),
+    TEXT("text", "文字");
+
+    companion object {
+        fun fromId(id: String?): ShiftIconStyle = entries.firstOrNull { it.id == id } ?: ARROW
+    }
+}
+
 data class KeyboardSkinSpec(
     val outline: KeyCapOutline = KeyCapOutline.CLASSIC,
     val material: KeyCapMaterial = KeyCapMaterial.FLAT,
     /** 空格 / 回车 / 删除 / Shift 这些特殊键加一圈强调色描边。 */
     val specialAccent: Boolean = false,
+    val specialShape: SpecialKeyShape = SpecialKeyShape.FOLLOW,
+    val spaceGlyph: SpaceGlyphStyle = SpaceGlyphStyle.DEFAULT,
+    val enterIcon: EnterIconStyle = EnterIconStyle.AUTO,
+    val shiftIcon: ShiftIconStyle = ShiftIconStyle.ARROW,
 )
 
 object KeyboardSkins {
@@ -65,16 +111,27 @@ object KeyboardSkins {
         outline: KeyCapOutline = current.outline,
         material: KeyCapMaterial = current.material,
         specialAccent: Boolean = current.specialAccent,
+        specialShape: SpecialKeyShape = current.specialShape,
+        spaceGlyph: SpaceGlyphStyle = current.spaceGlyph,
+        enterIcon: EnterIconStyle = current.enterIcon,
+        shiftIcon: ShiftIconStyle = current.shiftIcon,
     ) {
-        current = KeyboardSkinSpec(outline, material, specialAccent)
+        current = KeyboardSkinSpec(outline, material, specialAccent, specialShape, spaceGlyph, enterIcon, shiftIcon)
     }
 }
 
-/** 按皮肤策略算普通键的裁剪形状（蜂窝键仍用 HexagonShape，不走这里）。 */
-fun KeyboardSkinSpec.keyShape(cornerRadius: Dp): Shape = when (outline) {
-    KeyCapOutline.CLASSIC -> RoundedCornerShape(cornerRadius)
-    KeyCapOutline.CAPSULE -> RoundedCornerShape(percent = 50)
+/** 这颗键是不是胶囊：普通键看按键轮廓；特殊键先看自己的「特殊键轮廓」，跟随才看普通键。 */
+fun KeyboardSkinSpec.isCapsule(special: Boolean = false): Boolean = if (!special) {
+    outline == KeyCapOutline.CAPSULE
+} else when (specialShape) {
+    SpecialKeyShape.FOLLOW -> outline == KeyCapOutline.CAPSULE
+    SpecialKeyShape.CAPSULE -> true
+    SpecialKeyShape.ROUND -> false
 }
+
+/** 按皮肤策略算裁剪形状（蜂窝键仍用 HexagonShape，不走这里）。[special] 的键用特殊键轮廓。 */
+fun KeyboardSkinSpec.keyShape(cornerRadius: Dp, special: Boolean = false): Shape =
+    if (isCapsule(special)) RoundedCornerShape(percent = 50) else RoundedCornerShape(cornerRadius)
 
 /**
  * 把材质叠在键帽底色上、键帽文字下面。必须放在 clip(shape) 之后（父级已经裁剪）；
@@ -87,6 +144,8 @@ internal fun Modifier.keyCapMaterial(
     foreground: Color,
     /** false 供设置页的预览用；真实键帽上为 true 时，液态玻璃开着就由它接管（和原来的视觉样式同一条规则）。 */
     respectOverrides: Boolean = true,
+    /** 这颗键是不是按胶囊画（特殊键轮廓可能盖过普通键的轮廓）。 */
+    capsule: Boolean = spec.isCapsule(special = false),
     held: () -> Boolean = { false },
 ): Modifier {
     val material = spec.material
@@ -96,7 +155,6 @@ internal fun Modifier.keyCapMaterial(
         val liquidGlassWins = input.frostedGlass.enabled && LiquidGlass.enabled(LocalContext.current)
         if (VisualStyles.current != VisualStyle.ORIGINAL || liquidGlassWins) return this
     }
-    val capsule = spec.outline == KeyCapOutline.CAPSULE
     val radiusPx = with(LocalDensity.current) { cornerRadius.toPx() }
     return this.drawBehind {
         val r = if (capsule) size.height / 2f else radiusPx
@@ -170,10 +228,10 @@ internal fun Modifier.specialKeyAccent(
     spec: KeyboardSkinSpec,
     cornerRadius: Dp,
     accent: Color,
+    capsule: Boolean = spec.isCapsule(special = false),
     held: () -> Boolean = { false },
 ): Modifier {
     if (!spec.specialAccent) return this
-    val capsule = spec.outline == KeyCapOutline.CAPSULE
     val radiusPx = with(LocalDensity.current) { cornerRadius.toPx() }
     return this.drawBehind {
         val r = if (capsule) size.height / 2f else radiusPx

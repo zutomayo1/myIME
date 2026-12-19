@@ -28,6 +28,7 @@ import kotlin.random.Random
 import com.kingzcheung.xime.ui.theme.VisualStyles
 import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.KeyCapOutline
+import com.kingzcheung.xime.ui.theme.isCapsule
 import com.kingzcheung.xime.ui.theme.visualMaterial
 import com.kingzcheung.xime.ui.theme.liquidGlassCap
 import androidx.compose.ui.unit.dp
@@ -62,6 +63,8 @@ internal fun Modifier.keyGlow(
      * 不在滑是 null（照旧只看手指按在这个键上）。变成 true 时像按下一样亮一次并保持，离开时淡出。
      */
     slideLit: Boolean? = null,
+    /** 特殊键（空格/回车/删除/Shift/语言等功能键）：它们的「特殊键轮廓」可能把胶囊覆盖成圆角或反过来。 */
+    special: Boolean = false,
 ): Modifier = composed {
     val visibility by rememberUpdatedState(glowVisibility.coerceIn(0f, 1f))
     val preferences = LocalKeyboardInputPreferences.current
@@ -69,7 +72,7 @@ internal fun Modifier.keyGlow(
     val liquidCap = applyMaterial && liquid && preferences.frostedGlass.enabled && !LocalHoneycombKeys.current &&
         com.kingzcheung.xime.ui.theme.LiquidGlass.enabled(androidx.compose.ui.platform.LocalContext.current)
     // 胶囊轮廓：给 visualMaterial / 液态玻璃一个“超过半高”的圆角（它们内部会夹到半高），亮边和透镜才跟胶囊对齐。
-    val capsuleCap = KeyboardSkins.current.outline == KeyCapOutline.CAPSULE && !LocalHoneycombKeys.current
+    val capsuleCap = KeyboardSkins.current.isCapsule(special) && !LocalHoneycombKeys.current
     val capRadius = if (capsuleCap) 999.dp else LocalKeyCornerRadius.current
     val paintedCap = when {
         liquidCap -> Modifier.liquidGlassCap(cap, capRadius, preferences.keyHighlightEnabled)

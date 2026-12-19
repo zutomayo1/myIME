@@ -1110,7 +1110,7 @@ internal fun T9MergedEnterKey(
 ) {
     val enter = LocalEnterKeyColors.current
     SwipeableIconKeyButton(
-        icon = rememberVectorPainter(actionKeyIcon(text)),
+        icon = rememberVectorPainter(styledActionKeyIcon(text)),
         onClick = onClick,
         onLongPressOnce = onLongClick,
         backgroundColor = enter?.background ?: backgroundColor,

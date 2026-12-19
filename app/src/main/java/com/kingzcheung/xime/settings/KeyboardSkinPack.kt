@@ -9,6 +9,10 @@ import com.kingzcheung.xime.ui.theme.KeyCapMaterial
 import com.kingzcheung.xime.ui.theme.KeyCapOutline
 import com.kingzcheung.xime.ui.theme.KeyShape
 import com.kingzcheung.xime.ui.theme.VisualStyle
+import com.kingzcheung.xime.ui.theme.SpecialKeyShape
+import com.kingzcheung.xime.ui.theme.SpaceGlyphStyle
+import com.kingzcheung.xime.ui.theme.EnterIconStyle
+import com.kingzcheung.xime.ui.theme.ShiftIconStyle
 import com.kingzcheung.xime.ui.theme.VisualStyles
 import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.KeyboardThemes
@@ -31,6 +35,10 @@ data class SkinPackDocument(
     /** 和原来「视觉样式」同一组选项（original / neon / facet）；选了键帽材质时它固定为 original。 */
     val visualStyle: String = VisualStyle.ORIGINAL.id,
     val specialAccent: Boolean = false,
+    val specialShape: String = "follow",
+    val spaceGlyph: String = "default",
+    val enterIcon: String = "auto",
+    val shiftIcon: String = "arrow",
     val keyShape: String = KeyShape.ROUNDED.id,
 )
 
@@ -57,6 +65,10 @@ object KeyboardSkinPack {
         require(doc.outline in KeyCapOutline.entries.map { it.id }) { "未知的键帽轮廓：${doc.outline}" }
         require(doc.material in KeyCapMaterial.entries.map { it.id }) { "未知的键帽材质：${doc.material}" }
         require(doc.visualStyle in VisualStyle.offered.map { it.id }) { "未知的视觉样式：${doc.visualStyle}" }
+        require(doc.specialShape in SpecialKeyShape.entries.map { it.id }) { "未知的特殊键轮廓：${doc.specialShape}" }
+        require(doc.spaceGlyph in SpaceGlyphStyle.entries.map { it.id }) { "未知的空格图案：${doc.spaceGlyph}" }
+        require(doc.enterIcon in EnterIconStyle.entries.map { it.id }) { "未知的回车图标：${doc.enterIcon}" }
+        require(doc.shiftIcon in ShiftIconStyle.entries.map { it.id }) { "未知的 Shift 图标：${doc.shiftIcon}" }
         require(doc.keyShape in KeyShape.entries.map { it.id }) { "未知的按键形状：${doc.keyShape}" }
         return doc.copy(name = doc.name.trim().ifBlank { DEFAULT_NAME }.take(40))
     }
@@ -92,6 +104,10 @@ object KeyboardSkinPack {
             material = KeyboardSkins.current.material.id,
             visualStyle = VisualStyles.current.id,
             specialAccent = SettingsPreferences.isKeyCapSpecialAccentEnabled(context),
+            specialShape = KeyboardSkins.current.specialShape.id,
+            spaceGlyph = KeyboardSkins.current.spaceGlyph.id,
+            enterIcon = KeyboardSkins.current.enterIcon.id,
+            shiftIcon = KeyboardSkins.current.shiftIcon.id,
             keyShape = SettingsPreferences.getKeyShape(context).id,
         )
         val dir = File(File(context.filesDir, "skins"), "export")
@@ -145,6 +161,10 @@ object KeyboardSkinPack {
         SettingsPreferences.setKeyCapMaterial(context, material)
         SettingsPreferences.setKeyCapOutline(context, KeyCapOutline.fromId(doc.outline))
         SettingsPreferences.setKeyCapSpecialAccentEnabled(context, doc.specialAccent)
+        SettingsPreferences.setSpecialKeyShape(context, SpecialKeyShape.fromId(doc.specialShape))
+        SettingsPreferences.setSpaceGlyphStyle(context, SpaceGlyphStyle.fromId(doc.spaceGlyph))
+        SettingsPreferences.setEnterIconStyle(context, EnterIconStyle.fromId(doc.enterIcon))
+        SettingsPreferences.setShiftIconStyle(context, ShiftIconStyle.fromId(doc.shiftIcon))
         SettingsPreferences.setKeyShape(context, KeyShape.fromId(doc.keyShape))
         SettingsPreferences.setKeycapSkinName(context, doc.name)
         KeyboardThemes.reload(context)

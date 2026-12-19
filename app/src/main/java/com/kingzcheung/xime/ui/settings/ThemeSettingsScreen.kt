@@ -315,6 +315,19 @@ private fun ThemeSettingsPage(
             }
             item {
                 val skin = com.kingzcheung.xime.ui.theme.KeyboardSkins.current
+                SpecialKeyStylePicker(
+                    specialShape = skin.specialShape,
+                    spaceGlyph = skin.spaceGlyph,
+                    enterIcon = skin.enterIcon,
+                    shiftIcon = skin.shiftIcon,
+                    onSpecialShape = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setSpecialKeyShape(context, v) } },
+                    onSpaceGlyph = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setSpaceGlyphStyle(context, v) } },
+                    onEnterIcon = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setEnterIconStyle(context, v) } },
+                    onShiftIcon = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setShiftIconStyle(context, v) } },
+                )
+            }
+            item {
+                val skin = com.kingzcheung.xime.ui.theme.KeyboardSkins.current
                 SpecialKeyAccentSetting(skin.specialAccent) { on ->
                     changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapSpecialAccentEnabled(context, on) }
                 }

@@ -141,6 +141,10 @@ object KeyboardThemes {
             outline = com.kingzcheung.xime.settings.SettingsPreferences.getKeyCapOutline(context),
             material = keycapMaterial,
             specialAccent = com.kingzcheung.xime.settings.SettingsPreferences.isKeyCapSpecialAccentEnabled(context),
+            specialShape = com.kingzcheung.xime.settings.SettingsPreferences.getSpecialKeyShape(context),
+            spaceGlyph = com.kingzcheung.xime.settings.SettingsPreferences.getSpaceGlyphStyle(context),
+            enterIcon = com.kingzcheung.xime.settings.SettingsPreferences.getEnterIconStyle(context),
+            shiftIcon = com.kingzcheung.xime.settings.SettingsPreferences.getShiftIconStyle(context),
         )
         IconAppearance.reload(context)
         configOverrides = KeysConfigHelper.loadColorSchemes(context).filterKeys {

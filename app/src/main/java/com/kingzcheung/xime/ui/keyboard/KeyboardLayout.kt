@@ -5,6 +5,7 @@ import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.keyCapMaterial
 import com.kingzcheung.xime.ui.theme.keyShape
 import com.kingzcheung.xime.ui.theme.specialKeyAccent
+import com.kingzcheung.xime.ui.theme.isCapsule
 import com.kingzcheung.xime.ui.theme.VisualStyles
 import com.kingzcheung.xime.ui.theme.visualMaterial
 import com.kingzcheung.xime.ui.theme.liquidGlassCap
@@ -2076,11 +2077,11 @@ internal fun ShiftCapsKeyButton(
 
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
     val skin = KeyboardSkins.current
-    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled, skin.outline) {
+    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled, skin.outline, skin.specialShape) {
         if (shadowEnabled && !frostedGlass.enabled) {
             val offsetPx = with(density) { shadowElevation.toPx() }
             val cornerPx = with(density) { KeyShapes.current.radius(shadowShapeRadius).toPx() }
-            val capsule = skin.outline == com.kingzcheung.xime.ui.theme.KeyCapOutline.CAPSULE
+            val capsule = skin.isCapsule(special = true)
             val color = crispShadowColor(backgroundColor)
             Modifier.drawBehind {
                 drawRoundRect(
@@ -2094,8 +2095,8 @@ internal fun ShiftCapsKeyButton(
     }
     val keyCornerRadius = LocalKeyCornerRadius.current
     val honeycombEdge = LocalHoneycombEdge.current
-    val keyClipShape = remember(keyCornerRadius, honeycombEdge, skin.outline) {
-        honeycombEdge?.let(::HalfHexagonShape) ?: skin.keyShape(keyCornerRadius)
+    val keyClipShape = remember(keyCornerRadius, honeycombEdge, skin.outline, skin.specialShape) {
+        honeycombEdge?.let(::HalfHexagonShape) ?: skin.keyShape(keyCornerRadius, special = true)
     }
     // 液态玻璃：和字母键（keyGlow）同一条件，开着时 Shift 键帽也画玻璃亮边，不再只画视觉样式（11-19 用户「Shift 键还是没有液态玻璃」）。
     // 以前 Shift 不经过 keyGlow，只改过底色，玻璃边从来没画上。蜂窝布局照旧不画。
@@ -2224,10 +2225,10 @@ internal fun ShiftCapsKeyButton(
             else (if (honeycombEdge != null) Modifier.honeycombCap() else shadowModifier)
             .clip(keyClipShape)
             .background(colors.background).visualMaterial(VisualStyles.current,
-                if (skin.outline == com.kingzcheung.xime.ui.theme.KeyCapOutline.CAPSULE && honeycombEdge == null) 999.dp else keyCornerRadius,
+                if (skin.isCapsule(special = true) && honeycombEdge == null) 999.dp else keyCornerRadius,
                 com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED)
-            .keyCapMaterial(skin, keyCornerRadius, colors.foreground) { keyDown }
-            .specialKeyAccent(skin, keyCornerRadius, accentColor) { keyDown }),
+            .keyCapMaterial(skin, keyCornerRadius, colors.foreground, capsule = skin.isCapsule(special = true)) { keyDown }
+            .specialKeyAccent(skin, keyCornerRadius, accentColor, capsule = skin.isCapsule(special = true)) { keyDown }),
         contentAlignment = Alignment.Center
     ) {
         // 空心箭头＝小写，实心＝下一个字母大写，实心加底横线＝大写锁定。
@@ -2244,6 +2245,19 @@ internal fun ShiftCapsKeyButton(
                 contentDescription = ShiftKeyIcons.description(shiftMode),
                 tint = colors.foreground.copy(alpha = 0.7f),
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 5.dp).size(12.dp)
+            )
+        }
+        else if (skin.shiftIcon == com.kingzcheung.xime.ui.theme.ShiftIconStyle.TEXT) {
+            // 文字三态：小写 / 首字母大写 / 全大写，和原来的空心、实心、带底横线一样能分清三种状态。
+            Text(
+                text = when (shiftMode) {
+                    ShiftMode.OFF -> "shift"
+                    ShiftMode.CAPS -> "SHIFT"
+                    else -> "Shift"
+                },
+                color = colors.foreground, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                modifier = Modifier.testTag("shift-key-text")
+                    .semantics { contentDescription = ShiftKeyIcons.description(shiftMode) }
             )
         }
         else Icon(

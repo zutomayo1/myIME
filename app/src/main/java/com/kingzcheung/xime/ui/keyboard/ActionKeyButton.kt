@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.kingzcheung.xime.ui.theme.EnterIconStyle
+import com.kingzcheung.xime.ui.theme.KeyboardSkins
 
 data class KeyboardKeyColors(val background: Color, val foreground: Color)
 val LocalEnterKeyColors = androidx.compose.runtime.staticCompositionLocalOf<KeyboardKeyColors?> { null }
@@ -36,7 +38,7 @@ fun ActionKeyButton(
     /** 长按做的事；为空时长按照旧算点一下。 */
     onLongClick: (() -> Unit)? = null,
 ) {
-    val icon = actionKeyIcon(text)
+    val icon = styledActionKeyIcon(text)
     val enter = if (text == "删除") LocalFunctionKeyColors.current else LocalEnterKeyColors.current
     IconKeyButton(icon = rememberVectorPainter(icon), onClick = onClick,
         backgroundColor = enter?.background ?: backgroundColor, iconColor = enter?.foreground ?: textColor, modifier = modifier,
@@ -77,3 +79,8 @@ internal fun actionKeyIcon(text: String) = when (text) {
     "确定", "完成", "前往" -> Icons.Default.Check
     else -> Icons.AutoMirrored.Filled.KeyboardReturn
 }
+
+/** 回车键图标按「特殊键造型 › 回车图标」取：跟随动作（上面那套）或固定的回车符号；删除键不受影响。 */
+internal fun styledActionKeyIcon(text: String) =
+    if (text != "删除" && KeyboardSkins.current.enterIcon == EnterIconStyle.RETURN) Icons.AutoMirrored.Filled.KeyboardReturn
+    else actionKeyIcon(text)

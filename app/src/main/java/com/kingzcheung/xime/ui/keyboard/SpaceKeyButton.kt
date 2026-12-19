@@ -43,6 +43,8 @@ import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.keyCapMaterial
 import com.kingzcheung.xime.ui.theme.keyShape
 import com.kingzcheung.xime.ui.theme.specialKeyAccent
+import com.kingzcheung.xime.ui.theme.isCapsule
+import com.kingzcheung.xime.ui.theme.SpaceGlyphStyle
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -134,11 +136,11 @@ fun SpaceKeyButton(
     var swipeUpArmed by remember { mutableStateOf(false) }
     val frostedGlass = settings.frostedGlass
     val skin = KeyboardSkins.current
-    val shadow = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled, skin.outline) {
+    val shadow = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled, skin.outline, skin.specialShape) {
         if (shadowEnabled && !frostedGlass.enabled) Modifier.drawBehind {
             drawRoundRect(crispShadowColor(backgroundColor), topLeft = Offset(0f, shadowElevation.toPx()),
                 size = size, cornerRadius = CornerRadius(
-                    if (skin.outline == com.kingzcheung.xime.ui.theme.KeyCapOutline.CAPSULE) size.height / 2f
+                    if (skin.isCapsule(special = true)) size.height / 2f
                     else KeyShapes.current.radius(shadowShapeRadius).toPx()))
         } else Modifier
     }
@@ -434,10 +436,10 @@ fun SpaceKeyButton(
             }
             .padding(scaledKeyVisualPadding())
             .keyGlow(Modifier.then(shadow)
-            .clip(skin.keyShape(LocalKeyCornerRadius.current))
+            .clip(skin.keyShape(LocalKeyCornerRadius.current, special = true))
             .background(cancelColors?.background ?: keyFill)
-            .keyCapMaterial(skin, LocalKeyCornerRadius.current, textColor) { keyDown }
-            .specialKeyAccent(skin, LocalKeyCornerRadius.current, accentColor) { keyDown }
+            .keyCapMaterial(skin, LocalKeyCornerRadius.current, textColor, capsule = skin.isCapsule(special = true)) { keyDown }
+            .specialKeyAccent(skin, LocalKeyCornerRadius.current, accentColor, capsule = skin.isCapsule(special = true)) { keyDown }
             .drawBehind {
                 // 开始说话：强调色从按住的地方铺满整个空格，之后随音量轻轻变深；上滑时一点点让给删除色。
                 val spread = voiceSpread.value * (1f - cancelProgress)
@@ -450,7 +452,7 @@ fun SpaceKeyButton(
                 }
             },
                 // 键缝动效：空格真的输入了一下，一块光从空格往上走到顶边；按住移光标时色块跟着手指。
-                gapLight = GapLightKind.RISE, gapLightTrigger = gapLightTrigger),
+                gapLight = GapLightKind.RISE, gapLightTrigger = gapLightTrigger, special = true),
         contentAlignment = Alignment.Center
     ) {
         val iconSize = keyIconSizeDp(maxWidth.value, maxHeight.value)
@@ -507,15 +509,13 @@ fun SpaceKeyButton(
                 Text(displayName, color = textColor,
                     fontSize = labelSize.sp, lineHeight = (labelSize * 1.2f).sp, maxLines = 1, softWrap = false,
                     fontFamily = AppFonts.keyFontFamily)
-                Icon(Icons.Default.SpaceBar, contentDescription = "空格", tint = textColor,
-                    modifier = Modifier.size(iconSize.dp))
+                SpaceKeyGlyph(skin.spaceGlyph, textColor, iconSize)
             }
         } else Box(contentAlignment = Alignment.Center) {
             // 键太矮时方案名会被压成看不清的小点，这时只留空格图标。
             // 「空格上的布局名换布局后淡出」开着时空格只留图标（GitHub #11 #1115，他 12-13；12-17 起只归这一个开关管）；
             // 刚换语言/布局时名字占图标的位置，再淡回图标。
-            Icon(Icons.Default.SpaceBar, contentDescription = "空格", tint = textColor,
-                modifier = Modifier.size(iconSize.dp).graphicsLayer { alpha = 1f - flashAlpha.value })
+            SpaceKeyGlyph(skin.spaceGlyph, textColor, iconSize, alpha = 1f - flashAlpha.value)
             if (flashVisible) {
                 Text(displayName, color = textColor,
                     fontSize = flashSize.sp, lineHeight = (flashSize * 1.2f).sp, maxLines = 1, softWrap = false,
@@ -575,5 +575,33 @@ private fun SpaceCursorHint(color: Color, widthDp: Float, heightDp: Float, fontS
         if (showLabel) Text("移动光标", color = color, fontSize = textSize.sp, lineHeight = (textSize * 1.2f).sp,
             maxLines = 1, softWrap = false, fontFamily = AppFonts.keyFontFamily)
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = color, modifier = Modifier.size(arrow.dp))
+    }
+}
+
+
+/** 空格中间图案：默认 SpaceBar 图标 / 一条横线 / 猫爪。在「主题与外观 → 特殊键造型」里选。 */
+@Composable
+private fun SpaceKeyGlyph(style: SpaceGlyphStyle, color: Color, sizeDp: Float, alpha: Float = 1f) {
+    val modifier = Modifier.size(sizeDp.dp).graphicsLayer { this.alpha = alpha }.semantics { contentDescription = "空格" }
+    when (style) {
+        SpaceGlyphStyle.DEFAULT -> Icon(Icons.Default.SpaceBar, contentDescription = "空格", tint = color, modifier = modifier)
+        SpaceGlyphStyle.LINE -> androidx.compose.foundation.Canvas(modifier) {
+            val w = size.width
+            val h = size.height
+            val stroke = (h * 0.085f).coerceAtLeast(2f)
+            drawRoundRect(color = color, topLeft = Offset(w * 0.17f, h * 0.46f),
+                size = androidx.compose.ui.geometry.Size(w * 0.66f, stroke),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(stroke / 2f))
+        }
+        SpaceGlyphStyle.PAW -> androidx.compose.foundation.Canvas(modifier) {
+            val w = size.width
+            val h = size.height
+            drawOval(color = color, topLeft = Offset(w * 0.29f, h * 0.48f),
+                size = androidx.compose.ui.geometry.Size(w * 0.42f, h * 0.34f))
+            drawCircle(color = color, radius = w * 0.085f, center = Offset(w * 0.22f, h * 0.41f))
+            drawCircle(color = color, radius = w * 0.09f, center = Offset(w * 0.39f, h * 0.32f))
+            drawCircle(color = color, radius = w * 0.09f, center = Offset(w * 0.61f, h * 0.32f))
+            drawCircle(color = color, radius = w * 0.085f, center = Offset(w * 0.78f, h * 0.41f))
+        }
     }
 }

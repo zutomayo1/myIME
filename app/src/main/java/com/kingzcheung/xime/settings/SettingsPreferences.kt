@@ -1255,6 +1255,39 @@ object SettingsPreferences {
         com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(specialAccent = enabled)
     }
 
+    const val KEY_SPECIAL_KEY_SHAPE = "special_key_shape"
+    const val KEY_SPACE_GLYPH = "special_space_glyph"
+    const val KEY_ENTER_ICON = "special_enter_icon"
+    const val KEY_SHIFT_ICON = "special_shift_icon"
+
+    fun getSpecialKeyShape(context: Context) = com.kingzcheung.xime.ui.theme.SpecialKeyShape.fromId(
+        getPrefs(context).getString(KEY_SPECIAL_KEY_SHAPE, null))
+    fun setSpecialKeyShape(context: Context, shape: com.kingzcheung.xime.ui.theme.SpecialKeyShape) {
+        getPrefs(context).edit().putString(KEY_SPECIAL_KEY_SHAPE, shape.id).apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(specialShape = shape)
+    }
+
+    fun getSpaceGlyphStyle(context: Context) = com.kingzcheung.xime.ui.theme.SpaceGlyphStyle.fromId(
+        getPrefs(context).getString(KEY_SPACE_GLYPH, null))
+    fun setSpaceGlyphStyle(context: Context, style: com.kingzcheung.xime.ui.theme.SpaceGlyphStyle) {
+        getPrefs(context).edit().putString(KEY_SPACE_GLYPH, style.id).apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(spaceGlyph = style)
+    }
+
+    fun getEnterIconStyle(context: Context) = com.kingzcheung.xime.ui.theme.EnterIconStyle.fromId(
+        getPrefs(context).getString(KEY_ENTER_ICON, null))
+    fun setEnterIconStyle(context: Context, style: com.kingzcheung.xime.ui.theme.EnterIconStyle) {
+        getPrefs(context).edit().putString(KEY_ENTER_ICON, style.id).apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(enterIcon = style)
+    }
+
+    fun getShiftIconStyle(context: Context) = com.kingzcheung.xime.ui.theme.ShiftIconStyle.fromId(
+        getPrefs(context).getString(KEY_SHIFT_ICON, null))
+    fun setShiftIconStyle(context: Context, style: com.kingzcheung.xime.ui.theme.ShiftIconStyle) {
+        getPrefs(context).edit().putString(KEY_SHIFT_ICON, style.id).apply()
+        com.kingzcheung.xime.ui.theme.KeyboardSkins.apply(shiftIcon = style)
+    }
+
     /** 最近导入的键帽皮肤包名字，导出时带回去；默认「我的键帽皮肤」。 */
     const val KEY_KEYCAP_SKIN_NAME = "keycap_skin_name"
     fun getKeycapSkinName(context: Context): String? =
