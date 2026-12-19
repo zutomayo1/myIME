@@ -1,6 +1,7 @@
 package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.Canvas
 import com.kingzcheung.xime.settings.KeyFaceLight
 import com.kingzcheung.xime.settings.PerformanceCosts
 import com.kingzcheung.xime.viewmodel.KeyEffectUiState
@@ -38,6 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -473,7 +482,10 @@ private fun KeySoundCapturableSetting() {
     }
 }
 
-/** 按键音色：原有的 default / mahjong 加新合成的 qingci（青瓷）/ muyu（木鱼），两列卡片。 */
+/** 一个按键音色选项：偏好值、名称、卡片里的两三字说明；图标由 [KeySoundStyleIcon] 按 value 画。 */
+private data class KeySoundStyleOption(val value: String, val label: String, val caption: String)
+
+/** 按键音色：原有 default / mahjong，加合成的 qingci（青瓷）/ muyu（木鱼），加 CC0 实录的 shuidi（水滴）/ fengling（风铃）。 */
 @Composable
 private fun KeySoundStyleSetting() {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -494,26 +506,158 @@ private fun KeySoundStyleSetting() {
             HAPTIC_CARD_TEXT_HEIGHT.toDp() + MaterialTheme.typography.bodyMedium.lineHeight.toDp() * 2
         } + 4.dp + 32.dp + 6.dp + 4.dp
         val styles = listOf(
-            Triple("mahjong", "Rain75 紫薇轴", "▣" to "默认 · 线性轴"),
-            Triple("default", "经典音色", "♪" to "屏幕键盘原音"),
-            Triple("qingci", "青瓷", "瓷" to "清脆 · 瓷质回响"),
-            Triple("muyu", "木鱼", "木" to "温润 · 木质敲击"),
+            KeySoundStyleOption("mahjong", "Rain75 紫薇轴", "默认 · 线性轴"),
+            KeySoundStyleOption("default", "经典音色", "屏幕键盘原音"),
+            KeySoundStyleOption("qingci", "青瓷", "清脆 · 瓷质回响"),
+            KeySoundStyleOption("muyu", "木鱼", "温润 · 木质敲击"),
+            KeySoundStyleOption("shuidi", "水滴", "清澈 · 水珠滴落"),
+            KeySoundStyleOption("fengling", "风铃", "轻盈 · 玻璃清响"),
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             styles.chunked(2).forEach { rowStyles ->
                 Row(modifier = Modifier.fillMaxWidth().height(maxOf(104.dp, rowHeight)),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    rowStyles.forEach { (value, label, art) ->
-                        IllustratedChoiceCard(label, style == value, onClick = {
-                            style = value
-                            prefs.edit().putString(key, value).apply()
-                        }, modifier = Modifier.weight(1f), tag = "key-sound-style:$value", titleMaxLines = 2) {
+                    rowStyles.forEach { option ->
+                        IllustratedChoiceCard(option.label, style == option.value, onClick = {
+                            style = option.value
+                            prefs.edit().putString(key, option.value).apply()
+                        }, modifier = Modifier.weight(1f), tag = "key-sound-style:${option.value}", titleMaxLines = 2) {
                             val primary = MaterialTheme.colorScheme.primary
-                            Text(art.first, fontSize = 20.sp, lineHeight = 24.sp, color = primary)
+                            KeySoundStyleIcon(option.value, Modifier.width(52.dp).height(32.dp))
                             Spacer(Modifier.height(4.dp))
-                            Text(art.second, fontSize = 12.sp, lineHeight = 16.sp, color = primary, maxLines = 1)
+                            Text(option.caption, fontSize = 12.sp, lineHeight = 16.sp, color = primary, maxLines = 1)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 按键音色的标志图，全部用 Canvas 画（不用汉字）：键帽 / 音符 / 青瓷杯 / 木鱼与槌 / 水滴 / 风铃。
+ * 线稿坐标按 56×36 设计，随 [modifier] 的尺寸缩放；颜色取主题 primary，填充用同色低透明度。
+ */
+@Composable
+private fun KeySoundStyleIcon(style: String, modifier: Modifier = Modifier) {
+    val primary = MaterialTheme.colorScheme.primary
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        fun x(v: Float) = v / 56f * w
+        fun y(v: Float) = v / 36f * h
+        val soft = primary.copy(alpha = 0.22f)
+        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        fun fillAndStroke(path: Path) {
+            drawPath(path, soft)
+            drawPath(path, primary, style = stroke)
+        }
+        when (style) {
+            "mahjong" -> {
+                // 键帽 + 轴心
+                drawRoundRect(color = soft, topLeft = Offset(x(13f), y(3f)), size = Size(x(30f), y(20f)),
+                    cornerRadius = CornerRadius(4.5.dp.toPx(), 4.5.dp.toPx()))
+                drawRoundRect(color = primary, topLeft = Offset(x(13f), y(3f)), size = Size(x(30f), y(20f)),
+                    cornerRadius = CornerRadius(4.5.dp.toPx(), 4.5.dp.toPx()), style = stroke)
+                drawRoundRect(color = primary.copy(alpha = 0.55f), topLeft = Offset(x(20f), y(8f)),
+                    size = Size(x(16f), y(9f)), cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                    style = Stroke(width = 1.1.dp.toPx()))
+                drawLine(primary, Offset(x(28f), y(23f)), Offset(x(28f), y(32f)),
+                    strokeWidth = 2.2.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(primary, Offset(x(21f), y(28f)), Offset(x(35f), y(28f)),
+                    strokeWidth = 2.2.dp.toPx(), cap = StrokeCap.Round)
+            }
+            "default" -> {
+                // 八分音符
+                rotate(degrees = -18f, pivot = Offset(x(18f), y(26f))) {
+                    drawOval(color = primary, topLeft = Offset(x(11.5f), y(22f)), size = Size(x(12f), y(8f)))
+                }
+                drawLine(primary, Offset(x(23f), y(25f)), Offset(x(23f), y(6.5f)),
+                    strokeWidth = 2.1.dp.toPx(), cap = StrokeCap.Round)
+                val flag = Path().apply {
+                    moveTo(x(23f), y(6.5f))
+                    quadraticBezierTo(x(29f), y(10f), x(35f), y(12f))
+                    quadraticBezierTo(x(37f), y(16f), x(34f), y(19f))
+                }
+                drawPath(flag, primary, style = stroke)
+            }
+            "qingci" -> {
+                // 青瓷杯：杯身 + 椭圆杯口 + 圈足 + 两缕热气
+                val bowl = Path().apply {
+                    moveTo(x(13f), y(17f))
+                    lineTo(x(43f), y(17f))
+                    cubicTo(x(42f), y(25f), x(36f), y(30f), x(28f), y(30f))
+                    cubicTo(x(20f), y(30f), x(14f), y(25f), x(13f), y(17f))
+                    close()
+                }
+                fillAndStroke(bowl)
+                drawOval(color = primary.copy(alpha = 0.10f), topLeft = Offset(x(13f), y(12.5f)),
+                    size = Size(x(30f), y(8f)))
+                drawOval(color = primary, topLeft = Offset(x(13f), y(12.5f)),
+                    size = Size(x(30f), y(8f)), style = Stroke(width = 1.5.dp.toPx()))
+                drawRoundRect(color = primary.copy(alpha = 0.4f), topLeft = Offset(x(23f), y(29.5f)),
+                    size = Size(x(10f), y(2.6f)), cornerRadius = CornerRadius(1.2.dp.toPx(), 1.2.dp.toPx()))
+                val steam = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                val steam1 = Path().apply {
+                    moveTo(x(23f), y(10f))
+                    cubicTo(x(21f), y(7.5f), x(25f), y(6f), x(23f), y(3f))
+                }
+                val steam2 = Path().apply {
+                    moveTo(x(32f), y(10f))
+                    cubicTo(x(30f), y(7.5f), x(34f), y(6f), x(32f), y(3f))
+                }
+                drawPath(steam1, primary.copy(alpha = 0.55f), style = steam)
+                drawPath(steam2, primary.copy(alpha = 0.55f), style = steam)
+            }
+            "muyu" -> {
+                // 木鱼（圆润本体 + 刻槽 + 鱼眼）与木槌
+                drawOval(color = soft, topLeft = Offset(x(10f), y(12f)), size = Size(x(31f), y(21f)))
+                drawOval(color = primary, topLeft = Offset(x(10f), y(12f)), size = Size(x(31f), y(21f)),
+                    style = Stroke(width = 1.6.dp.toPx()))
+                val mouth = Path().apply {
+                    moveTo(x(18f), y(25f))
+                    cubicTo(x(23f), y(29f), x(31f), y(29f), x(37f), y(24f))
+                }
+                drawPath(mouth, primary, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round))
+                drawCircle(color = primary.copy(alpha = 0.65f), radius = 1.4.dp.toPx(), center = Offset(x(19f), y(18f)))
+                drawLine(primary, Offset(x(40f), y(12.5f)), Offset(x(49f), y(6f)),
+                    strokeWidth = 2.0.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(color = primary.copy(alpha = 0.30f), radius = x(3.4f), center = Offset(x(49f), y(6f)))
+                drawCircle(color = primary, radius = x(3.4f), center = Offset(x(49f), y(6f)),
+                    style = Stroke(width = 1.4.dp.toPx()))
+            }
+            "shuidi" -> {
+                // 一滴水 + 两粒小水珠 + 水面涟漪
+                val drop = Path().apply {
+                    moveTo(x(27f), y(2f))
+                    cubicTo(x(27f), y(2f), x(15f), y(15f), x(15f), y(21f))
+                    cubicTo(x(15f), y(26.5f), x(20.5f), y(30f), x(27f), y(30f))
+                    cubicTo(x(33.5f), y(30f), x(39f), y(26.5f), x(39f), y(21f))
+                    cubicTo(x(39f), y(15f), x(27f), y(2f), x(27f), y(2f))
+                    close()
+                }
+                fillAndStroke(drop)
+                drawCircle(color = primary.copy(alpha = 0.35f), radius = x(2.2f), center = Offset(x(23.5f), y(22f)))
+                drawCircle(color = primary.copy(alpha = 0.55f), radius = x(1.6f), center = Offset(x(43f), y(10f)))
+                drawCircle(color = primary.copy(alpha = 0.40f), radius = x(1.2f), center = Offset(x(11f), y(12f)))
+                drawArc(color = primary.copy(alpha = 0.38f), startAngle = 200f, sweepAngle = 140f, useCenter = false,
+                    topLeft = Offset(x(9f), y(32f)), size = Size(x(36f), y(4f)),
+                    style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round))
+            }
+            "fengling" -> {
+                // 风铃：挂环 + 顶盘 + 三根长短不一的铃管
+                drawCircle(color = primary, radius = x(2f), center = Offset(x(28f), y(4f)),
+                    style = Stroke(width = 1.4.dp.toPx()))
+                drawLine(primary, Offset(x(28f), y(6f)), Offset(x(28f), y(10f)),
+                    strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                drawRoundRect(color = primary.copy(alpha = 0.45f), topLeft = Offset(x(15f), y(10f)),
+                    size = Size(x(26f), y(3.2f)), cornerRadius = CornerRadius(1.6.dp.toPx(), 1.6.dp.toPx()))
+                listOf(Triple(18.5f, 15f, 13f), Triple(26f, 15f, 19f), Triple(33.5f, 15f, 15f)).forEach { (lx, ty, len) ->
+                    drawRoundRect(color = soft, topLeft = Offset(x(lx), y(ty)), size = Size(x(4.6f), y(len)),
+                        cornerRadius = CornerRadius(2.3.dp.toPx(), 2.3.dp.toPx()))
+                    drawRoundRect(color = primary, topLeft = Offset(x(lx), y(ty)), size = Size(x(4.6f), y(len)),
+                        cornerRadius = CornerRadius(2.3.dp.toPx(), 2.3.dp.toPx()),
+                        style = Stroke(width = 1.3.dp.toPx()))
                 }
             }
         }

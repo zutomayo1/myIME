@@ -108,8 +108,8 @@ class FeedbackManagerTest {
         org.junit.Assert.assertEquals("mahjong", FeedbackManager.resolveKeySoundStyle("crisp", hardware = true))
     }
 
-    @Test fun `qingci and muyu sound on both keyboards while default stays screen only`() {
-        for (style in listOf("qingci", "muyu")) {
+    @Test fun `new key styles sound on both keyboards while default stays screen only`() {
+        for (style in listOf("qingci", "muyu", "shuidi", "fengling")) {
             org.junit.Assert.assertEquals(style, FeedbackManager.resolveKeySoundStyle(style, hardware = false))
             org.junit.Assert.assertEquals(style, FeedbackManager.resolveKeySoundStyle(style, hardware = true))
         }
@@ -117,7 +117,7 @@ class FeedbackManagerTest {
     }
 
     @Test fun `new key styles ship four valid short pcm wavs each`() {
-        for (style in listOf("qingci", "muyu")) for (kind in listOf("standard", "space", "enter", "delete")) {
+        for (style in listOf("qingci", "muyu", "shuidi", "fengling")) for (kind in listOf("standard", "space", "enter", "delete")) {
             val file = java.io.File("src/main/res/raw/kb_${style}_${kind}.wav")
             org.junit.Assert.assertTrue("missing ${file.name}", file.isFile)
             val b = file.readBytes()

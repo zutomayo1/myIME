@@ -90,13 +90,14 @@ class FeedbackManager(private val context: Context) {
 
         /**
          * 按键音色：default（经典音色，屏幕键盘原音）、mahjong（Rain75 紫薇轴，用户实录）、
-         * qingci（青瓷，清脆瓷质回响）、muyu（木鱼，温润木质敲击）；只影响普通键、空格、回车、删除。
+         * qingci（青瓷，清脆瓷质回响）、muyu（木鱼，温润木质敲击）、shuidi（水滴，CC0 实录滴答）、
+         * fengling（风铃，CC0 玻璃清响）；只影响普通键、空格、回车、删除。
          * 未选音色时软键盘和实体键盘都用 Rain75；「经典音色」是屏幕键盘原音，实体键盘仍用 Rain75。
-         * 青瓷、木鱼是完整音色，软硬键盘都跟着选；旧值（如已删的 crisp）与未知值按原规则回退。
+         * 青瓷、木鱼、水滴、风铃是完整音色，软硬键盘都跟着选；旧值（如已删的 crisp）与未知值按原规则回退。
          */
         fun resolveKeySoundStyle(stored: String?, hardware: Boolean): String = when (stored) {
             null, "mahjong" -> "mahjong"
-            "qingci", "muyu" -> stored
+            "qingci", "muyu", "shuidi", "fengling" -> stored
             else -> if (hardware) "mahjong" else "default"
         }
 
@@ -315,6 +316,15 @@ class FeedbackManager(private val context: Context) {
             soundIds["muyu:delete"] = pool.load(context, R.raw.kb_muyu_delete, 1)
             soundIds["muyu:space"] = pool.load(context, R.raw.kb_muyu_space, 1)
             soundIds["muyu:enter"] = pool.load(context, R.raw.kb_muyu_enter, 1)
+            // 水滴、风铃：Kenney Interface Sounds（CC0）裁剪对齐后的实录短音，来源见 docs/key-sound-credits.md。
+            soundIds["shuidi:standard"] = pool.load(context, R.raw.kb_shuidi_standard, 1)
+            soundIds["shuidi:delete"] = pool.load(context, R.raw.kb_shuidi_delete, 1)
+            soundIds["shuidi:space"] = pool.load(context, R.raw.kb_shuidi_space, 1)
+            soundIds["shuidi:enter"] = pool.load(context, R.raw.kb_shuidi_enter, 1)
+            soundIds["fengling:standard"] = pool.load(context, R.raw.kb_fengling_standard, 1)
+            soundIds["fengling:delete"] = pool.load(context, R.raw.kb_fengling_delete, 1)
+            soundIds["fengling:space"] = pool.load(context, R.raw.kb_fengling_space, 1)
+            soundIds["fengling:enter"] = pool.load(context, R.raw.kb_fengling_enter, 1)
             soundIds["voice_start"] = pool.load(context, R.raw.kb_voice_start, 1)
             soundIds["voice_end"] = pool.load(context, R.raw.kb_voice_end, 1)
             soundIds["handwriting_erase"] = pool.load(context, R.raw.kb_handwriting_erase, 1)
