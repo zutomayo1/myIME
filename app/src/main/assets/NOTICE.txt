@@ -219,12 +219,17 @@ handwriting contributions (CC0-1.0), and Japanese frequency priors from KANJIDIC
 Key sounds: Kenney Interface Sounds (CC0 1.0)
 ================================================================================
 
-The 水滴 (shuidi) and 风铃 (fengling) key sound styles in
-app/src/main/res/raw/kb_shuidi_*.wav and kb_fengling_*.wav are trimmed and
-level-adjusted excerpts from Kenney's "Interface Sounds" pack.
-Source: https://kenney.nl/assets/interface-sounds
-        https://opengameart.org/content/interface-sounds
-Author: Kenney (https://kenney.nl)
+The 水滴 (shuidi), 风铃 (fengling) and 琴弦 (qinxian) key sound styles are
+trimmed / pitch-varied excerpts from Kenney's "Interface Sounds" pack
+(https://kenney.nl/assets/interface-sounds, https://opengameart.org/content/interface-sounds).
+The Cherry 原声 (cherry) style uses single keypresses from Unicae Games'
+"Keyboard Soundpack #1" (https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes).
+The 木琴 (muqin) style uses marimba hits from VCSL
+(https://github.com/sgossner/VCSL, Idiophones/Struck Idiophones/Marimba).
+The 气泡 (qipao) style uses bubble sounds from rubberduck's
+"40 CC0 water / splash / slime SFX" (https://opengameart.org/content/40-cc0-water-splash-slime-sfx).
+All of these excerpts were trimmed, faded and level-adjusted; their authors are
+Kenney, Unicae Games, Versilian Studios (VCSL) and rubberduck.
 License: CC0 1.0 Universal (public domain dedication)
 The 青瓷 (qingci) and 木鱼 (muyu) key sounds are original procedural synthesis
 by the Zuto project (tools/gen_key_sounds.py).

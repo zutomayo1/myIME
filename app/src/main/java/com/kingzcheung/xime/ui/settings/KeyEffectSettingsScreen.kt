@@ -512,6 +512,10 @@ private fun KeySoundStyleSetting() {
             KeySoundStyleOption("muyu", "木鱼", "温润 · 木质敲击"),
             KeySoundStyleOption("shuidi", "水滴", "清澈 · 水珠滴落"),
             KeySoundStyleOption("fengling", "风铃", "轻盈 · 玻璃清响"),
+            KeySoundStyleOption("cherry", "Cherry 原声", "真实 · 键盘实录"),
+            KeySoundStyleOption("qinxian", "琴弦", "清亮 · 拨弦余音"),
+            KeySoundStyleOption("muqin", "木琴", "圆润 · 木琴敲击"),
+            KeySoundStyleOption("qipao", "气泡", "俏皮 · 气泡轻响"),
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             styles.chunked(2).forEach { rowStyles ->
@@ -659,6 +663,74 @@ private fun KeySoundStyleIcon(style: String, modifier: Modifier = Modifier) {
                         cornerRadius = CornerRadius(2.3.dp.toPx(), 2.3.dp.toPx()),
                         style = Stroke(width = 1.3.dp.toPx()))
                 }
+            }
+            "cherry" -> {
+                // 一对樱桃：两颗果实 + 果柄 + 一片叶子
+                drawCircle(color = soft, radius = x(6.6f), center = Offset(x(21f), y(25f)))
+                drawCircle(color = primary, radius = x(6.6f), center = Offset(x(21f), y(25f)),
+                    style = Stroke(width = 1.6.dp.toPx()))
+                drawCircle(color = soft, radius = x(6.0f), center = Offset(x(36f), y(26f)))
+                drawCircle(color = primary, radius = x(6.0f), center = Offset(x(36f), y(26f)),
+                    style = Stroke(width = 1.6.dp.toPx()))
+                drawCircle(color = primary.copy(alpha = 0.30f), radius = x(1.7f), center = Offset(x(18.5f), y(22.5f)))
+                drawCircle(color = primary.copy(alpha = 0.30f), radius = x(1.4f), center = Offset(x(33.8f), y(23.8f)))
+                val stem = Path().apply {
+                    moveTo(x(21f), y(19f))
+                    quadraticBezierTo(x(23f), y(12f), x(29f), y(7f))
+                    moveTo(x(36f), y(20f))
+                    quadraticBezierTo(x(34f), y(12f), x(29f), y(7f))
+                }
+                drawPath(stem, primary, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
+                val leaf = Path().apply {
+                    moveTo(x(29f), y(7f))
+                    cubicTo(x(32f), y(3.5f), x(38f), y(2.5f), x(43f), y(4.5f))
+                    cubicTo(x(40f), y(9f), x(34f), y(10f), x(29f), y(7f))
+                    close()
+                }
+                fillAndStroke(leaf)
+            }
+            "qinxian" -> {
+                // 里拉琴：两侧弯柱 + 底边 + 顶梁 + 三根琴弦
+                val frame = Path().apply {
+                    moveTo(x(19f), y(8f))
+                    cubicTo(x(12.5f), y(15f), x(13f), y(25f), x(18f), y(31f))
+                    lineTo(x(38f), y(31f))
+                    cubicTo(x(43f), y(25f), x(43.5f), y(15f), x(37f), y(8f))
+                }
+                drawPath(frame, primary, style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawRoundRect(color = primary.copy(alpha = 0.50f), topLeft = Offset(x(17f), y(6f)),
+                    size = Size(x(22f), y(2.8f)), cornerRadius = CornerRadius(1.4.dp.toPx(), 1.4.dp.toPx()))
+                for (sx in listOf(23f, 28f, 33f)) {
+                    drawLine(primary.copy(alpha = 0.72f), Offset(x(sx), y(9.5f)), Offset(x(sx), y(29.5f)),
+                        strokeWidth = 1.1.dp.toPx(), cap = StrokeCap.Round)
+                }
+            }
+            "muqin" -> {
+                // 木琴：四根由长到短、居中排列的木条
+                val bars = listOf(Triple(10f, 6f, 36f), Triple(13f, 12.4f, 30f), Triple(16f, 18.8f, 24f), Triple(19f, 25.2f, 18f))
+                bars.forEachIndexed { i, (left, top, len) ->
+                    val radius = CornerRadius(2.2.dp.toPx(), 2.2.dp.toPx())
+                    val size = Size(x(len), y(4.4f))
+                    val topLeft = Offset(x(left), y(top))
+                    drawRoundRect(color = if (i % 2 == 0) soft else primary.copy(alpha = 0.34f),
+                        topLeft = topLeft, size = size, cornerRadius = radius)
+                    drawRoundRect(color = primary, topLeft = topLeft, size = size,
+                        cornerRadius = radius, style = Stroke(width = 1.2.dp.toPx()))
+                }
+            }
+            "qipao" -> {
+                // 气泡：一大两小 + 高光
+                drawCircle(color = soft, radius = x(8.6f), center = Offset(x(24f), y(22f)))
+                drawCircle(color = primary, radius = x(8.6f), center = Offset(x(24f), y(22f)),
+                    style = Stroke(width = 1.6.dp.toPx()))
+                drawArc(color = primary.copy(alpha = 0.55f), startAngle = 190f, sweepAngle = 62f, useCenter = false,
+                    topLeft = Offset(x(18.2f), y(16.2f)), size = Size(x(11.6f), y(11.6f)),
+                    style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round))
+                drawCircle(color = primary.copy(alpha = 0.30f), radius = x(3.6f), center = Offset(x(41f), y(11f)))
+                drawCircle(color = primary, radius = x(3.6f), center = Offset(x(41f), y(11f)),
+                    style = Stroke(width = 1.3.dp.toPx()))
+                drawCircle(color = primary.copy(alpha = 0.55f), radius = x(1.9f), center = Offset(x(44f), y(27f)))
+                drawCircle(color = primary.copy(alpha = 0.35f), radius = x(1.3f), center = Offset(x(11f), y(9f)))
             }
         }
     }

@@ -90,14 +90,15 @@ class FeedbackManager(private val context: Context) {
 
         /**
          * 按键音色：default（经典音色，屏幕键盘原音）、mahjong（Rain75 紫薇轴，用户实录）、
-         * qingci（青瓷，清脆瓷质回响）、muyu（木鱼，温润木质敲击）、shuidi（水滴，CC0 实录滴答）、
-         * fengling（风铃，CC0 玻璃清响）；只影响普通键、空格、回车、删除。
-         * 未选音色时软键盘和实体键盘都用 Rain75；「经典音色」是屏幕键盘原音，实体键盘仍用 Rain75。
-         * 青瓷、木鱼、水滴、风铃是完整音色，软硬键盘都跟着选；旧值（如已删的 crisp）与未知值按原规则回退。
+         * qingci（青瓷）、muyu（木鱼）、shuidi（水滴）、fengling（风铃）、cherry（Cherry 原声）、
+         * qinxian（琴弦）、muqin（木琴）、qipao（气泡）；只影响普通键、空格、回车、删除。
+         * 音源与许可见 docs/key-sound-credits.md。未选音色时软键盘和实体键盘都用 Rain75；
+         * 「经典音色」是屏幕键盘原音，实体键盘仍用 Rain75；其余音色软硬键盘都跟着选；
+         * 旧值（如已删的 crisp）与未知值按原规则回退。
          */
         fun resolveKeySoundStyle(stored: String?, hardware: Boolean): String = when (stored) {
             null, "mahjong" -> "mahjong"
-            "qingci", "muyu", "shuidi", "fengling" -> stored
+            "qingci", "muyu", "shuidi", "fengling", "cherry", "qinxian", "muqin", "qipao" -> stored
             else -> if (hardware) "mahjong" else "default"
         }
 
@@ -325,6 +326,23 @@ class FeedbackManager(private val context: Context) {
             soundIds["fengling:delete"] = pool.load(context, R.raw.kb_fengling_delete, 1)
             soundIds["fengling:space"] = pool.load(context, R.raw.kb_fengling_space, 1)
             soundIds["fengling:enter"] = pool.load(context, R.raw.kb_fengling_enter, 1)
+            // Cherry 原声（CC0 键盘实录）、琴弦（CC0 拨弦）、木琴（VCSL CC0 马林巴）、气泡（CC0 水泡）。
+            soundIds["cherry:standard"] = pool.load(context, R.raw.kb_cherry_standard, 1)
+            soundIds["cherry:delete"] = pool.load(context, R.raw.kb_cherry_delete, 1)
+            soundIds["cherry:space"] = pool.load(context, R.raw.kb_cherry_space, 1)
+            soundIds["cherry:enter"] = pool.load(context, R.raw.kb_cherry_enter, 1)
+            soundIds["qinxian:standard"] = pool.load(context, R.raw.kb_qinxian_standard, 1)
+            soundIds["qinxian:delete"] = pool.load(context, R.raw.kb_qinxian_delete, 1)
+            soundIds["qinxian:space"] = pool.load(context, R.raw.kb_qinxian_space, 1)
+            soundIds["qinxian:enter"] = pool.load(context, R.raw.kb_qinxian_enter, 1)
+            soundIds["muqin:standard"] = pool.load(context, R.raw.kb_muqin_standard, 1)
+            soundIds["muqin:delete"] = pool.load(context, R.raw.kb_muqin_delete, 1)
+            soundIds["muqin:space"] = pool.load(context, R.raw.kb_muqin_space, 1)
+            soundIds["muqin:enter"] = pool.load(context, R.raw.kb_muqin_enter, 1)
+            soundIds["qipao:standard"] = pool.load(context, R.raw.kb_qipao_standard, 1)
+            soundIds["qipao:delete"] = pool.load(context, R.raw.kb_qipao_delete, 1)
+            soundIds["qipao:space"] = pool.load(context, R.raw.kb_qipao_space, 1)
+            soundIds["qipao:enter"] = pool.load(context, R.raw.kb_qipao_enter, 1)
             soundIds["voice_start"] = pool.load(context, R.raw.kb_voice_start, 1)
             soundIds["voice_end"] = pool.load(context, R.raw.kb_voice_end, 1)
             soundIds["handwriting_erase"] = pool.load(context, R.raw.kb_handwriting_erase, 1)

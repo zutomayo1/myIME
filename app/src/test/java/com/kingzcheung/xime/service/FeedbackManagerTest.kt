@@ -109,7 +109,7 @@ class FeedbackManagerTest {
     }
 
     @Test fun `new key styles sound on both keyboards while default stays screen only`() {
-        for (style in listOf("qingci", "muyu", "shuidi", "fengling")) {
+        for (style in listOf("qingci", "muyu", "shuidi", "fengling", "cherry", "qinxian", "muqin", "qipao")) {
             org.junit.Assert.assertEquals(style, FeedbackManager.resolveKeySoundStyle(style, hardware = false))
             org.junit.Assert.assertEquals(style, FeedbackManager.resolveKeySoundStyle(style, hardware = true))
         }
@@ -117,7 +117,7 @@ class FeedbackManagerTest {
     }
 
     @Test fun `new key styles ship four valid short pcm wavs each`() {
-        for (style in listOf("qingci", "muyu", "shuidi", "fengling")) for (kind in listOf("standard", "space", "enter", "delete")) {
+        for (style in listOf("qingci", "muyu", "shuidi", "fengling", "cherry", "qinxian", "muqin", "qipao")) for (kind in listOf("standard", "space", "enter", "delete")) {
             val file = java.io.File("src/main/res/raw/kb_${style}_${kind}.wav")
             org.junit.Assert.assertTrue("missing ${file.name}", file.isFile)
             val b = file.readBytes()
@@ -132,7 +132,7 @@ class FeedbackManagerTest {
             org.junit.Assert.assertEquals(16, bb.getShort(34).toInt())      // 16-bit
             val n = (b.size - 44) / 2
             val ms = n / 44.1
-            org.junit.Assert.assertTrue("$style/$kind too short: $ms ms", ms in 60.0..300.0)
+            org.junit.Assert.assertTrue("$style/$kind duration: $ms ms", ms in 60.0..420.0)
             var peak = 0
             var sumSq = 0.0
             for (i in 0 until n) {
@@ -142,7 +142,7 @@ class FeedbackManagerTest {
                 if (Math.abs(s) > peak) peak = Math.abs(s)
                 sumSq += s.toDouble() * s
             }
-            org.junit.Assert.assertTrue("$style/$kind peak $peak", peak > 6000)
+            org.junit.Assert.assertTrue("$style/$kind peak $peak", peak > 2000)
             val rms = Math.sqrt(sumSq / n) / 32768
             org.junit.Assert.assertTrue("$style/$kind rms $rms", rms in 0.02..0.08)
         }

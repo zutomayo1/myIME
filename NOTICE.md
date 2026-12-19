@@ -42,7 +42,7 @@ cd myIME && git checkout <tag>
 - 第三方组件、模型与数据仍按各自许可分发（见 `app/src/main/assets/NOTICE.txt`）：
   - `libcytranslate.so` 来自 GPL-2.0 的 slimt，作为独立动态库随 APK 分发；
   - 部分联想/手写模型与数据为非商业许可（如 MathWriting 为 CC BY-NC-SA 4.0、部分模型为 CC BY-NC-SA），对外发布时请保留相应声明且不得商用未经许可的模型。
-  - 按键音色「水滴」「风铃」使用 Kenney Interface Sounds（CC0 1.0）裁剪后的样本，来源与改动见 [docs/key-sound-credits.md](docs/key-sound-credits.md)；「青瓷」「木鱼」为本项目程序合成。
+  - 按键音色「水滴」「风铃」「琴弦」使用 Kenney Interface Sounds、「Cherry 原声」使用 Unicae Games Keyboard Soundpack #1、「木琴」使用 VCSL 马林巴、「气泡」使用 rubberduck 水泡音效（均为 CC0 1.0 裁剪/调响度后的样本）；「青瓷」「木鱼」为本项目程序合成。来源与改动见 [docs/key-sound-credits.md](docs/key-sound-credits.md)。
 
 ## 联系方式
 
