@@ -60,7 +60,7 @@ internal fun VisualStylePicker(selected: VisualStyle, material: KeyCapMaterial, 
     val selectedId = if (material != KeyCapMaterial.FLAT) material.id else selected.id
     Column(Modifier.settingsSearchAnchor("视觉样式", bleed = 6.dp, bleedVertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SettingsGroupTitle("视觉样式")
-        Text("只改材质，颜色跟随主题。机械键帽 / 果冻玻璃 / 描边 和原有样式共用这一个选择；开了液态玻璃时由液态玻璃接管。",
+        Text("只改材质，颜色跟随主题。开液态玻璃时由它接管。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         KEYBOARD_LOOKS.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

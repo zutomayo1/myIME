@@ -52,12 +52,13 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ThemeSettingsContent(
     onBack: () -> Unit,
-    onThemeChanged: () -> Unit = {}
+    onThemeChanged: () -> Unit = {},
+    onOpenKeycap: () -> Unit = {},
 ) {
     var showIconSettings by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val subPage = if (showIconSettings) "icons" else null
     SettingsSubPages(subPage, onBack = { showIconSettings = false }) { shown ->
-        ThemeSettingsPage(shown, onBack, onThemeChanged,
+        ThemeSettingsPage(shown, onBack, onThemeChanged, onOpenKeycap,
             openIcons = { showIconSettings = true }, closeSubPage = { showIconSettings = false })
     }
 }
@@ -68,6 +69,7 @@ private fun ThemeSettingsPage(
     subPage: String?,
     onBack: () -> Unit,
     onThemeChanged: () -> Unit,
+    onOpenKeycap: () -> Unit,
     openIcons: () -> Unit,
     closeSubPage: () -> Unit,
 ) {
@@ -284,56 +286,14 @@ private fun ThemeSettingsPage(
                 })
             }
 
-            // 视觉样式只有一组卡片（机械键帽 / 果冻玻璃 / 描边也并在这组里），直接放在本页；按键显示（字号、角标、气泡、底部）也属于外观。
+            // 键帽相关的材质、形状、字体、特殊键、贴纸和皮肤包收进「键帽外观」子页，本页只留一个入口。
             item {
-                val skin = com.kingzcheung.xime.ui.theme.KeyboardSkins.current
-                VisualStylePicker(VisualStyles.current, skin.material) { style, material ->
-                    changeAppearance(context, onThemeChanged) {
-                        // 材质和视觉样式互斥：键帽材质选项自带「原有外观」，其它三款样式自带「平面」。
-                        SettingsPreferences.setKeyCapMaterial(context, material)
-                        SettingsPreferences.setVisualStyle(context, style)
-                    }
+                SettingsSection(title = "键帽外观") {
+                    SettingsItem(icon = Icons.Outlined.AutoAwesome, title = "键帽外观",
+                        subtitle = "材质、形状、字体、特殊键、贴纸等",
+                        onClick = onOpenKeycap, showArrow = true)
                 }
             }
-            item {
-                val capsuleOutline = com.kingzcheung.xime.ui.theme.KeyboardSkins.current.outline ==
-                    com.kingzcheung.xime.ui.theme.KeyCapOutline.CAPSULE
-                KeyShapePicker(com.kingzcheung.xime.ui.theme.KeyShapes.current, capsule = capsuleOutline,
-                    onSelect = { shape ->
-                        changeAppearance(context, onThemeChanged) {
-                            SettingsPreferences.setKeyShape(context, shape)
-                            // 胶囊是按键形状滑块的第五档；选回四档圆角就是经典轮廓。
-                            if (capsuleOutline) SettingsPreferences.setKeyCapOutline(
-                                context, com.kingzcheung.xime.ui.theme.KeyCapOutline.CLASSIC)
-                        }
-                    },
-                    onSelectCapsule = {
-                        changeAppearance(context, onThemeChanged) {
-                            SettingsPreferences.setKeyCapOutline(context, com.kingzcheung.xime.ui.theme.KeyCapOutline.CAPSULE)
-                        }
-                    })
-            }
-            item {
-                val skin = com.kingzcheung.xime.ui.theme.KeyboardSkins.current
-                SpecialKeyStylePicker(
-                    specialShape = skin.specialShape,
-                    spaceGlyph = skin.spaceGlyph,
-                    enterIcon = skin.enterIcon,
-                    shiftIcon = skin.shiftIcon,
-                    onSpecialShape = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setSpecialKeyShape(context, v) } },
-                    onSpaceGlyph = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setSpaceGlyphStyle(context, v) } },
-                    onEnterIcon = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setEnterIconStyle(context, v) } },
-                    onShiftIcon = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setShiftIconStyle(context, v) } },
-                )
-            }
-            item {
-                val skin = com.kingzcheung.xime.ui.theme.KeyboardSkins.current
-                SpecialKeyAccentSetting(skin.specialAccent) { on ->
-                    changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapSpecialAccentEnabled(context, on) }
-                }
-            }
-            item { KeyStickerPicker() }
-            item { KeySkinPackSettings(onImported = { onThemeChanged() }) }
             item { KeyboardAppearanceSettings() }
             item {
                 SettingsSection(title = "桌面图标") {

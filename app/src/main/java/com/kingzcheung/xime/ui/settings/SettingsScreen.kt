@@ -240,7 +240,14 @@ fun SettingsScreen(
         composable(SettingsRoutes.Theme) {
             ThemeSettingsContent(
                 onBack = { navController.popBackStack() },
-                onThemeChanged = onThemeChanged
+                onThemeChanged = onThemeChanged,
+                onOpenKeycap = { navController.navigate(SettingsRoutes.Keycap) },
+            )
+        }
+        composable(SettingsRoutes.Keycap) {
+            KeycapStyleContent(
+                onBack = { navController.popBackStack() },
+                onThemeChanged = onThemeChanged,
             )
         }
         composable(SettingsRoutes.SettingsStyle) {
