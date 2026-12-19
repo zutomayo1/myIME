@@ -3,39 +3,51 @@ package com.kingzcheung.xime.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kingzcheung.xime.ui.i18n.Text
 import com.kingzcheung.xime.ui.theme.EnterIconStyle
 import com.kingzcheung.xime.ui.theme.ShiftIconStyle
 import com.kingzcheung.xime.ui.theme.SpaceGlyphStyle
-import com.kingzcheung.xime.ui.theme.SpecialKeyLooks
 import com.kingzcheung.xime.ui.theme.SpecialKeyShape
 
-/**
- * 特殊键造型：整块特殊键（空格 / 回车 / 删除 / Shift / 语言、数字、符号功能键）按一套预设一起换：
- * 轮廓、空格图案、回车图标、Shift 图标同时生效，不是四个各自独立的选择。
- */
+/** 特殊键造型：一个块里放四行（轮廓 / 空格 / 回车图标 / Shift 图标），块内不写说明，选项标题自己说明。 */
 @Composable
 internal fun SpecialKeyStylePicker(
     specialShape: SpecialKeyShape,
     spaceGlyph: SpaceGlyphStyle,
     enterIcon: EnterIconStyle,
     shiftIcon: ShiftIconStyle,
-    onLook: (com.kingzcheung.xime.ui.theme.SpecialKeyLook) -> Unit,
+    onSpecialShape: (SpecialKeyShape) -> Unit,
+    onSpaceGlyph: (SpaceGlyphStyle) -> Unit,
+    onEnterIcon: (EnterIconStyle) -> Unit,
+    onShiftIcon: (ShiftIconStyle) -> Unit,
 ) {
-    val matched = SpecialKeyLooks.matching(specialShape, spaceGlyph, enterIcon, shiftIcon)
-    val options = remember(matched) { SpecialKeyLooks.all.map { it.id } + if (matched == null) listOf("custom") else emptyList() }
-    Column(Modifier.settingsSearchAnchor("特殊键造型").fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SettingsGroupTitle("特殊键造型")
-        SettingsSegmented(options, matched?.id ?: "custom",
-            { id -> SpecialKeyLooks.byId(id)?.title ?: "自定义" }, "special-key-look") { id ->
-            SpecialKeyLooks.byId(id)?.let(onLook)
+    SettingsSection(title = "特殊键造型") {
+        Column(Modifier.settingsSearchAnchor("特殊键造型").fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SpecialKeyStyleRow("轮廓", SpecialKeyShape.entries, specialShape, "special-shape", { it.title }, onSpecialShape)
+            SpecialKeyStyleRow("空格", SpaceGlyphStyle.entries, spaceGlyph, "special-space-glyph", { it.title }, onSpaceGlyph)
+            SpecialKeyStyleRow("回车图标", EnterIconStyle.entries, enterIcon, "special-enter-icon", { it.title }, onEnterIcon)
+            SpecialKeyStyleRow("Shift 图标", ShiftIconStyle.entries, shiftIcon, "special-shift-icon", { it.title }, onShiftIcon)
         }
-        Text("轮廓、空格、回车、Shift 成套换。",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun <T> SpecialKeyStyleRow(
+    title: String,
+    options: List<T>,
+    selected: T,
+    tag: String,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge)
+        SettingsSegmented(options, selected, label, tag) { onSelect(it) }
     }
 }

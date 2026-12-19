@@ -93,27 +93,6 @@ enum class ShiftIconStyle(val id: String, val title: String) {
     }
 }
 
-/** 「特殊键造型」是整套换的：一个预设同时定轮廓、空格图案、回车图标、Shift 图标。 */
-data class SpecialKeyLook(
-    val id: String,
-    val title: String,
-    val shape: SpecialKeyShape,
-    val space: SpaceGlyphStyle,
-    val enter: EnterIconStyle,
-    val shift: ShiftIconStyle,
-)
-
-object SpecialKeyLooks {
-    val all: List<SpecialKeyLook> = listOf(
-        SpecialKeyLook("follow", "跟随键帽", SpecialKeyShape.FOLLOW, SpaceGlyphStyle.DEFAULT, EnterIconStyle.AUTO, ShiftIconStyle.ARROW),
-        SpecialKeyLook("paw", "猫爪", SpecialKeyShape.CAPSULE, SpaceGlyphStyle.PAW, EnterIconStyle.RETURN, ShiftIconStyle.TEXT),
-        SpecialKeyLook("minimal", "极简", SpecialKeyShape.CAPSULE, SpaceGlyphStyle.LINE, EnterIconStyle.RETURN, ShiftIconStyle.TEXT),
-    )
-    fun byId(id: String?): SpecialKeyLook? = all.firstOrNull { it.id == id }
-    fun matching(shape: SpecialKeyShape, space: SpaceGlyphStyle, enter: EnterIconStyle, shift: ShiftIconStyle): SpecialKeyLook? =
-        all.firstOrNull { it.shape == shape && it.space == space && it.enter == enter && it.shift == shift }
-}
-
 data class KeyboardSkinSpec(
     val outline: KeyCapOutline = KeyCapOutline.CLASSIC,
     val material: KeyCapMaterial = KeyCapMaterial.FLAT,
