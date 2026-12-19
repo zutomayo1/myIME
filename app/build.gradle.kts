@@ -26,6 +26,9 @@ apply(from = "build-logic/tasks-char-coverage.gradle.kts")
 apply(from = "build-logic/tasks-t9-grammar.gradle.kts")
 apply(from = "build-logic/tasks-rime-manifest.gradle.kts")
 
+// 要打进包的 ABI：ndk.abiFilters 与 splits 共用这一份，改一处即可（双 ABI 构建只改这里）。
+val deliveryAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+
 // 安装包里只带每个插件目录里写的当前版本（G9b）；旧版本还在 store/plugins/packages 里给商店下载，不进 APK。
 val preparePluginMarket by tasks.registering(Sync::class) {
     val store = rootProject.file("store/plugins")
@@ -48,18 +51,6 @@ fun currentPluginPackages(index: String): List<String> =
             .firstOrNull { it.endsWith("-$current.xipk") }
     }
 tasks.named("preBuild").configure { dependsOn(preparePluginMarket) }
-
-// 关于 › 更新内容：发 Release 用的 docs/<x.y.z>.md 一起打进安装包，看说明不联网。
-val prepareReleaseNotes by tasks.registering(Sync::class) {
-    from(rootProject.file("docs")) {
-        include("*.md")
-        eachFile { if (!name.matches(Regex("""\d+\.\d+\.\d+\.md"""))) exclude() }
-        into("release-notes")
-    }
-    includeEmptyDirs = false
-    into(layout.buildDirectory.dir("generated/release-notes-assets"))
-}
-tasks.named("preBuild").configure { dependsOn(prepareReleaseNotes) }
 
 // 获取 Git 提交哈希
 fun getGitHash(): String {
@@ -137,7 +128,7 @@ android {
 
         // NDK 配置
         ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            abiFilters += deliveryAbis
         }
 
         // 构建信息
@@ -313,16 +304,30 @@ android {
         checkDependencies = true
     }
 
-    // 分架构打包
+    // 分架构打包：与 ndk.abiFilters 同一份 ABI 清单，临时改 deliveryAbis 不会留下其他架构的残包
     splits {
         abi {
             isEnable = true
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            include(*deliveryAbis.toTypedArray())
             isUniversalApk = true
         }
     }
 }
+
+// 关于 › 更新内容：只打当前交付版本这一份 docs/<x.y.z>.md（与 release-notes 资源目录同名）。
+val releaseNotesVersion = providers.gradleProperty("versionName").orNull
+    ?.takeIf { it.matches(Regex("""\d+\.\d+\.\d+""")) }
+    ?: android.defaultConfig.versionName
+val prepareReleaseNotes by tasks.registering(Sync::class) {
+    from(rootProject.file("docs")) {
+        include("$releaseNotesVersion.md")
+        into("release-notes")
+    }
+    includeEmptyDirs = false
+    into(layout.buildDirectory.dir("generated/release-notes-assets"))
+}
+tasks.named("preBuild").configure { dependsOn(prepareReleaseNotes) }
 
 android.applicationVariants.all {
     val appName = "ZutoIME"
