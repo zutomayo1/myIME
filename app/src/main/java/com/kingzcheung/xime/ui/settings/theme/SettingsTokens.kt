@@ -89,6 +89,8 @@ data class SettingsTokens(
     val brandGradient: List<Color> = emptyList(),
     /** 各分组的图标底板配色；为空时统一用 secondaryContainer。 */
     val accentPalette: List<SettingsAccent> = emptyList(),
+    /** 一行一值：有右侧状态值的行不再铺第二行说明，状态值直接跟在标题右边。 */
+    val trailingValueRows: Boolean = false,
 )
 
 val LocalSettingsTokens = staticCompositionLocalOf { M3VibrantPalette.light }

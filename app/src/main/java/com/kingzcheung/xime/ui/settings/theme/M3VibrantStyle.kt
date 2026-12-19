@@ -10,8 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,6 +39,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +48,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
@@ -83,6 +93,7 @@ internal object M3VibrantPalette {
         rowTitleSize = 17f,
         rowSubtitleSize = 13f,
         sectionSpacing = 18.dp,
+        trailingValueRows = true,
         brandGradient = listOf(c(0xFF2F7CF6), c(0xFF7B5BF0)),
         accentPalette = listOf(
             SettingsAccent(c(0xFFD8E2FF), c(0xFF004396)),
@@ -116,6 +127,7 @@ internal object M3VibrantPalette {
         rowTitleSize = 17f,
         rowSubtitleSize = 13f,
         sectionSpacing = 18.dp,
+        trailingValueRows = true,
         brandGradient = listOf(c(0xFF4C8DFF), c(0xFF9C7BFF)),
         accentPalette = listOf(
             SettingsAccent(c(0xFF1E3A6B), c(0xFFCFE0FF)),
@@ -262,6 +274,54 @@ internal class M3VibrantStyle : M3StyleBase() {
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = tokens.pageSubtitleSize.sp),
                     color = tokens.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+
+    /** 流光顶部条：滚动后出现的玻璃条 + 品牌标识，和子页面顶栏同一套。 */
+    @Composable
+    override fun HomeTopBar(listState: LazyListState, title: String) {
+        val tokens = LocalSettingsTokens.current
+        val collapse = remember(listState) {
+            derivedStateOf {
+                if (listState.firstVisibleItemIndex > 0) 1f
+                else (listState.firstVisibleItemScrollOffset / 140f).coerceIn(0f, 1f)
+            }
+        }
+        val progress by animateFloatAsState(collapse.value, tween(140), label = "vibrant-home-bar")
+        if (progress <= 0.02f) return
+        val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(tokens.card.copy(alpha = 0.86f * progress))
+                .qyinGlass(fill = tokens.card, dark = tokens.dark, kind = QyinGlassKind.Surface, corner = 0.dp)
+                .drawBehind {
+                    drawLine(
+                        color = tokens.cardBorder.copy(alpha = 0.9f * progress),
+                        start = Offset(0f, size.height - 0.5f),
+                        end = Offset(size.width, size.height - 0.5f),
+                        strokeWidth = 1f,
+                    )
+                },
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = statusBar)
+                    .height(56.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BrandMark(20.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    title,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tokens.onSurface.copy(alpha = progress),
+                    maxLines = 1,
                 )
             }
         }

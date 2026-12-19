@@ -230,7 +230,8 @@ fun SettingsItem(
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp, fontWeight = tokens.rowTitleWeight),
                 color = tokens.onSurface
             )
-            if (subtitle.isNotEmpty()) Text(
+            // 一行一值：已经有右侧状态值时不再铺第二行说明，标题和值并排更干净。
+            if (subtitle.isNotEmpty() && !(tokens.trailingValueRows && status != null)) Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp, fontWeight = tokens.rowSubtitleWeight),
                 color = tokens.onSurfaceVariant
