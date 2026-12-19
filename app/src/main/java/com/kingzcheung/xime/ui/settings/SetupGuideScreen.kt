@@ -293,13 +293,14 @@ internal fun SetupGuideContent(
                         subtitle = "需下载 ${SetupGuidePlanner.mbText(plan.downloadBytes)}。关闭后将在连接 Wi-Fi 时自动下载。",
                         checked = allowMetered, tag = "setup-metered", onCheckedChange = onAllowMetered)
                 }
-                Button(onClick = onApply, enabled = !applying,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-guide-apply")) {
+                QyinCapsuleButton(onClick = onApply, enabled = !applying,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-guide-apply"),
+                    accent = MaterialTheme.colorScheme.primary, foreground = MaterialTheme.colorScheme.onSurface) {
                     if (applying) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
-                        Text("正在整理…", style = GuideText.optionTitle())
-                    } else Text("按推荐设置", style = GuideText.optionTitle())
+                        Text("正在整理…", style = GuideText.optionTitle(), color = MaterialTheme.colorScheme.onSurface)
+                    } else Text("按推荐设置", style = GuideText.optionTitle(), color = MaterialTheme.colorScheme.primary)
                 }
                 Text("以后可以随时重新设置。",
                     style = GuideText.note(), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -697,7 +698,10 @@ private fun ResultSection(result: SetupGuide.Result, onDone: () -> Unit, onOpenM
         }
     }
     onOpenMore?.let { MoreEntry(it) }
-    Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("完成", style = GuideText.optionTitle()) }
+    QyinCapsuleButton(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        accent = MaterialTheme.colorScheme.primary, foreground = MaterialTheme.colorScheme.onSurface) {
+        Text("完成", style = GuideText.optionTitle(), color = MaterialTheme.colorScheme.primary)
+    }
 }
 
 /** 推荐配置页底部、完成页上的入口：主题色边框的整行卡片，和完成按钮分开，看得出是可选的。 */
@@ -772,8 +776,9 @@ internal fun SetupMoreContent(
                         result.forEach { Text(it, color = MaterialTheme.colorScheme.onPrimaryContainer, style = GuideText.body()) }
                     }
                 }
-                Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-more-done")) {
-                    Text("完成", style = GuideText.optionTitle())
+                QyinCapsuleButton(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-more-done"),
+                    accent = MaterialTheme.colorScheme.primary, foreground = MaterialTheme.colorScheme.onSurface) {
+                    Text("完成", style = GuideText.optionTitle(), color = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.height(24.dp))
             } else {
@@ -804,8 +809,9 @@ internal fun SetupMoreContent(
                     }
                 }
                 val changed = facts.current != answers
-                Button(onClick = onApply, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-more-apply")) {
-                    Text(if (changed) "完成" else "跳过", style = GuideText.optionTitle())
+                QyinCapsuleButton(onClick = onApply, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-more-apply"),
+                    accent = MaterialTheme.colorScheme.primary, foreground = MaterialTheme.colorScheme.onSurface) {
+                    Text(if (changed) "完成" else "跳过", style = GuideText.optionTitle(), color = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.height(24.dp))
             }

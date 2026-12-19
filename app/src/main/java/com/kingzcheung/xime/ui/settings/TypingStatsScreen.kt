@@ -201,11 +201,18 @@ private fun DailyCard(stats: TypingStatsData, today: Int) {
 
 @Composable
 private fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
-    Text(text, style = MaterialTheme.typography.labelLarge,
-        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.clip(RoundedCornerShape(50))
-            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp))
+    val colors = MaterialTheme.colorScheme
+    QyinCapsuleButton(
+        onClick = onClick,
+        modifier = Modifier.height(30.dp),
+        accent = colors.primary,
+        foreground = colors.onSurface,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge,
+            color = if (selected) colors.primary else colors.onSurface,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp))
+    }
 }
 
 @Composable

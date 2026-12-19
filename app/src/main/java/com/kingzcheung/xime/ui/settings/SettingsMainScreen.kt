@@ -244,19 +244,11 @@ private fun SettingsTabsNavBar(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    backdropLayer: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
-    blurLayer: androidx.compose.ui.graphics.layer.GraphicsLayer? = null,
-    useBackdropBlur: Boolean = false,
-    rootOrigin: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset.Zero,
 ) {
     LiquidGlassDock(
         selected = selected,
         onSelect = onSelect,
         items = settingsTabItems,
-        backdropLayer = backdropLayer,
-        blurLayer = blurLayer,
-        useBackdropBlur = useBackdropBlur,
-        rootOrigin = rootOrigin,
         modifier = modifier,
     )
 }
@@ -317,29 +309,7 @@ fun SettingsMainTabsContent(
         )
     }
 
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val backdropLayer = rememberGraphicsLayer()
-    val blurLayer = rememberGraphicsLayer()
-    val useBackdropBlur = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
-    val blurPx = with(density) { 15.6.dp.toPx() }
-    if (useBackdropBlur) {
-        blurLayer.renderEffect = remember(blurPx, tokens.dark) {
-            buildGlassBackdropEffect(blurPx, if (tokens.dark) 1.925f else 2.1f)
-        }
-    }
-    var rootOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-
     Box(Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier.fillMaxSize()
-                .onGloballyPositioned { rootOrigin = it.positionInRoot() }
-                .drawWithContent {
-                    val layerSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())
-                    backdropLayer.record(this, layoutDirection, layerSize) { this@drawWithContent.drawContent() }
-                    drawLayer(backdropLayer)
-                    if (useBackdropBlur && android.os.Build.VERSION.SDK_INT < 33) blurLayer.record(this, layoutDirection, layerSize) { drawLayer(backdropLayer) }
-                }
-        ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 124.dp),
@@ -526,15 +496,10 @@ fun SettingsMainTabsContent(
                 }
             }
         }
-        }
         SettingsTabsNavBar(
             selected = tab,
             onSelect = { tab = it; if (it != 0) searchQuery = "" },
             modifier = Modifier.align(Alignment.BottomCenter),
-            backdropLayer = backdropLayer,
-            blurLayer = blurLayer,
-            useBackdropBlur = useBackdropBlur,
-            rootOrigin = rootOrigin,
         )
     }
 }

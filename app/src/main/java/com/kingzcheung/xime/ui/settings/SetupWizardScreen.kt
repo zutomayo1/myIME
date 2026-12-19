@@ -400,24 +400,32 @@ internal fun SetupWizardContent(
 @Composable
 private fun WizardButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
     val tokens = LocalSettingsTokens.current
-    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 46.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = tokens.primary, contentColor = tokens.onPrimary,
-            disabledContainerColor = tokens.field, disabledContentColor = tokens.outline),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)) {
-        Text(text, fontWeight = FontWeight.Medium)
+    QyinCapsuleButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 46.dp),
+        accent = tokens.primary,
+        foreground = tokens.onSurface,
+        backdropColor = tokens.card,
+    ) {
+        Text(text, color = if (enabled) tokens.primary else tokens.outline, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
     }
 }
 
 @Composable
 private fun WizardOutlinedButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
     val tokens = LocalSettingsTokens.current
-    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 46.dp),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, if (enabled) tokens.outlineVariant else tokens.outlineVariant.copy(alpha = 0.5f)),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = tokens.primary, disabledContentColor = tokens.outline),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)) {
-        Text(text, fontWeight = FontWeight.Medium)
+    QyinCapsuleButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 46.dp),
+        accent = tokens.primary,
+        foreground = tokens.onSurface,
+        backdropColor = tokens.card,
+    ) {
+        Text(text, color = if (enabled) tokens.primary else tokens.outline, fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
     }
 }
 

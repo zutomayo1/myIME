@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -231,15 +232,14 @@ internal fun KeyboardSettingsScaffold(
                 }
               }
               if (floatingButton) {
-                FilledTonalButton(
+                QyinCapsuleButton(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = SHOW_KEYBOARD_BUTTON_MARGIN)
                         .fillMaxWidth(0.54f).widthIn(max = 280.dp).heightIn(min = 48.dp).testTag("show-keyboard-button"),
-                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurface),
-                    // 浮在列表上面：带一点阴影，和后面滚过的设置分得开。
-                    elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 3.dp, pressedElevation = 3.dp),
+                    accent = MaterialTheme.colorScheme.primary,
+                    foreground = MaterialTheme.colorScheme.onSurface,
+                    backdropColor = MaterialTheme.colorScheme.surface,
                     onClick = {
-                        // 已选中 CyIME：直接打开试打框，键盘弹出就能打字。
+                        // 已选中 Zuto：直接打开试打框，键盘弹出就能打字。
                         when {
                             selected -> typing = true
                             enabled -> imm?.showInputMethodPicker()
@@ -247,7 +247,8 @@ internal fun KeyboardSettingsScaffold(
                         }
                         autoShow = true
                     },
-                ) { Text(if (selected) "显示键盘" else if (enabled) "选择 Zuto" else "启用 Zuto") }
+                ) { Text(if (selected) "显示键盘" else if (enabled) "选择 Zuto" else "启用 Zuto",
+                    color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium) }
               }
             }
         }

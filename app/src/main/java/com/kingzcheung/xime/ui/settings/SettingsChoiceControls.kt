@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -34,6 +36,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.ui.i18n.Text
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
+import com.qyin.liquidglass.compose.GlassSlider
+import com.qyin.liquidglass.compose.GlassTabs
 import kotlin.math.roundToInt
 
 /**
@@ -74,33 +79,30 @@ internal fun <T> SettingsSegmented(
     key: (T) -> String = { it.toString() },
     onSelect: (T) -> Unit,
 ) {
+    if (options.isEmpty()) return
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(50)
-    val divider = colors.outlineVariant
-    Row(modifier.fillMaxWidth().heightIn(min = 40.dp).clip(shape)
-        .border(1.dp, colors.outlineVariant, shape).selectableGroup().testTag(tag),
-        horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-        options.forEachIndexed { index, option ->
-            val on = option == selected
-            val background by animateColorAsState(if (on) colors.secondaryContainer else colors.surface.copy(alpha = 0f),
-                label = "segment")
-            Box(Modifier.weight(1f).heightIn(min = 40.dp)
-                .background(background)
-                // 格与格之间一条短竖线；选中的格两边不画，底色自己分开。
-                .then(if (index > 0 && !on && options[index - 1] != selected) Modifier.drawBehind {
-                    drawLine(divider, Offset(0f, size.height * .25f), Offset(0f, size.height * .75f), 1.dp.toPx())
-                } else Modifier)
-                .selectable(on, enabled = enabled, role = Role.RadioButton) { if (!on) onSelect(option) }
-                .testTag("$tag:${key(option)}")
-                .padding(horizontal = 4.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = when {
-                        !enabled -> colors.onSurface.copy(alpha = .38f)
-                        on -> colors.onSecondaryContainer
-                        else -> colors.onSurfaceVariant
-                    })
-            }
+    val tokens = LocalSettingsTokens.current
+    val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
+    val style = rememberQyinStyle(accent = colors.primary, foreground = colors.onSurface)
+    GlassTabs(
+        count = options.size,
+        selected = selectedIndex,
+        onSelect = { index -> if (options[index] != selected) onSelect(options[index]) },
+        enabled = { enabled },
+        modifier = modifier.fillMaxWidth().height(46.dp).testTag(tag),
+        style = style,
+        backdrop = rememberQyinBackdrop(tokens.card),
+        slotModifier = { index -> Modifier.testTag("$tag:${key(options[index])}") },
+    ) { index ->
+        val on = options[index] == selected
+        Box(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text(label(options[index]), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
+                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                color = when {
+                    !enabled -> colors.onSurface.copy(alpha = .38f)
+                    on -> colors.onSecondaryContainer
+                    else -> colors.onSurfaceVariant
+                })
         }
     }
 }
@@ -124,31 +126,35 @@ internal fun <T> SettingsStepSlider(
 ) {
     val index = options.indexOf(value).coerceAtLeast(0)
     val last = (options.size - 1).coerceAtLeast(1)
-    // Material3 Slider 点选轨道或快速松手时，onValueChange 与 onValueChangeFinished 会在重组前同步先后触发；
-    // 不能在 onValueChangeFinished 里直接读按值捕获的旧 index（同 GitHub #128）。
-    var latestIndex by remember { mutableIntStateOf(index) }
-    SideEffect { latestIndex = index }
     val currentOptions by rememberUpdatedState(options)
     val currentOnChange by rememberUpdatedState(onChange)
     val currentOnCommit by rememberUpdatedState(onCommit)
+    val colors = MaterialTheme.colorScheme
+    val tokens = LocalSettingsTokens.current
+    val style = rememberQyinStyle(accent = colors.primary, foreground = colors.onSurface)
+    val backdrop = rememberQyinBackdrop(tokens.card)
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             start()
-            Slider(
+            GlassSlider(
                 value = index.toFloat(),
                 onValueChange = { raw ->
-                    if (currentOptions.isEmpty()) return@Slider
-                    val next = raw.roundToInt().coerceIn(0, currentOptions.lastIndex)
-                    latestIndex = next
-                    currentOnChange(currentOptions[next])
+                    if (currentOptions.isNotEmpty()) {
+                        val next = raw.roundToInt().coerceIn(0, currentOptions.lastIndex)
+                        currentOnChange(currentOptions[next])
+                    }
                 },
-                onValueChangeFinished = {
-                    if (currentOptions.isEmpty()) return@Slider
-                    currentOnCommit(currentOptions[latestIndex.coerceIn(0, currentOptions.lastIndex)])
+                onCommit = { raw ->
+                    if (currentOptions.isNotEmpty()) {
+                        val next = raw.roundToInt().coerceIn(0, currentOptions.lastIndex)
+                        currentOnCommit(currentOptions[next])
+                    }
                 },
                 valueRange = 0f..last.toFloat(),
                 steps = (options.size - 2).coerceAtLeast(0),
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp).testTag(tag),
+                style = style,
+                backdrop = backdrop,
             )
             end()
         }
