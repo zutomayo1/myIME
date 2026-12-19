@@ -316,6 +316,7 @@ private fun ThemeSettingsPage(
                     },
                 )
             }
+            item { KeySkinPackSettings(onImported = { onThemeChanged() }) }
             item { KeyboardAppearanceSettings() }
             item {
                 SettingsSection(title = "桌面图标") {

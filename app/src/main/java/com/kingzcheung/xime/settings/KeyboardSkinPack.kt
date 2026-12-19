@@ -1,0 +1,146 @@
+package com.kingzcheung.xime.settings
+
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.core.content.FileProvider
+import com.kingzcheung.xime.ui.theme.KeyCapMaterial
+import com.kingzcheung.xime.ui.theme.KeyCapOutline
+import com.kingzcheung.xime.ui.theme.KeyShape
+import com.kingzcheung.xime.ui.theme.KeyboardPanelOutline
+import com.kingzcheung.xime.ui.theme.KeyboardThemes
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+/** 皮肤包里 skin.json 的内容。字段用稳定 id（不是显示名），缺省值等于当前默认外观。 */
+@Serializable
+data class SkinPackDocument(
+    val format: String = KeyboardSkinPack.FORMAT,
+    val version: Int = KeyboardSkinPack.VERSION,
+    val name: String = KeyboardSkinPack.DEFAULT_NAME,
+    val outline: String = KeyCapOutline.CLASSIC.id,
+    val material: String = KeyCapMaterial.FLAT.id,
+    val panel: String = KeyboardPanelOutline.DEFAULT.id,
+    val specialAccent: Boolean = false,
+    val keyShape: String = KeyShape.ROUNDED.id,
+)
+
+/**
+ * 键帽皮肤包：zip 里一份 skin.json（UTF-8），记录键帽轮廓、材质、面板轮廓、特殊键强调描边和按键形状。
+ * 只打形态参数，颜色/背景仍跟当前主题走。导出的 zip 在 files/skins/export/，走 FileProvider 分享。
+ */
+object KeyboardSkinPack {
+    const val FORMAT = "zuto-keyboard-skin"
+    const val VERSION = 1
+    const val DEFAULT_NAME = "我的键帽皮肤"
+    const val ENTRY_NAME = "skin.json"
+    private const val MAX_DOCUMENT_BYTES = 64 * 1024
+    private const val MAX_ZIP_BYTES = 512 * 1024
+    private val json = Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true }
+
+    fun encode(doc: SkinPackDocument): String = json.encodeToString(SkinPackDocument.serializer(), doc)
+
+    /** 解析并校验 skin.json；任何不认识的枚举 id 或格式/版本不对都抛 [IllegalArgumentException]。 */
+    fun decode(text: String): SkinPackDocument {
+        val doc = json.decodeFromString(SkinPackDocument.serializer(), text)
+        require(doc.format == FORMAT) { "不是 Zuto 键帽皮肤包（format=${doc.format}）" }
+        require(doc.version == VERSION) { "不支持这个皮肤包版本（v${doc.version}，需要 v$VERSION）" }
+        require(doc.outline in KeyCapOutline.entries.map { it.id }) { "未知的键帽轮廓：${doc.outline}" }
+        require(doc.material in KeyCapMaterial.entries.map { it.id }) { "未知的键帽材质：${doc.material}" }
+        require(doc.panel in KeyboardPanelOutline.entries.map { it.id }) { "未知的键盘面板轮廓：${doc.panel}" }
+        require(doc.keyShape in KeyShape.entries.map { it.id }) { "未知的按键形状：${doc.keyShape}" }
+        return doc.copy(name = doc.name.trim().ifBlank { DEFAULT_NAME }.take(40))
+    }
+
+    /** 从 zip 字节里找 skin.json（忽略目录、大小写），读出来校验。 */
+    fun readZip(bytes: ByteArray): SkinPackDocument {
+        require(bytes.size <= MAX_ZIP_BYTES) { "皮肤包超过 ${MAX_ZIP_BYTES / 1024} KB 上限" }
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory && entry.name.substringAfterLast('/').equals(ENTRY_NAME, ignoreCase = true)) {
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(4096)
+                    while (true) {
+                        val n = zip.read(buf)
+                        if (n < 0) break
+                        if (out.size() + n > MAX_DOCUMENT_BYTES) throw IllegalArgumentException("skin.json 超过 64 KB 上限")
+                        out.write(buf, 0, n)
+                    }
+                    return decode(out.toString(Charsets.UTF_8.name()))
+                }
+                entry = zip.nextEntry
+            }
+        }
+        throw IllegalArgumentException("皮肤包里没有 skin.json")
+    }
+
+    /** 把当前形态设置打包成 zip 放在 files/skins/export/。 */
+    fun export(context: Context): File {
+        val doc = SkinPackDocument(
+            name = DEFAULT_NAME,
+            outline = SettingsPreferences.getKeyCapOutline(context).id,
+            material = SettingsPreferences.getKeyCapMaterial(context).id,
+            panel = SettingsPreferences.getKeyboardPanelOutline(context).id,
+            specialAccent = SettingsPreferences.isKeyCapSpecialAccentEnabled(context),
+            keyShape = SettingsPreferences.getKeyShape(context).id,
+        )
+        val dir = File(File(context.filesDir, "skins"), "export")
+        dir.mkdirs()
+        val out = File(dir, "zuto-keyboard-skin.zip")
+        ZipOutputStream(out.outputStream().buffered()).use { zip ->
+            zip.putNextEntry(ZipEntry(ENTRY_NAME))
+            zip.write(encode(doc).toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+        return out
+    }
+
+    /** 分享导出的皮肤包（Android 15 分享面板需要 ClipData 才能读 FileProvider）。 */
+    fun share(context: Context): Boolean = runCatching {
+        val out = export(context)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", out)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/zip"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri("skin", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(intent, "分享键帽皮肤").apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            clipData = intent.clipData
+        }
+        context.startActivity(chooser)
+        true
+    }.getOrDefault(false)
+
+    /** 读用户选的 zip、校验、套用为当前皮肤；返回皮肤名。 */
+    fun import(context: Context, uri: Uri): Result<String> = runCatching {
+        val input = context.contentResolver.openInputStream(uri) ?: error("无法读取这个文件")
+        val bytes = input.use { stream ->
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(8192)
+            while (true) {
+                val n = stream.read(buf)
+                if (n < 0) break
+                if (out.size() + n > MAX_ZIP_BYTES) throw IllegalArgumentException("皮肤包超过 ${MAX_ZIP_BYTES / 1024} KB 上限")
+                out.write(buf, 0, n)
+            }
+            out.toByteArray()
+        }
+        val doc = readZip(bytes)
+        SettingsPreferences.setKeyCapOutline(context, KeyCapOutline.fromId(doc.outline))
+        SettingsPreferences.setKeyCapMaterial(context, KeyCapMaterial.fromId(doc.material))
+        SettingsPreferences.setKeyboardPanelOutline(context, KeyboardPanelOutline.fromId(doc.panel))
+        SettingsPreferences.setKeyCapSpecialAccentEnabled(context, doc.specialAccent)
+        SettingsPreferences.setKeyShape(context, KeyShape.fromId(doc.keyShape))
+        KeyboardThemes.reload(context)
+        doc.name
+    }
+}

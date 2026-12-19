@@ -378,6 +378,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("视觉样式", theme, SettingsRoutes.Theme, "样式 圆角 扁平 立体 材质"),
         SettingsSearchEntry("按键形状", theme, SettingsRoutes.Theme, "形状 圆角 方形 方角 直角 方块 键帽 按键外形 iOS"),
         SettingsSearchEntry("键帽材质", theme, SettingsRoutes.Theme, "键帽 材质 轮廓 胶囊 机械键帽 果冻玻璃 描边 立体 形状 面板 直角 大圆角 特殊键 强调", section = "键帽材质"),
+        SettingsSearchEntry("皮肤包", theme, SettingsRoutes.Theme, "皮肤包 皮肤 导入 导出 分享 键帽 皮肤 zip 皮肤文件", section = "皮肤包"),
         SettingsSearchEntry("按键字号", theme, SettingsRoutes.Theme, "字号 字体 文字大小 按键文字 字体大小"),
         SettingsSearchEntry("盲打模式", theme, SettingsRoutes.Theme, "盲打 空白键帽 隐藏字母 数字 角标 按键文字 无字键盘"),
         SettingsSearchEntry("键帽字母大小写", theme, SettingsRoutes.Theme, "大写 小写 大小写 字母 键帽 按键文字 显示 干净 简洁 中英 中文 英文 分辨 区分 搜狗 盲打 大写QWER 字母键显示大写 中文键盘字母显示大写"),
