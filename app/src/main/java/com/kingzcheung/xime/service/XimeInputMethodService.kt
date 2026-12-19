@@ -1217,12 +1217,12 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         when {
             result.typed -> Unit
             result.copied -> voiceRecognitionHandler.showVoiceNotice(
-                "${result.computer ?: "电脑"} 上当前不是 CyIME 输入框，已放到电脑剪贴板，按 Ctrl+V 粘贴")
+                "${result.computer ?: "电脑"} 上当前不是 Zuto 输入框，已放到电脑剪贴板，按 Ctrl+V 粘贴")
             else -> {
                 // 没发出去的话不能丢：放到手机剪贴板。
                 runCatching {
                     (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                        .setPrimaryClip(android.content.ClipData.newPlainText("CyIME", text))
+                        .setPrimaryClip(android.content.ClipData.newPlainText("Zuto", text))
                 }
                 voiceRecognitionHandler.showVoiceNotice("没发到电脑：${result.error ?: "连不上电脑"}。这句已复制到手机剪贴板")
             }
@@ -1970,7 +1970,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                 com.kingzcheung.xime.security.InstallIntegrity.check(this@XimeInputMethodService)
             }
             if (integrity == com.kingzcheung.xime.security.InstallIntegrity.Result.FOREIGN) {
-                Toast.makeText(this@XimeInputMethodService, "CyIME 不是官方安装包，可能被人改过，请从官方下载页重装", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@XimeInputMethodService, "Zuto 不是官方安装包，可能被人改过，请从官方下载页重装", Toast.LENGTH_LONG).show()
             }
         }
         FileLogger.init(this)

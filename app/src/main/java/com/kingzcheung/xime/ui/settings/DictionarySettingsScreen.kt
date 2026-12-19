@@ -88,7 +88,7 @@ fun DictionarySettingsContent(
     Scaffold(
         modifier = Modifier.imePadding(),
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("词库") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

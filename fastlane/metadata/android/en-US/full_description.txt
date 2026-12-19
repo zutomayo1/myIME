@@ -1,4 +1,4 @@
-CyIME is an Android input method made by Cyletix, running on the Rime engine. The goal is the best open-source keyboard there is: dictionaries, handwriting, voice, photo text recognition and live captions all run on the phone, so everything works offline.
+Zuto is an Android input method built on the Rime engine. The goal is the best open-source keyboard there is: dictionaries, handwriting, voice, photo text recognition and live captions all run on the phone, so everything works offline.
 
 Highlights:
 * Everything offline - the full package bundles voice, handwriting, prediction and the sentence model

@@ -36,7 +36,7 @@ data class CreditItem(
  * 完整清单（每个依赖、语料及其许可证）在 README 的「鸣谢」，两边改一处要同步另一处。
  */
 object Credits {
-    const val README_URL = "https://github.com/Cyletix/CyIME#%E9%B8%A3%E8%B0%A2" // README 的「鸣谢」一节
+    const val README_URL = "https://github.com/zutomayo1/myIME#%E9%B8%A3%E8%B0%A2" // README 的「鸣谢」一节
 
     val groups: List<Pair<String, List<CreditItem>>> = listOf(
         "输入引擎" to listOf(
@@ -87,7 +87,7 @@ object Credits {
             CreditItem("小鹤双拼", "小鹤音形", "小鹤双拼键位", null, "https://flypy.cc/"),
         ),
         "开发基础" to listOf(
-            CreditItem("Xime", "", "CyIME 基于它开发", "GPL-3.0", "https://github.com/ximeiorg/Xime"),
+            CreditItem("Xime", "", "上游开源项目", "GPL-3.0", "https://github.com/ximeiorg/Xime"),
         ),
     )
 }
@@ -99,7 +99,7 @@ fun CreditsContent(onBack: () -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("鸣谢") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

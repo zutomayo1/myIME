@@ -79,7 +79,7 @@ fun ClipboardPanelSettingsContent(onBack: () -> Unit, onNavigateToGroups: () -> 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("剪贴板") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

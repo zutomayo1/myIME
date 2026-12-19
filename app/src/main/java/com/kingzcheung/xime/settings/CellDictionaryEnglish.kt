@@ -44,14 +44,14 @@ object CellDictionaryEnglish {
     }
 
     fun dictionary(kind: Kind, words: Collection<String>): String = buildString {
-        append("# English words of imported dictionaries; managed by CyIME\n---\nname: ${kind.dictionary}\n")
+        append("# English words of imported dictionaries; managed by Zuto\n---\nname: ${kind.dictionary}\n")
         append("version: \"1\"\nsort: by_weight\n...\n")
         words.distinct().forEach { word -> code(kind, word)?.let { append(word).append('\t').append(it).append("\t100\n") } }
     }
 
     /** Compilation-only schema, like cyime_k14_english: Rime builds a table's prism through a schema. */
     fun schema(kind: Kind): String = """
-        |# Internal compilation dependency of imported English words; not an input mode. Managed by CyIME.
+        |# Internal compilation dependency of imported English words; not an input mode. Managed by Zuto.
         |schema:
         |  schema_id: ${kind.dictionary}
         |  name: 导入词库英文依赖
@@ -72,7 +72,7 @@ object CellDictionaryEnglish {
     /**
      * Patch lines adding the table to a schema (inside CellDictionaryRime's marked block); null when the
      * schema's own patch already uses every key a line could take. A YAML map cannot hold the same key twice,
-     * so a list another patch already appends to with `/+` (CyIME's own custom-phrase translator does) gets
+     * so a list another patch already appends to with `/+` (Zuto's own custom-phrase translator does) gets
      * this table through `/@next` instead.
      */
     fun patchLines(kind: Kind, taken: (String) -> Boolean = { false }): List<String>? {

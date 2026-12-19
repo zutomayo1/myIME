@@ -16,7 +16,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
- * 用户自己网盘（WebDAV，比如坚果云）上的中转文件夹 <地址>/CyIME-Sync/<组>/clip/。
+ * 用户自己网盘（WebDAV，比如坚果云）上的中转文件夹 <地址>/Zuto-Sync/<组>/clip/。
  * 只允许 https（测试用的本机地址除外）；账号密码只放在请求头里，不写日志。
  */
 class WebDavRelayStore(
@@ -35,7 +35,7 @@ class WebDavRelayStore(
         if (!base.isHttps && base.host != "127.0.0.1" && base.host != "localhost")
             throw IllegalArgumentException("请填网盘的 WebDAV 地址，以 https:// 开头。")
         val group = UUID.fromString(groupId).toString()
-        folder = base.newBuilder().addPathSegment("CyIME-Sync").addPathSegment(group).addPathSegment("clip").addPathSegment("").build()
+        folder = base.newBuilder().addPathSegment("Zuto-Sync").addPathSegment(group).addPathSegment("clip").addPathSegment("").build()
     }
 
     private fun request(url: HttpUrl) = Request.Builder().url(url).header("Authorization", authorization)
@@ -55,7 +55,7 @@ class WebDavRelayStore(
     }
 
     override suspend fun ensureFolder() {
-        // CyIME-Sync/、CyIME-Sync/<组>/、CyIME-Sync/<组>/clip/ 逐级建；已存在时 405。
+        // Zuto-Sync/、Zuto-Sync/<组>/、Zuto-Sync/<组>/clip/ 逐级建；已存在时 405。
         val levels = listOf(folder.pathSize - 3, folder.pathSize - 2, folder.pathSize - 1).map { keep ->
             val builder = folder.newBuilder()
             for (i in folder.pathSize - 1 downTo keep) builder.removePathSegment(i)

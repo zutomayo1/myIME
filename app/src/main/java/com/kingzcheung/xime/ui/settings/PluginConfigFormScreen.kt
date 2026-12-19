@@ -239,7 +239,7 @@ fun PluginConfigFormScreen(
         Scaffold(
             containerColor = MaterialTheme.colorScheme.surface,
             topBar = {
-                TopAppBar(
+                SettingsTopBar(
                     title = { Text(pluginName) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {

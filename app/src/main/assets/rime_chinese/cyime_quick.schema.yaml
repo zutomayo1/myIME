@@ -13,7 +13,7 @@ schema:
     - 發明人 朱邦復先生
   description: |
     速成（簡易）輸入法：取倉頡碼的首尾兩碼
-    碼表由 CyIME 從倉頡五代碼表生成
+    碼表由 Zuto 從倉頡五代碼表生成
 
 switches:
   - name: ascii_mode

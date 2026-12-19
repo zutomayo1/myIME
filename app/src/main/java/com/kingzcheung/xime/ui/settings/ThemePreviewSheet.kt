@@ -452,7 +452,7 @@ private fun CandidateBarPreview(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PreviewCandidate(
-                text = "CyIME",
+                text = "Zuto",
                 isSelected = true,
                 accent = accent,
                 textColor = textColor,

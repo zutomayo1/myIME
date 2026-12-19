@@ -11,15 +11,15 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * 方案包自带的标点表（包里 default.yaml 的 punctuator 段）：第三方方案用它自己声明的标点，内置方案照旧用 CyIME 的。
+ * 方案包自带的标点表（包里 default.yaml 的 punctuator 段）：第三方方案用它自己声明的标点，内置方案照旧用 Zuto 的。
  *
  * default.yaml 是所有方案共用的，导入时不许覆盖（[SchemaManager.isProtectedImportName]），否则一个包就能改掉所有内置方案。
  * 但完整的配置包（原版猞猁拼音、雾凇改版……）里的方案写着 `__include: default:/punctuator/half_shape`，
- * 指望读到包里那份；挡掉之后读到的是 CyIME 的 default（default.custom.yaml 把 / 改成了顿号），/ 就成了「、」（#1139）。
+ * 指望读到包里那份；挡掉之后读到的是 Zuto 的 default（default.custom.yaml 把 / 改成了顿号），/ 就成了「、」（#1139）。
  *
  * 做法，全在导入、卸载和部署前做，打字时不读不算：
  * 1. 导入时只抽出包 default.yaml 的 punctuator 段（[extract]），另存成这个包自己的文件 [fileName]，随包的清单装、卸。
- *    带 __include 之类引用的、超过 64 KB 的、读不出来的不存，那个包照旧用 CyIME 的标点，不会把部署搞坏。
+ *    带 __include 之类引用的、超过 64 KB 的、读不出来的不存，那个包照旧用 Zuto 的标点，不会把部署搞坏。
  * 2. [sync] 在 `<方案>.custom.yaml` 里写自己的一段（[START]…[END]），让方案的标点表改从那份文件读。
  *    和模糊音、纠错那一段（[SpellingPatches]）分开写、分开判断，那些开关怎么关都不影响这一段。
  *    方案在同一层改了几个符号（`__include` 加几个键）的，那几个键原样带上。
@@ -49,7 +49,7 @@ object PackageDefaults {
 
     /**
      * 包 default.yaml 里有标点表、却没法用的原因（给导入结果看）；能用或者根本没写标点表时 null。
-     * 没写标点表的包（CyIME 专用猞猁包就是）本来就照 CyIME 的标点，不算问题，不提示。
+     * 没写标点表的包（Zuto 专用猞猁包就是）本来就照 Zuto 的标点，不算问题，不提示。
      */
     fun rejectReason(defaultsText: String): String? = inspect(defaultsText).second
 
@@ -59,11 +59,11 @@ object PackageDefaults {
         if (REFERENCE.containsMatchIn(section)) return null to "标点表引用了别的配置"
         val table = punctuatorOf(section) ?: return null to "标点表读不出来"
         if (SHAPES.none { table.child(it) is YamlMap }) return null to "标点表里没有 half_shape / full_shape"
-        return ("# CyIME 从方案包的 default.yaml 抽出的标点表，只给这个包的方案用；随包卸载。\n" + section.trimEnd() + "\n") to null
+        return ("# Zuto 从方案包的 default.yaml 抽出的标点表，只给这个包的方案用；随包卸载。\n" + section.trimEnd() + "\n") to null
     }
 
     /** 导入结果里的一句：包自带的标点表没用上、为什么、现在用的是什么。 */
-    fun rejectNote(reason: String): String = "包里 default.yaml 自带的标点表没有用上（$reason），包里方案的标点照 CyIME 的"
+    fun rejectNote(reason: String): String = "包里 default.yaml 自带的标点表没有用上（$reason），包里方案的标点照 Zuto 的"
 
     /** 本轮要写的一个方案：它的标点表改从包 [packageId] 的哪份文件（Rime 名字 [configId]）读，文件内容 [text]。 */
     internal class Source(val packageId: String, val configId: String, val text: String)
@@ -71,8 +71,8 @@ object PackageDefaults {
     /**
      * 方案 id → 它所属的包另存的标点表。按已安装包的清单找：清单里有 [fileName] 的包，它的根目录方案都归它。
      * 两个包都带同一个方案时以后装的为准（installedAt，同一秒再看清单文件时间）；不同的标点表导入时已经当冲突问过（[conflicts]）。
-     * 内置方案集也带着的方案（文件一字不差、两边共用）不算包的，照旧用 CyIME 的标点。
-     * 文件不在、读不出、内容不对（[extract] 不过）的跳过：这个方案照旧读 CyIME 的 default。
+     * 内置方案集也带着的方案（文件一字不差、两边共用）不算包的，照旧用 Zuto 的标点。
+     * 文件不在、读不出、内容不对（[extract] 不过）的跳过：这个方案照旧读 Zuto 的 default。
      */
     internal fun bySchema(context: Context, rimeDir: File): Map<String, Source> {
         val all = SchemaManifestManager.getManifestsDir(context).listFiles().orEmpty()
@@ -89,7 +89,7 @@ object PackageDefaults {
             val names = files.keys().asSequence().toList()
             val defaults = names.firstOrNull(::isPackageDefaultsFile) ?: continue
             val text = runCatching { File(rimeDir, defaults).takeIf { it.isFile }?.readText() }.getOrNull() ?: continue
-            // 只认 CyIME 自己抽出来的样子（[extract] 的结果原样）：被改过、混进别的段的不用。
+            // 只认 Zuto 自己抽出来的样子（[extract] 的结果原样）：被改过、混进别的段的不用。
             if (extract(text) != text) continue
             val source = Source(file.name.removeSuffix(".json"), defaults.removeSuffix(".yaml"), text)
             for (name in names) {

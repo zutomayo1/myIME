@@ -44,7 +44,7 @@ fun PluginSettingsContent(
     if (pluginInfo == null) {
         Scaffold(
             topBar = {
-                TopAppBar(
+                SettingsTopBar(
                     title = { Text("插件设置") },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
@@ -108,7 +108,7 @@ fun PluginSettingsContent(
         hasCustomSettings -> {
             Scaffold(
                 topBar = {
-                    TopAppBar(
+                    SettingsTopBar(
                         title = { Text(pluginInfo.name) },
                         navigationIcon = {
                             IconButton(onClick = onBack) {

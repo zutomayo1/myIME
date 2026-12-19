@@ -147,7 +147,7 @@ fun RimeFileBrowserContent(onBack: () -> Unit) {
         } else {
         Scaffold(
             topBar = {
-                TopAppBar(
+                SettingsTopBar(
                     title = {
                         Column {
                             Text("Rime 配置文件", maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -458,7 +458,7 @@ private fun YamlEditor(file: File, onDeleted: () -> Unit, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = {
                     Column {
                         Text(file.name, maxLines = 1, overflow = TextOverflow.Ellipsis)

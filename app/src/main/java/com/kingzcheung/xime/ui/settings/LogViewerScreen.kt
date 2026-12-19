@@ -98,7 +98,7 @@ fun LogViewerScreen(
         containerColor = MaterialTheme.colorScheme.surface,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("日志查看器") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

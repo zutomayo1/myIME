@@ -316,7 +316,7 @@ fun SchemaSettingsContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("已安装的方案") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

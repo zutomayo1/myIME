@@ -260,7 +260,7 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("备份与恢复") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -327,7 +327,7 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
                             Button(
                                 onClick = {
                                     val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                                    exportLauncher.launch("CyIME备份-$date.zip")
+                                    exportLauncher.launch("Zuto备份-$date.zip")
                                 },
                                 modifier = Modifier.weight(1f),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -340,7 +340,7 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
                             }
                             OutlinedButton(
                                 // 不按类型过滤：别处传来的 zip 可能被标成 application/x-zip-compressed 等别的类型，
-                                // 在选择器里会变灰选不了；是不是 CyIME 备份由 readBackup 看内容判断。
+                                // 在选择器里会变灰选不了；是不是 Zuto 备份由 readBackup 看内容判断。
                                 onClick = { importLauncher.launch(arrayOf("*/*")) },
                                 modifier = Modifier.weight(1f),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -387,7 +387,7 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
                             Button(
                                 onClick = {
                                     val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-                                    keyExport.launch("CyIME-按键配置-$date${KeySettingsBackup.FILE_SUFFIX}")
+                                    keyExport.launch("Zuto-按键配置-$date${KeySettingsBackup.FILE_SUFFIX}")
                                 },
                                 modifier = Modifier.weight(1f).testTag("backup-keys-export"),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -439,7 +439,7 @@ fun BackupSettingsContent(onBack: () -> Unit, onOpenWebDav: () -> Unit = {}) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Button(onClick = { portableExport.launch("CyIME-Android.json") },
+                            Button(onClick = { portableExport.launch("Zuto-Android.json") },
                                 modifier = Modifier.weight(1f), enabled = !busy) {
                                 Text(if (busyOp == "writeJson") "导出中…" else "导出 JSON")
                             }

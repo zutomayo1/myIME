@@ -20,6 +20,7 @@ object SettingsRoutes {
     const val Theme = "theme"
     const val KeyEffect = "key_effect"
     const val SettingsStyle = "settings_style"
+    const val GlassEffect = "glass_effect"
     const val Performance = "performance"
     const val LayoutDisplay = "layout_display"
     const val Dictionary = "dictionary"

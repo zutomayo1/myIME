@@ -124,7 +124,7 @@ fun StorageSpaceScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("存储空间") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

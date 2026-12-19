@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,30 +54,15 @@ fun SettingsStyleContent(onBack: () -> Unit) {
     val dark = FrostedGlassPreferences.isDark(LocalContext.current)
     val current = LocalSettingsStyle.current
     val controller = LocalSettingsStyleController.current
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-            TopAppBar(
-                title = { Text("设置中心风格") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-            )
-        },
-    ) { padding ->
+    val tokens = LocalSettingsTokens.current
+    SettingsPageShell(title = "设置中心风格", onBack = onBack) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = tokens.screenPadding)
                 .settingsVerticalScroll(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(tokens.sectionSpacing),
         ) {
             SettingsSection(title = "选择风格", searchKey = "设置中心风格", content = {
                 SettingsStyles.all().forEachIndexed { index, style ->
@@ -105,7 +92,7 @@ private fun StyleOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            .padding(12.dp),
+            .padding(horizontal = tokens.rowPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -127,8 +114,11 @@ private fun StyleOptionRow(
 }
 
 private fun styleDescription(id: SettingsStyleId): String = when (id) {
-    SettingsStyleId.M3_VIBRANT -> "白卡片、描边、大圆角，和 Material You 一致"
-    SettingsStyleId.M3_CALM -> "白卡片、无描边、小圆角，更平更安静"
+    SettingsStyleId.M3_VIBRANT -> "玻璃卡片、亮边、大圆角，和 Material You 一致"
+    SettingsStyleId.M3_CALM -> "玻璃卡片、细边、小圆角，更平更安静"
+    SettingsStyleId.MIUIX -> "纯白平面卡片、简洁图标、蓝色主色与独立悬浮底栏"
+    SettingsStyleId.MATERIAL -> "柔和紫灰卡片、分段圆角、表达性开关与底部导航栏"
+    SettingsStyleId.IOS -> "大标题页头、纯白圆角卡片、内缩细分隔线、绿色开关与悬浮胶囊底栏"
 }
 
 /** 用该风格自己的 tokens/Surface 画一张缩小的设置页，重风格（如液态玻璃）也能预览到材质。 */
@@ -161,12 +151,24 @@ private fun StylePreview(style: SettingsStyle, dark: Boolean, modifier: Modifier
                 style.Surface(level = SettingsSurfaceLevel.Card, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier
-                                    .size(22.dp)
-                                    .clip(RoundedCornerShape(tokens.tileCorner.coerceAtMost(8.dp)))
-                                    .background(tokens.secondaryContainer)
-                            )
+                            if (tokens.iconTile) {
+                                Box(
+                                    Modifier
+                                        .size(22.dp)
+                                        .qyinGlass(
+                                            fill = tokens.secondaryContainer, dark = tokens.dark,
+                                            kind = QyinGlassKind.Tile, corner = tokens.tileCorner.coerceAtMost(8.dp),
+                                        )
+                                        .clip(RoundedCornerShape(tokens.tileCorner.coerceAtMost(8.dp)))
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Settings,
+                                    contentDescription = null,
+                                    tint = tokens.plainIconTint,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Box(
@@ -184,12 +186,31 @@ private fun StylePreview(style: SettingsStyle, dark: Boolean, modifier: Modifier
                                         .background(tokens.onSurfaceVariant.copy(alpha = 0.55f))
                                 )
                             }
-                            Box(
-                                Modifier
-                                    .size(12.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(tokens.secondaryContainer)
-                            )
+                            if (tokens.iconTile) {
+                                Box(
+                                    Modifier
+                                        .size(12.dp)
+                                        .qyinGlass(fill = tokens.secondaryContainer, dark = tokens.dark, kind = QyinGlassKind.Tile, corner = 4.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                )
+                            } else {
+                                Box(
+                                    Modifier
+                                        .width(22.dp)
+                                        .height(13.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(tokens.switchTint)
+                                        .padding(2.dp),
+                                    contentAlignment = Alignment.CenterEnd,
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .size(9.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White)
+                                    )
+                                }
+                            }
                         }
                         style.Surface(
                             level = SettingsSurfaceLevel.Field,

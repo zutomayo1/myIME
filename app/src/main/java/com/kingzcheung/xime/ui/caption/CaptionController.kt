@@ -96,7 +96,7 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
 
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
-    private val io = Executors.newSingleThreadExecutor { Thread(it, "CyIME-CaptionCtl").apply { isDaemon = true } }
+    private val io = Executors.newSingleThreadExecutor { Thread(it, "Zuto-CaptionCtl").apply { isDaemon = true } }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val prefs = app.getSharedPreferences("caption_mode", Context.MODE_PRIVATE)
     private val client = CaptionInferenceClient(app)
@@ -635,12 +635,12 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
     /** Lines that scrolled out of [segments] (kept to [MAX_LINES]), already written out. */
     private val archived = TranscriptBuilder()
     private var savedUri: android.net.Uri? = null
-    /** Where the file is, once written ("下载/CyIME字幕/…"). */
+    /** Where the file is, once written ("下载/Zuto字幕/…"). */
     var savedWhere by mutableStateOf<String?>(null); private set
     private val autoSave = Runnable { writeTranscript() }
 
     // Like Google Live Transcribe, saved captions are kept for 3 days and then removed (setting
-    // 「字幕只保留 3 天」, on by default). Only this app's own files in 下载/CyIME字幕 are touched.
+    // 「字幕只保留 3 天」, on by default). Only this app's own files in 下载/Zuto字幕 are touched.
     init { if (CaptionAutoSave.keepsThreeDays(app)) io.execute { pruneOldCaptions() } }
 
     private fun pruneOldCaptions() {
@@ -752,7 +752,7 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
         sessionName = newSessionName()
     }
 
-    /** Earlier caption files in 下载/CyIME字幕, newest first. */
+    /** Earlier caption files in 下载/Zuto字幕, newest first. */
     internal fun savedCaptions(): List<SavedCaption> = runCatching {
         if (AndroidPlatform.mediaStoreDownloads) {
             val out = ArrayList<SavedCaption>()
@@ -1300,7 +1300,7 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
         private const val KEY_MODEL_PREFIX = "model_"
         /** After 「朗读」 ends, the room echo and the last words still in the recognizer belong to the phone. */
         private const val TTS_ECHO_MS = 800L
-        const val SAVE_FOLDER = "CyIME字幕"
+        const val SAVE_FOLDER = "Zuto字幕"
         /** Choices of 「几个人在说话」 besides 「自动」. */
         const val PEOPLE_MAX = 6
         val FONT_SP = intArrayOf(16, 20, 24, 32, 44)

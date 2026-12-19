@@ -87,8 +87,8 @@ import java.util.Date
 import java.util.Locale
 
 private const val TAG = "FeedbackScreen"
-private const val GITHUB_ISSUES_URL = "https://github.com/Cyletix/CyIME/issues"
-private const val GITHUB_NEW_ISSUE_URL = "https://github.com/Cyletix/CyIME/issues/new"
+private const val GITHUB_ISSUES_URL = "https://github.com/zutomayo1/myIME/issues"
+private const val GITHUB_NEW_ISSUE_URL = "https://github.com/zutomayo1/myIME/issues/new"
 /** 页面里看日志只显示最后这么多字（整份照样发出去）。 */
 private const val PREVIEW_CHARS = 200_000
 
@@ -160,7 +160,7 @@ fun FeedbackScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("问题反馈") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回") }
@@ -344,7 +344,7 @@ private fun FeedbackForm(initial: List<String>, recordings: List<Recording>, onB
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("填写问题") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回") }
@@ -398,7 +398,7 @@ private fun FeedbackForm(initial: List<String>, recordings: List<Recording>, onB
                                         append(steps.trim()).append("\n\n")
                                     }
                                     append("### 环境信息\n")
-                                    append("- CyIME 版本：").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.GIT_HASH).append(")\n")
+                                    append("- Zuto 版本：").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.GIT_HASH).append(")\n")
                                     if (summary.isNotBlank()) append("- 设备与设置：").append(summary).append('\n')
                                     if (chosen.isNotEmpty()) append("\n> 脱敏运行日志已复制到剪贴板，可在此粘贴补充。\n")
                                 }

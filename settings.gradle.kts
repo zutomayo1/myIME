@@ -24,6 +24,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CyIME"
+rootProject.name = "Zuto"
 include(":app")
 include(":plugin-core")

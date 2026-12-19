@@ -34,13 +34,19 @@ fun GlassTabs(
     val state=rememberGlass(GlassMotion.TABS,style)
     val strip=remember(state){ GlassStrip(state.motion,state.lens) }
     val slots=remember(count){ Slots(count) }
+    val target=remember { intArrayOf(selected) }
     DisposableEffect(strip){ onDispose { strip.release() } }
     fun sync() {
         strip.resize(count)
         for (i in 0 until count) strip.slot(i,slots.left[i],slots.width[i],enabled(i),i in actions)
-        strip.sync(selected)
+        strip.sync(target[0])
     }
-    SideEffect { sync(); state.wake() }
+    SideEffect {
+        val changed=target[0]!=selected
+        target[0]=selected
+        sync()
+        if (changed) state.wake()
+    }
     Row(modifier.defaultMinSize(minHeight=56.dp).height(IntrinsicSize.Min)
         .selectableGroup()
         .drawWithContent {
@@ -57,8 +63,11 @@ fun GlassTabs(
         },move={ x,dx -> strip.move(x,dx) },finish={ x,_,_,valid ->
             sync()
             val pick=strip.finish(x,valid,selected,style)
-            if (pick>=0 && pick!=selected && pick !in actions && enabled(pick)) onSelect(pick)
-            strip.sync(selected)
+            if (pick>=0 && pick!=selected && pick !in actions && enabled(pick)) {
+                target[0]=pick
+                onSelect(pick)
+            }
+            strip.sync(target[0])
         }),
         verticalAlignment=Alignment.CenterVertically
     ) {

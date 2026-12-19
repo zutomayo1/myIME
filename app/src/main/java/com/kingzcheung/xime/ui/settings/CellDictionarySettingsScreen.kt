@@ -124,7 +124,7 @@ fun CellDictionarySettingsPanel(
     val totalLevel = CellDictionaryCost.level(total)
     val large = totalLevel == CellDictionaryCost.Level.HEAVY
     Scaffold(topBar = {
-        if (!embedded) TopAppBar(title = { Text("导入的词库") }, navigationIcon = {
+        if (!embedded) SettingsTopBar(title = { Text("导入的词库") }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
         })
     }, bottomBar = {
@@ -296,9 +296,9 @@ private fun DictionaryRow(
     }
 }
 
-/** 「CyIME词库-名字-20261116.txt」；名字里不能进文件名的字符换成 _。 */
+/** 「Zuto词库-名字-20261116.txt」；名字里不能进文件名的字符换成 _。 */
 internal fun exportFileName(name: String, format: DictionaryExport.Format, date: java.util.Date = java.util.Date()): String {
     val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(date)
     val safe = name.replace(Regex("[\\\\/:*?\"<>|\\s]+"), "_").trim('_').take(40).ifBlank { "词库" }
-    return "CyIME词库-$safe-$day.${format.extension}"
+    return "Zuto词库-$safe-$day.${format.extension}"
 }

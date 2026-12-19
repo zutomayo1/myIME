@@ -96,7 +96,7 @@ fun ClipboardGroupSettingsContent(onBack: () -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("剪贴板分组") },
                 navigationIcon = {
                     IconButton(onClick = leave) {

@@ -1,6 +1,6 @@
 # 商店元数据（fastlane）
 
-`title.txt` / `short_description.txt` / `full_description.txt` 已统一为 CyIME（2026-09-25）。
+`title.txt` / `short_description.txt` / `full_description.txt` 已统一为 Zuto（2026-09-25）。
 
 上游的 `images/icon.png` 与 `images/phoneScreenshots/*.jpg` 已移除：Xime 的名称、Logo 与其他品牌资产不在 GPLv3 授权范围内（见 [TRADEMARKS.md](../../../TRADEMARKS.md)），改用 CyIME 自己的图后再放回：
 

@@ -1,4 +1,4 @@
--- CyIME Windows protocol/clipboard-v1.md. Protocol only; scheduling belongs to the host.
+-- Zuto Windows protocol/clipboard-v1.md. Protocol only; scheduling belongs to the host.
 local plugin = {}
 local MAX_TEXT = 65536
 local MAX_BODY = 262144
@@ -13,7 +13,7 @@ local function connection()
         return nil, "请填写电脑显示的完整地址，如 http://192.168.1.50:18740，不要添加路径"
     end
     if #password < 16 or #password > 128 or password:find("[%c%s]") then
-        return nil, "请填写 CyIME Windows 显示的完整配对码"
+        return nil, "请填写 Zuto Windows 显示的完整配对码"
     end
     local key = base .. "\n" .. password
     if key ~= identity then
@@ -72,7 +72,7 @@ function plugin.getSettingsSchema()
 end
 
 function plugin.onLoad()
-    if not host.bin or not host.bin.utf8 then error("请先更新支持 Windows 同步的 CyIME 宿主") end
+    if not host.bin or not host.bin.utf8 then error("请先更新支持 Windows 同步的 Zuto 宿主") end
     return true
 end
 function plugin.onUnload() identity, appliedEtag, pendingHash, pendingEtag = nil, nil, nil, nil end
@@ -128,7 +128,7 @@ function plugin.testConnection()
     if resp and resp.status == 204 then return nil end
     if resp and resp.status == 200 then
         if readProfile(resp) then return nil end
-        return "该地址没有返回有效的 CyIME Windows 剪贴板数据"
+        return "该地址没有返回有效的 Zuto Windows 剪贴板数据"
     end
     return responseError(resp)
 end

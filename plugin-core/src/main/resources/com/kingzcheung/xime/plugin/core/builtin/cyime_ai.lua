@@ -238,7 +238,7 @@ function M.connectionFields(opts)
     { key = M.KEY_MODEL, label = "模型", type = "text", defaultValue = M.DEFAULT_MODEL, section = section,
       helpText = "例：gpt-4o-mini、deepseek-chat、Qwen/Qwen2.5-7B-Instruct" },
     { key = M.KEY_CUSTOM_HEADERS, label = "自定义请求头", type = "textarea", section = section,
-      placeholder = "X-Title: CyIME",
+      placeholder = "X-Title: Zuto",
       helpText = "可不填。每行一个「名字: 值」；和默认的同名就替换（如 Authorization），值留空就不发这个头" },
   }
   local spark = {

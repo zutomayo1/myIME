@@ -271,7 +271,7 @@ object BackupManager {
                 zos.putNextEntry(ZipEntry(name)); zos.write(bytes); zos.closeEntry()
             }
             val manifest = org.json.JSONObject()
-                .put("app", "CyIME")
+                .put("app", "Zuto")
                 .put("format", FORMAT_VERSION)
                 .put("versionName", BuildConfig.VERSION_NAME)
                 .put("versionCode", BuildConfig.VERSION_CODE)
@@ -316,14 +316,14 @@ object BackupManager {
         return java.io.ByteArrayOutputStream().also { writeLocalBackup(context, it, includePersonal, clipboard, typingStats) }.toByteArray()
     }
 
-    /** 从别处（WebDAV）下载的备份包：太大或不是 CyIME 备份时拒绝，和 [readBackup] 同一条规矩。 */
+    /** 从别处（WebDAV）下载的备份包：太大或不是 Zuto 备份时拒绝，和 [readBackup] 同一条规矩。 */
     fun checkDownloadedBackup(bytes: ByteArray): ByteArray {
         require(bytes.size <= MAX_ARCHIVE_BYTES) { "备份文件过大" }
         require(isCyimeBackup(bytes)) { unrecognizedBackupMessage(bytes, downloaded = true) }
         return bytes
     }
 
-    /** 读取用户选择的备份包；不是 CyIME 备份时拒绝，避免把任意 zip 解进 rime 目录。 */
+    /** 读取用户选择的备份包；不是 Zuto 备份时拒绝，避免把任意 zip 解进 rime 目录。 */
     fun readBackup(context: Context, uri: Uri): Result<ByteArray> = runCatching {
         val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
             val buffer = java.io.ByteArrayOutputStream()
@@ -398,10 +398,10 @@ object BackupManager {
 
     internal fun unrecognizedBackupMessage(bytes: ByteArray, downloaded: Boolean = false): String = when (detectJsonBackupKind(bytes)) {
         KeySettingsBackup.FORMAT ->
-            "所选文件是「自定义按键备份」（.cyime-keys.json），请使用下方「自定义按键备份 → 导入按键」恢复"
+            "所选文件是「自定义按键备份」（.zuto-keys.json），请使用下方「自定义按键备份 → 导入按键」恢复"
         PORTABLE_JSON_KIND ->
             "所选文件是「跨端备份（JSON）」，请使用下方「跨端备份（JSON） → 导入 JSON」恢复"
-        else -> if (downloaded) "此文件不是有效的 CyIME 备份" else "所选文件不是 CyIME 备份"
+        else -> if (downloaded) "此文件不是有效的 Zuto 备份" else "所选文件不是 Zuto 备份"
     }
 
     internal fun isCyimeBackup(bytes: ByteArray): Boolean = runCatching {

@@ -98,7 +98,7 @@ fun ModelLocalContent(
         AlertDialog(
             onDismissRequest = { pendingUnknownDelete = null },
             title = { Text("删除文件") },
-            text = { Text("删除 ${item.unknownFiles.joinToString("、")}？它不是 CyIME 认得的版本，删除后不能恢复。") },
+            text = { Text("删除 ${item.unknownFiles.joinToString("、")}？它不是 Zuto 认得的版本，删除后不能恢复。") },
             confirmButton = {
                 TextButton(modifier = Modifier.testTag("model-unknown-delete-confirm"), onClick = {
                     pendingUnknownDelete = null
@@ -111,7 +111,7 @@ fun ModelLocalContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("模型管理") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -379,7 +379,7 @@ private fun ModelLocalRow(
     }
 }
 
-/** 输入法目录里认不出版本的同名文件：不是 CyIME 装的，只给删除。 */
+/** 输入法目录里认不出版本的同名文件：不是 Zuto 装的，只给删除。 */
 @Composable
 private fun UnknownFileRow(
     item: ModelItemState,

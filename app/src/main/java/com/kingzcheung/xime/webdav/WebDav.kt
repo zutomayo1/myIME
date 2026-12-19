@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
  *
  * 远端目录 {服务器}/{文件夹}/：
  * - `clipboard/current.json`：剪贴板，和以前的 WebDAV 同步插件、ximed 同一个格式，老用户的文件接着用；
- * - `backups/CyIME备份-*.zip`：和「导出备份」同一个包。
+ * - `backups/Zuto备份-*.zip`：和「导出备份」同一个包。
  *
  * 账号只存本机（webdav_sync.xml，不进备份包、不进系统云备份），密码用 Android Keystore 加密后再存（[SecureValueCipher]）。
  */
@@ -29,7 +29,7 @@ object WebDav {
     const val KEY_USER = "user"
     const val KEY_PASSWORD = "password"
     const val KEY_FOLDER = "folder"
-    const val DEFAULT_FOLDER = "CyIME"
+    const val DEFAULT_FOLDER = "Zuto"
     /** 坚果云：账号是登录邮箱，密码要在网页「安全选项 → 第三方应用管理」里生成应用密码。 */
     const val JIANGUOYUN_URL = "https://dav.jianguoyun.com/dav/"
 
@@ -173,7 +173,7 @@ internal class WebDavClient(private val config: WebDav.Config, private val http:
         return parsePropfind(response.text).filter { !it.directory }
     }
 
-    /** 连接测试：能列出（或还没有）CyIME 文件夹，账号就对。 */
+    /** 连接测试：能列出（或还没有）Zuto 文件夹，账号就对。 */
     fun test(): String? = try {
         if (!config.configured) "先填服务器地址（以 https:// 开头）"
         else {

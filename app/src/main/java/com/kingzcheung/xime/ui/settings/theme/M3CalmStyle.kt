@@ -35,6 +35,7 @@ internal object M3CalmPalette {
         tileCorner = 9.dp,
         fieldCorner = 14.dp,
         navCorner = 20.dp,
+        glassSurfaces = false,
     )
 
     val dark = SettingsTokens(
@@ -61,6 +62,7 @@ internal object M3CalmPalette {
         tileCorner = 9.dp,
         fieldCorner = 14.dp,
         navCorner = 20.dp,
+        glassSurfaces = false,
     )
 }
 

@@ -252,7 +252,7 @@ internal fun SetupGuideContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("按设备推荐配置", style = GuideText.heading()) },
                 navigationIcon = {
                     if (!firstRun) IconButton(onClick = onDone) {
@@ -396,10 +396,18 @@ private fun GuideOption(selected: Boolean, title: String, subtitle: String, tag:
     val content by animateColorAsState(if (selected) tokens.onPrimaryContainer else tokens.onSurface,
         tween(CyMotion.GUIDE, easing = CyMotion.Standard), label = "guide-option-content")
     val shape = RoundedCornerShape(tokens.cardCorner)
-    Surface(shape = shape, color = container, border = BorderStroke(edgeWidth, edge),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp).testTag(tag).clip(shape)
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 76.dp).testTag(tag)
+            .then(
+                if (tokens.glassSurfaces) Modifier.qyinGlass(
+                    fill = container, dark = tokens.dark, kind = QyinGlassKind.Surface, corner = tokens.cardCorner,
+                ) else Modifier.background(container)
+            )
+            .clip(shape)
             .then(if (multi) Modifier.toggleable(selected, role = Role.Checkbox, onValueChange = { onClick() })
-                else Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick))) {
+                else Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick))
+            .border(edgeWidth, edge, shape)
+    ) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = GuideText.optionTitle(), color = content)
@@ -746,7 +754,7 @@ internal fun SetupMoreContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("更多配置", style = GuideText.heading()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回") }

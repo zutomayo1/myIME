@@ -107,7 +107,7 @@ fun PluginsSettingsContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("插件管理") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -457,7 +457,7 @@ private fun ExtensionItem(
                 if (!hostCompatible) {
                     Text(
                         text = "插件和当前版本不兼容，没有加载" +
-                            if (hostRange.isNotEmpty()) "(要求 $hostRange)" else "。请更新 CyIME。",
+                            if (hostRange.isNotEmpty()) "(要求 $hostRange)" else "。请更新 Zuto。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
                     )

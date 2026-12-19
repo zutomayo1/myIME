@@ -246,6 +246,9 @@ fun SettingsScreen(
         composable(SettingsRoutes.SettingsStyle) {
             SettingsStyleContent(onBack = { navController.popBackStack() })
         }
+        composable(SettingsRoutes.GlassEffect) {
+            GlassEffectContent(onBack = { navController.popBackStack() })
+        }
         composable(SettingsRoutes.Plugins) {
             PluginsSettingsContent(
                 onBack = { navController.popBackStack() },

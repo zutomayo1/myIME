@@ -75,7 +75,7 @@ internal fun VerificationCodeSettings(inSection: Boolean = true) {
 }
 
 /**
- * 开着时告诉用户短信到没到 CyIME（只看时间，不看内容）。收不到时最常见的是系统自己的「验证码保护」把验证码短信截下了，
+ * 开着时告诉用户短信到没到 Zuto（只看时间，不看内容）。收不到时最常见的是系统自己的「验证码保护」把验证码短信截下了，
  * 第三方应用（含输入法）收不到；这只能用户自己去系统里关，我们绕不过去，也不该绕（用户 12-08「不太稳定」）。
  */
 internal fun verificationCodeReceiveStatus(enabled: Boolean, status: com.kingzcheung.xime.clipboard.SmsCodeInbox.Status,
@@ -89,7 +89,7 @@ internal fun verificationCodeReceiveStatus(enabled: Boolean, status: com.kingzch
 }
 
 internal const val SMS_NOT_RECEIVED = "开启后还没收到过新短信。"
-internal const val SMS_BLOCKED_HINT = "收到验证码短信后这里没有变化，就是短信没送到 CyIME：多半是系统的「验证码保护」拦下了" +
+internal const val SMS_BLOCKED_HINT = "收到验证码短信后这里没有变化，就是短信没送到 Zuto：多半是系统的「验证码保护」拦下了" +
     "（小米、华为、荣耀、OPPO、vivo 等默认开着），在系统短信或隐私设置里关掉它。"
 
 /** 「验证码发到其他设备」要先有验证码、先连着设备同步；缺哪个就锁住并说明。 */
@@ -132,7 +132,7 @@ private fun VerificationCodeRows(enabled: Boolean, denied: Boolean, receiveStatu
                 enabled, onToggle)
             for (line in receiveStatus) Text(line, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (denied) Text("未获得短信权限。请在系统设置 → 应用 → CyIME → 权限里允许接收短信，再回到这里。",
+            if (denied) Text("未获得短信权限。请在系统设置 → 应用 → Zuto → 权限里允许接收短信，再回到这里。",
                 modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
             SettingsToggleItem(Icons.Outlined.Devices, "验证码发到其他设备",
                 "只发给已配对的设备，不进历史，3 分钟后清除",

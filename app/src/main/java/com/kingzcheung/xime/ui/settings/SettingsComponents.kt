@@ -1,6 +1,9 @@
 package com.kingzcheung.xime.ui.settings
 
 import com.kingzcheung.xime.ui.theme.LocalSelectedCandidateWeight
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,16 +19,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,15 +42,19 @@ import androidx.compose.material3.SwitchDefaults
 import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +73,7 @@ import com.kingzcheung.xime.ui.theme.keyboardBackground
 import com.kingzcheung.xime.ui.theme.visualMaterial
 import com.kingzcheung.xime.ui.theme.VisualStyles
 import com.kingzcheung.xime.ui.keyboard.legibleForTheme
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsAccent
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsStyle
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
 import com.kingzcheung.xime.ui.settings.theme.SettingsSurfaceLevel
@@ -76,14 +87,13 @@ fun SettingsSection(
 ) {
     val style = LocalSettingsStyle.current
     Column {
-        SettingsGroupTitle(title)
-        style.Surface(
-            level = SettingsSurfaceLevel.Card,
+        style.SectionHeader(title)
+        style.GroupSurface(
             modifier = Modifier.fillMaxWidth().then(
                 if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier
             ),
         ) {
-            Column(content = content)
+            content()
         }
     }
 }
@@ -98,20 +108,31 @@ internal fun SettingsGroupRow(index: Int, count: Int, modifier: Modifier = Modif
     val radius = tokens.cardCorner
     val top = if (index == 0) radius else 0.dp
     val bottom = if (index >= count - 1) radius else 0.dp
-    Column(modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
-        .background(tokens.card)) {
+    val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+    Column(
+        modifier.fillMaxWidth().then(
+            if (tokens.glassSurfaces) {
+                Modifier
+                    .qyinGlass(
+                        fill = tokens.card, dark = tokens.dark, kind = QyinGlassKind.Row,
+                        topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom,
+                        topEdge = index == 0, bottomEdge = index >= count - 1,
+                    )
+                    .clip(shape)
+            } else {
+                Modifier.clip(shape).background(tokens.card)
+            }
+        )
+    ) {
         if (index > 0) SettingsRowDivider()
         content()
     }
 }
 
-/** 卡片里两行之间的分隔线，和设置首页相同。 */
+/** 卡片里两行之间的分隔线：实现交给当前风格的 [SettingsStyle.Divider] 插槽。 */
 @Composable
 internal fun SettingsRowDivider(modifier: Modifier = Modifier) {
-    val tokens = LocalSettingsTokens.current
-    HorizontalDivider(modifier.padding(start = 64.dp), thickness = 0.5.dp,
-        color = tokens.outlineVariant.copy(alpha = 0.55f))
+    LocalSettingsStyle.current.Divider(modifier)
 }
 
 /**
@@ -121,19 +142,7 @@ internal fun SettingsRowDivider(modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun SettingsGroupTitle(title: String, modifier: Modifier = Modifier) {
-    val tokens = LocalSettingsTokens.current
-    Text(
-        title,
-        style = MaterialTheme.typography.labelMedium.copy(
-            fontSize = tokens.sectionTitleSize.sp,
-            fontWeight = FontWeight.Medium,
-            letterSpacing = 0.3.sp,
-        ),
-        color = tokens.outline,
-        modifier = modifier
-            .padding(top = 8.dp, bottom = tokens.sectionBottom, start = 4.dp, end = 4.dp)
-            .semantics { heading() },
-    )
+    LocalSettingsStyle.current.SectionHeader(title, modifier)
 }
 
 /** 卡片下面的一句说明：小字、次要色。提醒色只留给真正的警告。[jumps] 里列出的「」指路点一下跳到那一项（见 [settingsJumpText]）。 */
@@ -153,8 +162,8 @@ internal fun SettingsListRow(title: String, detail: String, modifier: Modifier =
     Row(modifier.fillMaxWidth().heightIn(min = tokens.rowMinHeight).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp), fontWeight = FontWeight.Medium)
-            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp),
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp), fontWeight = tokens.rowTitleWeight)
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp, fontWeight = tokens.rowSubtitleWeight),
                 color = detailColor.takeOrElse { tokens.onSurfaceVariant })
         }
         trailing()
@@ -175,26 +184,42 @@ fun SettingsItem(
     searchKey: String = title,
 ) {
     val tokens = LocalSettingsTokens.current
+    val accent = LocalSettingsAccent.current
     Row(
         modifier = Modifier
             .then(if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier)
             .fillMaxWidth()
             .heightIn(min = tokens.rowMinHeight)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = tokens.rowPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(tokens.iconTileSize)
-                .clip(RoundedCornerShape(tokens.tileCorner))
-                .background(tokens.secondaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
+        if (tokens.iconTile) {
+            Box(
+                modifier = Modifier
+                    .size(tokens.iconTileSize)
+                    .then(
+                        if (tokens.glassSurfaces) {
+                            Modifier.qyinGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = QyinGlassKind.Tile, corner = tokens.tileCorner)
+                        } else {
+                            Modifier.background(accent?.container ?: tokens.secondaryContainer)
+                        }
+                    )
+                    .clip(RoundedCornerShape(tokens.tileCorner)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent?.content ?: tokens.onSecondaryContainer,
+                    modifier = Modifier.size(tokens.iconSize)
+                )
+            }
+        } else {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = tokens.onSecondaryContainer,
+                tint = tokens.plainIconTint,
                 modifier = Modifier.size(tokens.iconSize)
             )
         }
@@ -202,18 +227,18 @@ fun SettingsItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp, fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp, fontWeight = tokens.rowTitleWeight),
                 color = tokens.onSurface
             )
             if (subtitle.isNotEmpty()) Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp, fontWeight = tokens.rowSubtitleWeight),
                 color = tokens.onSurfaceVariant
             )
         }
         if (status != null) {
             Spacer(Modifier.width(12.dp))
-            Text(status, style = MaterialTheme.typography.labelMedium.copy(fontSize = tokens.valueSize.sp), color = statusTone.color(),
+            Text(status, style = MaterialTheme.typography.labelMedium.copy(fontSize = tokens.valueSize.sp, fontWeight = tokens.valueWeight), color = statusTone.color(),
                 maxLines = 1, modifier = Modifier.testTag("settings-status:$searchKey"))
         }
         if (showArrow) {
@@ -262,6 +287,7 @@ fun SettingsToggleItem(
     enabled: Boolean = true,
 ) {
     val tokens = LocalSettingsTokens.current
+    val accent = LocalSettingsAccent.current
     val locked = lockMessage != null || !enabled
     Row(
         modifier = Modifier
@@ -273,20 +299,35 @@ fun SettingsToggleItem(
                 else if (onClick != null) Modifier.clickable(onClick = onClick)
                 else Modifier.clickable { onCheckedChange(!checked) }
             )
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = tokens.rowPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(tokens.iconTileSize)
-                .clip(RoundedCornerShape(tokens.tileCorner))
-                .background(tokens.secondaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
+        if (tokens.iconTile) {
+            Box(
+                modifier = Modifier
+                    .size(tokens.iconTileSize)
+                    .then(
+                        if (tokens.glassSurfaces) {
+                            Modifier.qyinGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = QyinGlassKind.Tile, corner = tokens.tileCorner)
+                        } else {
+                            Modifier.background(accent?.container ?: tokens.secondaryContainer)
+                        }
+                    )
+                    .clip(RoundedCornerShape(tokens.tileCorner)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent?.content ?: tokens.onSecondaryContainer,
+                    modifier = Modifier.size(tokens.iconSize)
+                )
+            }
+        } else {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = tokens.onSecondaryContainer,
+                tint = tokens.plainIconTint,
                 modifier = Modifier.size(tokens.iconSize)
             )
         }
@@ -294,12 +335,12 @@ fun SettingsToggleItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp, fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.rowTitleSize.sp, fontWeight = tokens.rowTitleWeight),
                 color = tokens.onSurface
             )
             if (subtitle.isNotEmpty()) Text(
                 text = settingsJumpText(subtitle, subtitleJumps, tokens.primary),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = tokens.rowSubtitleSize.sp, fontWeight = tokens.rowSubtitleWeight),
                 color = tokens.onSurfaceVariant
             )
             if (lockMessage != null) SettingsLockNote(lockMessage)
@@ -314,13 +355,140 @@ fun SettingsToggleItem(
                 tint = tokens.onSurfaceVariant.copy(alpha = 0.55f)
             )
         }
-        Switch(
+        LocalSettingsStyle.current.Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = !locked,
-            colors = settingsSwitchColors()
+            colors = settingsSwitchColors(),
         )
     }
+}
+
+/** Miuix 风格的简洁开关：蓝色胶囊轨道 + 白色圆形滑块，无可拨动状态时整体淡出。 */
+@Composable
+internal fun MiuixSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalSettingsTokens.current
+    val track by animateColorAsState(
+        if (checked) tokens.primary else if (tokens.dark) Color(0xFF3A3A3C) else Color(0xFFE3E3E6),
+        label = "miuix-switch-track",
+    )
+    val thumbOffset by animateDpAsState(
+        if (checked) 20.dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 700f),
+        label = "miuix-switch-thumb",
+    )
+    Box(
+        modifier = modifier
+            .size(width = 50.dp, height = 30.dp)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.5f }
+            .clip(CircleShape)
+            .background(track)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(2.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            Modifier
+                .offset(x = thumbOffset)
+                .size(26.dp)
+                .shadow(1.5.dp, CircleShape)
+                .background(Color.White, CircleShape)
+        )
+    }
+}
+
+/** iOS 风格开关：绿色胶囊轨道 + 白色圆形滑块，关闭时浅灰轨道，无可拨动状态时整体淡出。 */
+@Composable
+internal fun IosSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalSettingsTokens.current
+    val track by animateColorAsState(
+        if (checked) tokens.switchTint else if (tokens.dark) Color(0xFF39393D) else Color(0xFFE9E9EA),
+        label = "ios-switch-track",
+    )
+    val thumbOffset by animateDpAsState(
+        if (checked) 20.dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 800f),
+        label = "ios-switch-thumb",
+    )
+    Box(
+        modifier = modifier
+            .size(width = 51.dp, height = 31.dp)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.5f }
+            .clip(CircleShape)
+            .background(track)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(2.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            Modifier
+                .offset(x = thumbOffset)
+                .size(27.dp)
+                .shadow(1.5.dp, CircleShape)
+                .background(Color.White, CircleShape)
+        )
+    }
+}
+
+/** Material 风格表达性开关：选中为蓝色轨道配白色圆形滑块，滑块内带勾选/关闭图标。 */
+@Composable
+internal fun MaterialExpressiveSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalSettingsTokens.current
+    androidx.compose.material3.Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        modifier = modifier,
+        colors = materialSwitchColors(),
+        thumbContent = {
+            Icon(
+                imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
+                contentDescription = null,
+                tint = if (checked) tokens.primary else tokens.field,
+                modifier = Modifier.size(SwitchDefaults.IconSize),
+            )
+        },
+    )
+}
+
+@Composable
+private fun materialSwitchColors(): SwitchColors {
+    val tokens = LocalSettingsTokens.current
+    val scheme = MaterialTheme.colorScheme
+    fun faded(color: Color) = color.copy(alpha = 0.55f).compositeOver(scheme.surface)
+    return SwitchDefaults.colors(
+        checkedThumbColor = tokens.onPrimary,
+        checkedTrackColor = tokens.primary,
+        checkedBorderColor = Color.Transparent,
+        checkedIconColor = tokens.primary,
+        uncheckedThumbColor = tokens.outline,
+        uncheckedTrackColor = tokens.field,
+        uncheckedBorderColor = tokens.outline,
+        uncheckedIconColor = tokens.field,
+        disabledCheckedThumbColor = faded(tokens.onPrimary),
+        disabledCheckedTrackColor = faded(tokens.primary),
+        disabledCheckedIconColor = faded(tokens.primary),
+        disabledCheckedBorderColor = Color.Transparent,
+        disabledUncheckedThumbColor = faded(tokens.outline),
+        disabledUncheckedTrackColor = faded(tokens.field),
+        disabledUncheckedIconColor = faded(tokens.field),
+        disabledUncheckedBorderColor = faded(tokens.outline),
+    )
 }
 
 /**
@@ -418,7 +586,7 @@ fun CodeDisplayCard(
                             if (showCodeInInputBox) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        text = "CyIME shu ru fa",
+                                        text = "Zuto shu ru fa",
                                         fontSize = 12.sp,
                                         color = onSurface,
                                         maxLines = 1

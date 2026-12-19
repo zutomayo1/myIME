@@ -36,17 +36,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -163,6 +164,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         page("候选词", look, candidatePage, "候选 候选栏 字号 候选注释 每页候选数"),
         page("按键效果", look, SettingsRoutes.KeyEffect, "按键音 声音 音效 振动 震动 反馈 发光 动画 炫光"),
         page("设置中心风格", look, SettingsRoutes.SettingsStyle, "设置中心 设置页 风格 样式 外观 流光 素雅 主题"),
+        page("液态玻璃效果", look, SettingsRoutes.GlassEffect, "液态玻璃 玻璃 反光 类型 晶莹 柔和 微光 透明度 通透 磨砂 厚度 折射 弹性 拉伸 跟随 回弹 青音"),
         page("词库", smart, SettingsRoutes.Dictionary, "我的短语 导入的词库 分类词库 删掉的候选 查词 个人词库 用户词 自定义短语 方案词库 词典 词库管理 导入词库"),
         page("智能联想", smart, SettingsRoutes.SmartPrediction, "中文联想 英文联想 中英文联想 分开 预测 个人学习 下一个词"),
         page("语音转文本", smart, SettingsRoutes.SpeechToText, "语音 识别 麦克风 说话 听写 在线 本地 语音输入 开关 字幕 语音在哪 语音输入在哪 怎么说话"),
@@ -570,7 +572,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("导出备份", backup, SettingsRoutes.Backup, "导出 备份 zip 换机 打字统计 统计备份 重装 回退", anchor = "手机备份（ZIP）"),
         SettingsSearchEntry("从备份恢复", backup, SettingsRoutes.Backup, "恢复 导入 还原 备份文件 打字统计 统计恢复 重装 回退", anchor = "手机备份（ZIP）"),
         SettingsSearchEntry("包含剪贴板历史", backup, SettingsRoutes.Backup, "剪贴板 历史 备份 没固定 记录 一起备份", section = "备份内容"),
-        SettingsSearchEntry("自定义按键备份", backup, SettingsRoutes.Backup, "自定义按键 按键备份 导出按键 导入按键 上下滑 角标 符号 滑动动作 侧栏 符号预设 保存符号预设 载入符号预设 cyime-keys"),
+        SettingsSearchEntry("自定义按键备份", backup, SettingsRoutes.Backup, "自定义按键 按键备份 导出按键 导入按键 上下滑 角标 符号 滑动动作 侧栏 符号预设 保存符号预设 载入符号预设 zuto-keys"),
         SettingsSearchEntry("管理符号预设", backup, SettingsRoutes.Backup, "符号预设 保存符号预设 载入符号预设 存为版本 载入版本 命名版本 自定义按键 26键符号", section = "自定义按键备份"),
         SettingsSearchEntry("跨端备份（JSON）", backup, SettingsRoutes.Backup, "跨端 同步 数据共享 迁移 词库 短语 选词记忆 外观 偏好 Windows Linux iOS 鸿蒙 JSON"),
         SettingsSearchEntry("WebDAV 云端备份", backup, SettingsRoutes.Backup, "WebDAV 坚果云 网盘 云端 云备份 上传"),
@@ -583,7 +585,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         // 系统 › 关于 Zuto
         SettingsSearchEntry("开源仓库", about, SettingsRoutes.About, "源码 源代码 github 仓库 开源 repository", section = "项目与开源"),
         SettingsSearchEntry("GitHub Issues", "$about › 问题反馈", SettingsRoutes.Feedback, "github issue issues 缺陷 bug 公开追踪 反馈 提单", section = "公开问题追踪"),
-        SettingsSearchEntry("开发者主页", about, SettingsRoutes.About, "作者 开发者 Cyletix github 主页", section = "项目与开源"),
+        SettingsSearchEntry("开发者主页", about, SettingsRoutes.About, "作者 开发者 zutomayo1 github 主页", section = "项目与开源"),
         SettingsSearchEntry("使用文档", about, SettingsRoutes.About, "说明 帮助 文档 教程 用法", section = "更新与诊断"),
         SettingsSearchEntry("检查更新", about, SettingsRoutes.About, "更新 升级 新版本 最新版本 下载 安装 版本号"),
         SettingsSearchEntry("自动检查更新", about, SettingsRoutes.About, "自动 更新 升级 新版本 提醒"),
@@ -796,13 +798,23 @@ internal fun SettingsSearchField(query: String, onQueryChange: (String) -> Unit,
     LaunchedEffect(query) {
         if (searchTextFor(field.text, field.composition, english) != query) field = TextFieldValue(query, TextRange(query.length))
     }
+    val containerModifier = if (tokens.glassSurfaces) {
+        Modifier
+            .qyinGlass(fill = tokens.inset, dark = tokens.dark, kind = QyinGlassKind.Capsule, corner = 24.dp)
+            .clip(RoundedCornerShape(24.dp))
+    } else {
+        Modifier
+            .heightIn(min = tokens.searchFieldMinHeight)
+            .clip(RoundedCornerShape(tokens.fieldCorner))
+            .background(tokens.field)
+    }
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(tokens.inset)
+        modifier.fillMaxWidth()
+            .then(containerModifier)
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.Search, null, tint = tokens.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Icon(Icons.Outlined.Search, null, tint = tokens.onSurfaceVariant, modifier = Modifier.size(tokens.iconSize))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
             BasicTextField(value = field, onValueChange = {
@@ -810,11 +822,11 @@ internal fun SettingsSearchField(query: String, onQueryChange: (String) -> Unit,
                     val next = searchTextFor(it.text, it.composition, english)
                     if (next != query) onQueryChange(next)
                 }, singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, color = tokens.onSurface),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.searchFieldTextSize.sp, color = tokens.onSurface),
                 cursorBrush = SolidColor(tokens.primary),
                 modifier = Modifier.fillMaxWidth().testTag("settings-search"))
-            if (field.text.isEmpty()) Text("搜索设置，如“拂动”“长按”“字号”", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                color = tokens.onSurfaceVariant.copy(alpha = 0.72f))
+            if (field.text.isEmpty()) Text("搜索设置，如“拂动”“长按”“字号”", style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.searchFieldTextSize.sp),
+                color = tokens.onSurfaceVariant.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (field.text.isNotEmpty()) IconButton(onClick = { field = TextFieldValue(""); onQueryChange("") }) {
             Icon(Icons.Outlined.Close, "清除搜索", tint = tokens.onSurfaceVariant)
@@ -837,7 +849,7 @@ internal fun SettingsSearchResults(query: String, onOpen: (SettingsSearchEntry) 
     }
     SettingsSection(title = "搜索结果", content = {
         results.take(30).forEachIndexed { index, entry ->
-            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            if (index > 0) SettingsRowDivider()
             Column(Modifier.fillMaxWidth().clickable { SettingsSearchFocus.open(entry); onOpen(entry) }.testTag("settings-search-result:${entry.title}")
                 .padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(entry.title, style = MaterialTheme.typography.bodyLarge)

@@ -26,7 +26,7 @@ internal object KeySettingsBackup {
     const val VERSION = 1
     const val SNAPSHOT_VERSION = 1
     const val MAX_BYTES = 4 * 1024 * 1024
-    const val FILE_SUFFIX = ".cyime-keys.json"
+    const val FILE_SUFFIX = ".zuto-keys.json"
 
     private const val RECORD = '\u001E'
     private const val FIELD = '\u001F'
@@ -387,7 +387,7 @@ internal object KeySettingsBackup {
         val text = bytes.decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF")
         val root = JSONObject(text)
         require(root.has("format") && root.get("format") is String && root.getString("format") == FORMAT) {
-            "不是 CyIME 自定义按键备份"
+            "不是 Zuto 自定义按键备份"
         }
         require(root.has("version") && root.get("version") is Int && root.getInt("version") == VERSION) {
             "不支持此按键备份版本"

@@ -10,6 +10,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Keyboard as NavKeyboard
 import androidx.compose.material.icons.filled.Palette as NavPalette
@@ -42,8 +43,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsAccent
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsStyle
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
 import android.content.Intent
 import android.net.Uri
@@ -60,6 +61,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.padding
@@ -74,6 +76,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.BlurOn
 
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.CloudDownload
@@ -216,27 +219,8 @@ private val settingsTabItems = listOf(
 )
 
 @Composable
-private fun SettingsTabsHeader(title: String, subtitle: String) {
-    val tokens = LocalSettingsTokens.current
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp),
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = tokens.pageTitleSize.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.4).sp,
-            ),
-            color = tokens.onSurface,
-        )
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = tokens.pageSubtitleSize.sp),
-            color = tokens.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-    }
+private fun SettingsTabsHeader(listState: androidx.compose.foundation.lazy.LazyListState, title: String, subtitle: String) {
+    LocalSettingsStyle.current.ScrollHeader(listState, title, subtitle)
 }
 
 @Composable
@@ -276,6 +260,8 @@ fun SettingsMainTabsContent(
     val context = LocalContext.current
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    // 稳定回调：切换 Tab 或状态刷新时搜索框可跳过重组，不必重绘玻璃胶囊。
+    val onSearchQueryChange: (String) -> Unit = remember { { value -> searchQuery = value } }
     var entryStatus by remember { mutableStateOf(MainEntryStatus()) }
     var entryLoaded by remember { mutableStateOf(false) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -301,32 +287,38 @@ fun SettingsMainTabsContent(
         showReleaseNotesNotice = withContext(Dispatchers.IO) { com.kingzcheung.xime.update.ReleaseNotes.shouldPromptNow(context) }
     }
     val tokens = LocalSettingsTokens.current
-    val divider: @Composable () -> Unit = {
-        HorizontalDivider(
-            modifier = Modifier.padding(start = 64.dp),
-            thickness = 0.5.dp,
-            color = tokens.outlineVariant.copy(alpha = 0.55f),
-        )
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val divider: @Composable () -> Unit = { SettingsRowDivider() }
+    val listState = rememberLazyListState()
+    val tabTitle = when (tab) { 0 -> "输入"; 1 -> "外观"; 2 -> "智能"; else -> "系统" }
+    val tabSubtitle = when (tab) {
+        0 -> "语言、键盘布局与按键"
+        1 -> "主题、候选窗与按键观感"
+        2 -> "词库、联想与学习"
+        else -> "更新、数据与关于"
+    }
+    // 每个分组一组配色：图标底板跟着当前分组换色，风格没定义配色时保持统一。
+    val tabAccent = remember(tokens, tab) {
+        val palette = tokens.accentPalette
+        if (palette.isEmpty()) null else palette[tab % palette.size]
     }
 
     Box(Modifier.fillMaxSize()) {
+      CompositionLocalProvider(LocalSettingsAccent provides tabAccent) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 124.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            state = listState,
+            modifier = Modifier.fillMaxSize().padding(horizontal = tokens.screenPadding),
+            contentPadding = PaddingValues(top = 8.dp + statusBarTop, bottom = 124.dp),
+            verticalArrangement = Arrangement.spacedBy(tokens.sectionSpacing),
         ) {
             item {
                 SettingsTabsHeader(
-                    title = when (tab) { 0 -> "输入"; 1 -> "外观"; 2 -> "智能"; else -> "系统" },
-                    subtitle = when (tab) {
-                        0 -> "语言、键盘布局与按键"
-                        1 -> "主题、候选窗与按键观感"
-                        2 -> "词库、联想与学习"
-                        else -> "更新、数据与关于"
-                    },
+                    listState = listState,
+                    title = tabTitle,
+                    subtitle = tabSubtitle,
                 )
             }
-            item { SettingsSearchField(searchQuery, { searchQuery = it }) }
+            item { SettingsSearchField(searchQuery, onSearchQueryChange) }
             if (searchQuery.isNotBlank()) {
                 item {
                     SettingsSearchResults(searchQuery) { entry ->
@@ -459,6 +451,9 @@ fun SettingsMainTabsContent(
                         divider()
                         SettingsItem(icon = Icons.Outlined.Style, title = "设置中心风格", searchKey = "设置中心风格",
                             subtitle = "设置页的卡片、圆角与配色风格", onClick = { onNavigateToRoute(SettingsRoutes.SettingsStyle) }, showArrow = true)
+                        divider()
+                        SettingsItem(icon = Icons.Outlined.BlurOn, title = "液态玻璃效果", searchKey = "液态玻璃效果",
+                            subtitle = "反光、透明度、磨砂、厚度与手感", onClick = { onNavigateToRoute(SettingsRoutes.GlassEffect) }, showArrow = true)
                     })
                 }
             } else if (tab == 2) {
@@ -496,6 +491,8 @@ fun SettingsMainTabsContent(
                 }
             }
         }
+      }
+        LocalSettingsStyle.current.HomeTopBar(listState = listState, title = tabTitle)
         SettingsTabsNavBar(
             selected = tab,
             onSelect = { tab = it; if (it != 0) searchQuery = "" },

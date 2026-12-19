@@ -91,7 +91,7 @@ object AppInfo {
     
     val dependencies = listOf(
         LicenseItem(
-            name = "CyIME(由 Cyletix 维护开发)",
+            name = "CyIME（上游项目，由 Cyletix 维护开发）",
             license = "GPL-3.0",
             url = "https://github.com/Cyletix/CyIME/blob/main/LICENSE"
         ),
@@ -146,7 +146,7 @@ object AppInfo {
             url = "https://github.com/KaTeX/KaTeX"
         ),
         LicenseItem(
-            name = "Xime(CyIME 基于它开发)",
+            name = "Xime（上游开源项目）",
             license = "GPL-3.0",
             url = "https://github.com/ximeiorg/Xime"
         )
@@ -176,7 +176,7 @@ fun AboutContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("关于") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -216,14 +216,14 @@ fun AboutContent(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "CyIME",
+                            text = "Zuto",
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Cyletix 维护开发的开源输入法。支持全拼、双拼、九键、十四键与自建合并键，以及五笔、仓颉、注音、日语、英文与拆字；提供本地手写、滑行输入、离线语音识别、拍照识字与实时字幕。核心打字与本地模型完全离线运行，在线语音、文本校正、翻译、剪贴板跨设备同步与更新检查仅在主动开启或触发时联网。基于 Rime 引擎，遵循 GNU GPLv3 开源协议。",
+                            text = "Zuto 是一款开源输入法。支持全拼、双拼、九键、十四键与自建合并键，以及五笔、仓颉、注音、日语、英文与拆字；提供本地手写、滑行输入、离线语音识别、拍照识字与实时字幕。核心打字与本地模型完全离线运行，在线语音、文本校正、翻译、剪贴板跨设备同步与更新检查仅在主动开启或触发时联网。基于 Rime 引擎，遵循 GNU GPLv3 开源协议。",
                             fontSize = 13.sp,
                             lineHeight = 19.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -269,8 +269,8 @@ fun AboutContent(
                 AboutSettingsRow(
                     icon = Icons.Outlined.Code,
                     title = "开源仓库",
-                    subtitle = "github.com/Cyletix/CyIME",
-                    onClick = { uriHandler.openUri("https://github.com/Cyletix/CyIME") },
+                    subtitle = "github.com/zutomayo1/myIME",
+                    onClick = { uriHandler.openUri("https://github.com/zutomayo1/myIME") },
                     trailing = {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
@@ -289,7 +289,7 @@ fun AboutContent(
                     icon = Icons.Outlined.BugReport,
                     title = "GitHub Issues",
                     subtitle = "公开缺陷追踪与功能建议",
-                    onClick = { uriHandler.openUri("https://github.com/Cyletix/CyIME/issues") },
+                    onClick = { uriHandler.openUri("https://github.com/zutomayo1/myIME/issues") },
                     trailing = {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
@@ -307,8 +307,8 @@ fun AboutContent(
                 AboutSettingsRow(
                     icon = Icons.Outlined.PersonOutline,
                     title = "开发者主页",
-                    subtitle = "Cyletix · github.com/Cyletix",
-                    onClick = { uriHandler.openUri("https://github.com/Cyletix") },
+                    subtitle = "zutomayo1 · github.com/zutomayo1",
+                    onClick = { uriHandler.openUri("https://github.com/zutomayo1") },
                     trailing = {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
@@ -371,7 +371,7 @@ fun AboutContent(
                     icon = Icons.Outlined.Description,
                     title = "使用文档",
                     subtitle = "查看在线功能说明与常见问题",
-                    onClick = { uriHandler.openUri("https://github.com/Cyletix/CyIME/blob/main/docs/usage.md") },
+                    onClick = { uriHandler.openUri("https://github.com/zutomayo1/myIME/blob/main/docs/usage.md") },
                     trailing = {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,
@@ -564,7 +564,7 @@ fun PrivacyPolicyContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("隐私策略") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -602,7 +602,7 @@ fun PrivacyPolicyContent(
                             .padding(16.dp)
                     ) {
                         Text(
-                            text = "CyIME 隐私策略",
+                            text = "Zuto 隐私策略",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -635,7 +635,7 @@ fun PrivacyPolicyContent(
 
                         PrivacySection(
                             title = "开源可审计",
-                            content = "CyIME 基于 GNU GPLv3 协议开源，完整源代码公开于 GitHub，任何人均可通过源码核验上述本地存储与网络传输行为。"
+                            content = "Zuto 基于 GNU GPLv3 协议开源，完整源代码公开于 GitHub，任何人均可通过源码核验上述本地存储与网络传输行为。"
                         )
 
                         Spacer(modifier = Modifier.height(16.dp))
@@ -679,7 +679,7 @@ fun LicensesContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("开源许可证") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

@@ -14,7 +14,7 @@ import org.json.JSONObject
 
 /**
  * 隔空输入（用户 2026-11-02 要的，参照微信输入法）：手机说完的一句经剪贴板同步的加密连接发给电脑，
- * 电脑插到当前 CyIME 输入框的光标处（`POST /api/type`，电脑 `/api/status` 带 `type:true` 才发）。
+ * 电脑插到当前 Zuto 输入框的光标处（`POST /api/type`，电脑 `/api/status` 带 `type:true` 才发）。
  *
  * 只发给一台电脑；不写剪贴板历史，不走 [ClipboardClock] 和推送，不转给其他手机平板。
  * 按说话顺序一句一句发；同一句重发带同一个 id，电脑不会输两遍。
@@ -48,7 +48,7 @@ class RemoteTypingSender internal constructor(
         var name: String? = null
         for (wait in retryWaits) {
             if (wait > 0) delay(wait)
-            val peer = target() ?: return Result(false, false, failure ?: "没有连上支持隔空输入的电脑（电脑端 CyIME 需开着手机互联并更新到新版）", null)
+            val peer = target() ?: return Result(false, false, failure ?: "没有连上支持隔空输入的电脑（电脑端 Zuto 需开着手机互联并更新到新版）", null)
             name = peer.name
             val body = JSONObject().put("v", 1).put("id", id).put("text", text)
             try {
@@ -57,9 +57,9 @@ class RemoteTypingSender internal constructor(
                     200 -> return Result(reply?.optBoolean("typed") == true, reply?.optBoolean("copied") == true, null, peer.name)
                     401 -> return Result(false, false, "${peer.name} 已撤销配对，请重新连接", peer.name)
                     403 -> return Result(false, false, "${peer.name} 关了「接收手机内容」或暂停了这台手机", peer.name)
-                    404 -> return Result(false, false, "${peer.name} 上的 CyIME 版本太旧，不支持隔空输入", peer.name)
+                    404 -> return Result(false, false, "${peer.name} 上的 Zuto 版本太旧，不支持隔空输入", peer.name)
                     413 -> return Result(false, false, "这段太长，最多 64 KiB", peer.name)
-                    400, 415 -> return Result(false, false, "两端版本不匹配，请更新 CyIME", peer.name)
+                    400, 415 -> return Result(false, false, "两端版本不匹配，请更新 Zuto", peer.name)
                     else -> failure = "${peer.name} 暂时无法输入（$code）"
                 }
             } catch (e: CancellationException) { throw e }

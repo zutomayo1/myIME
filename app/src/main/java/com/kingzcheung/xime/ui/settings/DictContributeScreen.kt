@@ -93,7 +93,7 @@ fun DictContributeScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("贡献词库") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

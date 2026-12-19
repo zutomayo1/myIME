@@ -105,7 +105,7 @@ fun ClipboardSyncSettingsContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("剪贴板同步") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

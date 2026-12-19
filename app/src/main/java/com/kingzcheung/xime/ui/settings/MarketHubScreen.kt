@@ -138,7 +138,7 @@ fun MarketHubContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("扩展") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -342,7 +342,7 @@ private fun SchemesMarketTab(
                         item {
                             Spacer(Modifier.height(8.dp))
                             val updatedAt = uiState.updatedAt.takeIf { it.isNotBlank() }
-                            val sourceLabel = if (uiState.source.isNotBlank()) "来源：${uiState.source}" else "来自 CyIME 官方源"
+                            val sourceLabel = if (uiState.source.isNotBlank()) "来源：${uiState.source}" else "来自 Zuto 官方源"
                             val footerText = buildString {
                                 append("共 ${uiState.filteredSchemes.size} 个方案($sourceLabel")
                                 if (updatedAt != null) append(" · 更新于 $updatedAt")
@@ -948,7 +948,7 @@ fun MarketSchemeDetailContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("方案详情") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -1298,7 +1298,7 @@ fun MarketModelDetailContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("模型详情") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -1753,7 +1753,7 @@ fun PluginDetailContent(
     )
     Scaffold(
         topBar = {
-            TopAppBar(
+            SettingsTopBar(
                 title = { Text("插件详情") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

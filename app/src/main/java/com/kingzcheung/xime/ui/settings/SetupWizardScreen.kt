@@ -97,7 +97,7 @@ private fun exportPreparationLog(context: Context) {
         val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "CyIME 准备词库日志 - ${file.name}")
+            putExtra(Intent.EXTRA_SUBJECT, "Zuto 准备词库日志 - ${file.name}")
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             clipData = android.content.ClipData.newRawUri(null, uri)
@@ -110,11 +110,11 @@ private fun exportPreparationLog(context: Context) {
 }
 
 /**
- * 超时提示里的「重新开始准备」：关掉 CyIME 再打开，和从最近任务里划掉重开一样。
+ * 超时提示里的「重新开始准备」：关掉 Zuto 再打开，和从最近任务里划掉重开一样。
  * 原生编译卡住时没法在进程里打断，只有重开进程；librime 按校验和判断，已经编完的词库一般不重编。
  */
 private fun restartForPreparation(context: Context) {
-    com.kingzcheung.xime.util.FileLogger.w("SetupWizard", "User restarted CyIME after preparation stalled")
+    com.kingzcheung.xime.util.FileLogger.w("SetupWizard", "User restarted Zuto after preparation stalled")
     com.kingzcheung.xime.util.FileLogger.flushNow()
     val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return
@@ -125,7 +125,7 @@ private fun restartForPreparation(context: Context) {
 
 /**
  * vivo（OriginOS / Funtouch，含 iQOO）上 [InputMethodManager.showInputMethodPicker] 弹出的
- * 「选择输入法」框可能一个输入法都不列，只剩「取消」（OriginOS 6 用户反馈，CyIME 已启用）。
+ * 「选择输入法」框可能一个输入法都不列，只剩「取消」（OriginOS 6 用户反馈，Zuto 已启用）。
  * 这类系统上第 3 步改为先去系统输入法设置里选默认输入法，返回 null 表示系统选择框可用、保持原样。
  */
 internal fun imePickerFallbackHint(vendor: DeviceVendor): String? {
@@ -477,8 +477,14 @@ private fun SetupCard(number: Int, title: String, complete: Boolean, state: Stri
     style.Surface(level = SettingsSurfaceLevel.Card, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(38.dp).clip(RoundedCornerShape(tokens.tileCorner))
-                    .background(if (complete) tokens.primaryContainer else tokens.secondaryContainer),
+                val tileFill = if (complete) tokens.primaryContainer else tokens.secondaryContainer
+                Box(Modifier.size(38.dp)
+                    .then(
+                        if (tokens.glassSurfaces) Modifier.qyinGlass(
+                            fill = tileFill, dark = tokens.dark, kind = QyinGlassKind.Tile, corner = tokens.tileCorner,
+                        ) else Modifier.background(tileFill)
+                    )
+                    .clip(RoundedCornerShape(tokens.tileCorner)),
                     contentAlignment = Alignment.Center) {
                     Text(if (complete) "✓" else number.toString(), fontWeight = FontWeight.Bold,
                         color = if (complete) tokens.onPrimaryContainer else tokens.onSecondaryContainer)
@@ -486,8 +492,14 @@ private fun SetupCard(number: Int, title: String, complete: Boolean, state: Stri
                 Spacer(Modifier.width(12.dp))
                 Text(title, modifier = Modifier.weight(1f), color = tokens.onSurface,
                     fontSize = tokens.rowTitleSize.sp, fontWeight = FontWeight.SemiBold)
-                Box(Modifier.clip(RoundedCornerShape(tokens.fieldCorner))
-                    .background(if (complete) tokens.primaryContainer else tokens.field)
+                val statusFill = if (complete) tokens.primaryContainer else tokens.field
+                Box(Modifier
+                    .then(
+                        if (tokens.glassSurfaces) Modifier.qyinGlass(
+                            fill = statusFill, dark = tokens.dark, kind = QyinGlassKind.Capsule, corner = tokens.fieldCorner,
+                        ) else Modifier.background(statusFill)
+                    )
+                    .clip(RoundedCornerShape(tokens.fieldCorner))
                     .padding(horizontal = 10.dp, vertical = 5.dp)) {
                     Text(state, fontSize = tokens.rowSubtitleSize.sp,
                         color = if (complete) tokens.onPrimaryContainer else tokens.onSurfaceVariant)

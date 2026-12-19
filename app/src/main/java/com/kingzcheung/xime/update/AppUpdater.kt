@@ -182,7 +182,7 @@ object AppUpdater {
     }
 
     private fun fetchFrom(fromModelScope: Boolean): AppRelease? {
-        val builder = Request.Builder().header("User-Agent", "CyIME/${BuildConfig.VERSION_NAME}")
+        val builder = Request.Builder().header("User-Agent", "Zuto/${BuildConfig.VERSION_NAME}")
         if (fromModelScope) builder.url(AppUpdateCatalog.MODELSCOPE_RELEASES)
         else builder.url(AppUpdateCatalog.RELEASES_API)
             .header("Accept", "application/vnd.github+json")
@@ -276,7 +276,7 @@ object AppUpdater {
 
     private suspend fun fetchApk(release: AppRelease, asset: AppReleaseAsset, url: String, partial: File) {
         val offset = if (partial.isFile) partial.length() else 0L
-        val builder = Request.Builder().url(url).header("User-Agent", "CyIME/${BuildConfig.VERSION_NAME}")
+        val builder = Request.Builder().url(url).header("User-Agent", "Zuto/${BuildConfig.VERSION_NAME}")
         if (offset > 0) builder.header("Range", "bytes=$offset-")
         client.newCall(builder.build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
@@ -320,12 +320,12 @@ object AppUpdater {
         return digest.digest().joinToString("") { "%02x".format(it) } == sha256.lowercase()
     }
 
-    /** 装之前先自己看一遍：是 CyIME、比现在的新、签名一致；否则系统安装程序只会报一句看不懂的冲突。 */
+    /** 装之前先自己看一遍：是 Zuto、比现在的新、签名一致；否则系统安装程序只会报一句看不懂的冲突。 */
     private fun verifyApk(context: Context, apk: File): String? {
         val pm = context.packageManager
         val archive = pm.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES)
             ?: return "下载的安装包打不开，请重新下载"
-        if (archive.packageName != context.packageName) return "下载的文件不是 CyIME 安装包"
+        if (archive.packageName != context.packageName) return "下载的文件不是 Zuto 安装包"
         val installed = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
         if (archive.longVersionCode <= installed.longVersionCode) return "下载的安装包不比现在装的新，不用更新"
         val newSigners = archive.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()

@@ -10,6 +10,8 @@ public final class GlassLens {
     public static final int BUTTON=0, BASE=1, PILL=2, THUMB=3;
     /** Paint a known background in the component's local coordinates, excluding the glass itself. */
     public interface Backdrop { void draw(Canvas local); }
+    /** Optional companion for a backdrop that paints a single solid color; its patch can be cached. */
+    public interface Solid { int solidColor(); }
     private final RectF bounds=new RectF(),inner=new RectF(),sample=new RectF();
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Path path=new Path();
@@ -18,9 +20,11 @@ public final class GlassLens {
     private Canvas input,output,mini;
     private GlassShader runtime;
     private boolean shaderFailed;
+    private boolean solidReady;
+    private int cachedSolid;
     private String pathUsed="layered";
     public String renderer(){return pathUsed;}
-    public void release(){bitmap=filtered=small=null;input=output=mini=null;runtime=null;vertices=null;}
+    public void release(){bitmap=filtered=small=null;input=output=mini=null;runtime=null;vertices=null;solidReady=false;}
     private void patch(int w,int h,int divisor){
         int sw=max(1,w/divisor),sh=max(1,h/divisor);
         if(bitmap!=null && bitmap.getWidth()==w && bitmap.getHeight()==h && small.getWidth()==sw && small.getHeight()==sh)return;
@@ -28,6 +32,7 @@ public final class GlassLens {
         filtered=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         small=Bitmap.createBitmap(sw,sh,Bitmap.Config.ARGB_8888);
         input=new Canvas(bitmap);output=new Canvas(filtered);mini=new Canvas(small);
+        solidReady=false;
     }
     private void project(Canvas c,float cx,float cy,float width,float height,float radius,float power,float d,int kind,GlassStyle style){
         // Deform a local patch along the capsule normal, keeping the center registered.
@@ -73,29 +78,52 @@ public final class GlassLens {
             int tint=Color.rgb(203,219,245);
             pathUsed="layered";
             if(useBackdrop){
+                boolean solid=backdrop instanceof Solid;
                 // Keep allocation stable during press and stretch. Cap at a local 2 MP patch.
+                // Buttons and thumbs use only kind-specific shading over the sampled scene; when the
+                // backdrop is a known solid color, sampling any pixel returns the same color, so a
+                // patch the size of the lens is enough instead of a padded 1.65x patch per control.
                 int pad=(int)ceil(32*density);
-                int pw=(int)ceil(width*1.65f)+2*pad,ph=(int)ceil(height*1.65f)+2*pad;
+                int pw,ph;
+                if(solid&&(kind==BUTTON||kind==THUMB)){
+                    // Still cover press/stretch scaling (up to ~1.65x), but skip the 32dp sampling padding.
+                    pw=max(1,(int)ceil(width*1.65f));
+                    ph=max(1,(int)ceil(height*1.65f));
+                }else{
+                    pw=(int)ceil(width*1.65f)+2*pad;
+                    ph=(int)ceil(height*1.65f)+2*pad;
+                }
                 useBackdrop=pw<=4096&&ph<=4096&&(long)pw*ph<=2097152L;
                 if(useBackdrop){
                     patch(pw,ph,max(1,round(density*max(0,style.frost)*(kind==THUMB?1.9f:3.7f))));
-                    bitmap.eraseColor(Color.TRANSPARENT);
-                    int state=input.save();
-                    input.translate(pw/2f-cx,ph/2f-cy);
-                    try{backdrop.draw(input);}
-                    catch(IllegalArgumentException|IllegalStateException unsupported){
-                        // A hardware-only image, recycled source or temporary surface may not be readable.
-                        useBackdrop=false;
-                    }finally{input.restoreToCount(state);}
+                    int solidColor=solid?((Solid)backdrop).solidColor():0;
+                    // A solid backdrop never changes while its patch is alive. Reusing the bitmaps
+                    // keeps the GPU texture untouched during animation; rewriting them every frame
+                    // lets some drivers sample a cleared or half-uploaded patch (dark banded frames).
+                    if(!(solid&&solidReady&&cachedSolid==solidColor)){
+                        solidReady=false;
+                        bitmap.eraseColor(Color.TRANSPARENT);
+                        int state=input.save();
+                        input.translate(pw/2f-cx,ph/2f-cy);
+                        boolean drawn=true;
+                        try{backdrop.draw(input);}
+                        catch(IllegalArgumentException|IllegalStateException unsupported){
+                            // A hardware-only image, recycled source or temporary surface may not be readable.
+                            useBackdrop=false;drawn=false;
+                        }finally{input.restoreToCount(state);}
+                        if(drawn){
+                            small.eraseColor(Color.TRANSPARENT);filtered.eraseColor(Color.TRANSPARENT);
+                            sample.set(0,0,small.getWidth(),small.getHeight());mini.drawBitmap(bitmap,null,sample,p);
+                            sample.set(0,0,pw,ph);output.drawBitmap(small,null,sample,p);
+                            if(solid){cachedSolid=solidColor;solidReady=true;}
+                        }
+                    }
                 }
                 if(useBackdrop){
                     if(Build.VERSION.SDK_INT>=33&&c.isHardwareAccelerated()&&!shaderFailed&&style.quality!=GlassStyle.Quality.STANDARD){
                         try{if(runtime==null)runtime=new GlassShader();}
                         catch(RuntimeException ex){shaderFailed=true;}
                     }
-                    small.eraseColor(Color.TRANSPARENT);filtered.eraseColor(Color.TRANSPARENT);
-                    sample.set(0,0,small.getWidth(),small.getHeight());mini.drawBitmap(bitmap,null,sample,p);
-                    sample.set(0,0,pw,ph);output.drawBitmap(small,null,sample,p);
                     if(c.isHardwareAccelerated()&&runtime!=null&&!shaderFailed&&style.quality!=GlassStyle.Quality.STANDARD){
                         int shaderSave=c.save();
                         try{
