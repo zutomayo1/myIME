@@ -448,9 +448,13 @@ private fun MiuixGridCard(entry: SettingsHomeEntry, modifier: Modifier = Modifie
             Spacer(Modifier.height(3.dp))
             Text(
                 text = entry.subtitle,
-                // 窄卡里按词断行并均分两行，不把「九键」「验证码复制」从中间劈开，也不留孤字。
+                // 中文/日文（CJK）文案用 Heading 均衡两行，避免「九键」「验证码复制」这类词被从中间拆开
+                // （日文长词仍会按字符拆，靠把文案压到两行来规避）。英文用默认断行：Heading 会把本可两行的
+                // 说明均衡成三行，还会在 hold / space 这种词组之间断行；英文本来只在空格处断词。
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 13.sp, lineHeight = 17.sp, lineBreak = LineBreak.Heading,
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                    lineBreak = if (entry.subtitle.any { it.code >= 0x2E80 }) LineBreak.Heading else LineBreak.Simple,
                 ),
                 color = tokens.onSurfaceVariant,
                 maxLines = 3,

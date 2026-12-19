@@ -63,6 +63,14 @@ SettingsComponents.kt     公共设置组件（分组、分隔线、行、开关
 | `HomeSection(title, entries, modifier, searchKey)` | 首页一个分组（组标题 + 数据驱动的设置项） | 纵向列表（`SettingsItem` / `SettingsToggleItem`）；Miuix 覆写为两列卡片网格 |
 | `HomeOverlay(listState, onSearch, onScrollToTop, modifier)` | 首页悬浮层（FAB / 底部操作栏） | 不画；Material 覆写为搜索 FAB + 滚动后的「回到顶部」操作栏 |
 
+### 2.1.1 组名与断行约定（2026-12-19 收尾）
+
+- **首页主分组不重复画组名**：四个 Tab 页头已经是大标题「输入／外观／智能／系统」，`HomeSection(title = "")` 不画 `SectionHeader`（默认实现与 Miuix 覆写都有 `if (title.isNotEmpty())` 守卫）；「辅助」这类次级分组照旧显示组名。搜索锚点靠 `searchKey`，不靠可见组名（`TypingStatsEntryTest` 按 `searchKey = "系统"` 定位）。
+- **通用列表副标题不用 `LineBreak.Heading`**：实测中文会把「麦克风」「文件」从词中间劈开，改回默认断行，靠文案精简控制。Material 等更窄的行里「模糊音」「分体」仍可能被拆成两行（待继续压文案）。
+- **Miuix 两列网格卡片**：标题始终 `LineBreak.Heading`；副标题按文字分流——含 CJK 用 `Heading`（中文「九键」「验证码复制」不拆），拉丁文案用 `LineBreak.Simple`（`Heading` 会把本可两行的英文说明均衡成三行，还会在 hold / space 之间断）。英文、日文副标题文案已按窄卡宽度缩短到两行内；日文 `Heading` 仍可能按字符拆长词，靠压到两行内放下来规避。这轮只有 en / ja 因宽度改短，zh / zh-Hant 原已是短版。
+- **Material 顶栏**：首页 `HomeTopBar` 与子页 `TopBar` 底色改为 `tokens.surface.copy(alpha = 0.97f)`（原 `tokens.card`），子页底边画 1px `outlineVariant` 发丝线（首页线随滚动 `progress` 淡入）。深色下不再出现贴在页顶的亮色块。
+- **物理键盘页**：10 处 `titleMedium` 组名改走 `SettingsGroupTitle`（带搜索锚点）。
+
 ### 2.2 主要 token（`SettingsTokens`）
 
 - 颜色/形状/间距/字号：见文件
@@ -104,15 +112,17 @@ SettingsComponents.kt     公共设置组件（分组、分隔线、行、开关
 - 轻量列表 + **局部**重材质；不要为了质感把整页做成逐帧重绘。
 - 玻璃表面用 `drawWithCache` 缓存几何与画刷；配置在绘制阶段读，不要在组合阶段读。
 - 参数类控件用「预览状态 + 正式状态」分离（见 `M3VibrantStyle.kt` 里的 `SettingsStyleHost`）。
-- 已测指标（MuMu x86_64，1080×1920）：滚动 120 帧、掉帧 0%–2%、50 分位 5ms、Missed Vsync 0。
-  改动后请复测，别只看编译过。
+- 已测指标（2026-12-20 复测，MuMu x86_64，1080×1920，输入 Tab 首页，reset 后 4 段 500ms 慢滑交替上下）：
+  Miuix 204 帧 / Janky 0（0.00%）/ p50 5ms / p95 5ms / p99 5ms / Missed Vsync 0；
+  Material 208 帧 / Janky 0（0.00%）/ p50 5ms / p95 5ms / p99 8ms / Missed Vsync 0。
+  历史基线（c0967d577 时）：Miuix 258 帧、Material 263 帧，Janky 均为 0。改动后请复测，别只看编译过。
 
 ## 6. 构建与实机自测 SOP
 
 **构建（必须双 ABI）**
 
-1. 临时改 `app/build.gradle.kts`：`abiFilters += listOf("arm64-v8a", "x86_64")`
-2. 临时改 `app/src/main/jni/CMakeLists.txt`：`cyime_compile=8`（构建快一点）
+1. 临时改 `app/build.gradle.kts`：`val deliveryAbis = listOf("arm64-v8a", "x86_64")`（原为四 ABI）
+2. 临时改 `app/src/main/jni/CMakeLists.txt`：`set_property(GLOBAL PROPERTY JOB_POOLS cyime_compile=8 cyime_link=1)`（构建快一点）
 3. 构建：
 
 ```powershell
@@ -120,9 +130,10 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.10"
 .\gradlew.bat :app:assembleDebug --console=plain -x prepareOfflineTranslateLibraries
 ```
 
-4. **构建完必须还原**：四 ABI `armeabi-v7a, arm64-v8a, x86, x86_64`、`cyime_compile=2 cyime_link=1`，
-   并确认这两个文件的 `git diff` 为空。
-5. 产物复制到固定目录 `%LOCALAPPDATA%\Temp\zuto-apk`（release 放其 `release\` 子目录）。
+4. **构建完必须还原**：`deliveryAbis` 恢复四 ABI `armeabi-v7a, arm64-v8a, x86, x86_64`、`cyime_compile=2 cyime_link=1`，
+   并确认 `git diff -- app/build.gradle.kts app/src/main/jni/CMakeLists.txt` 为空。
+5. 删掉 `app/build/outputs/apk/debug/ZutoIME-0.1.0-debug-universal.apk`；把 arm64-v8a / x86_64 两个 APK 复制到
+   `%LOCALAPPDATA%\Temp\zuto-apk`（release 放其 `release\` 子目录），再 `adb -s 127.0.0.1:7555 install -r` 装 x86_64。
 
 **实机（MuMu x86_64）**
 
@@ -132,16 +143,29 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.10"
 - 截图必须用 Python 的 `subprocess.run([adb, "-s", dev, "exec-out", "screencap", "-p"], stdout=PIPE)`
   写文件（PowerShell 重定向会破坏二进制）
 - 帧统计：`adb shell dumpsys gfxinfo com.zuto.ime reset` → 操作 → `dumpsys gfxinfo com.zuto.ime`
-- 首页四个 Tab 坐标（1080×1920）：输入 (180,1735)、外观 (420,1735)、智能 (660,1735)、系统 (900,1735)
+- 首页四个 Tab 坐标（1080×1920）：输入 (135,1805)、外观 (405,1805)、智能 (675,1805)、系统 (945,1805)
 - 常用入口：外观 Tab 滚动后「设置中心风格」「液态玻璃效果」；输入 Tab「键盘布局 → 布局管理」
+- 单测：`.\gradlew.bat :app:testDebugUnitTest --console=plain`。Robolectric 4.14.1 运行时要下载
+  `org.robolectric:android-all-instrumented`（SDK 34/35/29/30/33 共约 600MB），从 Maven Central 很慢
+  （本次一个 151MB 的 jar 花了约 6 分钟）。已预置到
+  `%USERPROFILE%\.m2\repository\org\robolectric\android-all-instrumented\`（14-robolectric-10818077-i7、
+  15-robolectric-12650502-i7、10-robolectric-5803371-i7、11-robolectric-6757853-i7、13-robolectric-9030017-i7；
+  来自华为 Maven 镜像，已校验 SHA-512）。
 
 ## 7. 还没做的
 
 - release 签名已就绪（`mozhu-release.jks` 复用为 Zuto 官方证书，v1+v2 验签通过）；正式分发还差
   在 GitHub 仓库配好 `SIGNING_KEY` / `KEY_STORE_PASSWORD` / `KEY_PASSWORD` / `ALIAS` 四个 secrets，
   以及打 tag / 发 GitHub Release，见 `docs/release-checklist.md`。
-- Gradle 单测（`testDebugUnitTest`）在本机跑 6 分钟以上仍不出结果；目前只确认
-  `compileDebugKotlin` / `compileDebugUnitTestKotlin` 通过，涉及逻辑改动时手动复算断言。
+- Gradle 单测（2026-12-20 00:18–00:29，`:app:testDebugUnitTest` 首次跑完）：`6884 tests completed, 65 failed,
+  100 skipped`，耗时 10m32s。卡住的原因是 Robolectric 首次下载 SDK jar（见 §6）。65 条失败里大部分是本 fork
+  旧断言的存量问题：品牌文案仍断言 `CyIME`（实际已是 `Zuto`，如剪贴板导出名、反馈分享、WebDAV 目录名、
+  备份/词库导出、打字统计分享），插件最低版本 `v1.15.37` 与当前 `v0.1.0` 不符，功能表/布局表/词表等
+  期望值落后，以及仓库文件被 autocrlf 写成 CRLF 而对 `\n` 的断言失败；另有一些方案过滤器门禁
+  （`t9_pinyin` 等）、`SettingsEffectGateTest`、`SettingsSearchCoverageTest` 等失败。**单测尚未全绿**，
+  这些失败与本轮设置中心风格改动无直接关系，本轮没有改这些测试。
+- 中文通用列表窄行（Material）里「全拼…模糊音」「…分体」仍会被拆成两行（「模」/「糊音」、「分」/「体」）；
+  英文/日文 Miuix 窄卡片本轮已压到两行内。彻底解决要在文案或断行上继续做。
 - 风格选择页的选项行：标题与单选圈同行、描述独占整行（`StyleOptionRow`）；搜索框占位文案
   保持短到能完整显示（`SettingsSearch`）。
 - Material 首页的搜索 FAB 与「回到顶部」操作栏都只在页面滚离顶部后出现，首屏不压卡片。
@@ -151,6 +175,9 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.10"
 ## 8. 相关提交
 
 ```
+e192b861c 设置中心：文案去孤字、首页主分组去重、Material 顶栏同底色、物理键盘组名走插槽
+1477c3a5a 主题与外观页组名统一走风格插槽
+c0967d577 风格页描述不再孤字，统一一行一值，Material FAB 滚动后出现
 988af49e0 设置中心首页插槽化：Miuix 两列卡片网格、Material 搜索 FAB 与回到顶部操作栏（含发布说明修正）
 72c1f5f77 布局管理页纳入风格体系，风格页描述改准确
 bfd6b5da6 流光去掉品牌标识头：页头只留标题与副标题
