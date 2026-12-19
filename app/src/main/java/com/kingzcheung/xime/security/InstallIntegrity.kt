@@ -20,11 +20,13 @@ import java.security.MessageDigest
 object InstallIntegrity {
 
     /**
-     * 作者发布用的签名证书 SHA-256。公开版、好友包、老人包、CI 构建都是这一把（2026-09-22 生成，永不更换，
-     * 换了老用户就无法覆盖升级）。以后 F-Droid 等商店若用自己的密钥重签，把它的证书加到这里。
+     * Zuto 发布用的签名证书 SHA-256（mozhu-release.jks，别名 mozhu，2026-12-15 生成，有效期至 2054，
+     * 永不更换，换了老用户就无法覆盖升级）。公开版、好友包、老人包、CI 构建都是这一把。
+     * 上游 CyIME 作者的证书（e0d419cb…）不再认：Zuto 用独立包名 com.zuto.ime 和自己的密钥。
+     * 以后 F-Droid 等商店若用自己的密钥重签，把它的证书加到这里。
      */
     internal val OFFICIAL_CERTS: Set<String> = setOf(
-        "e0d419cbfc7715e0be5bd98e7e5a26ab7d147a67b15d0961797197e6c76c05e2",
+        "064e6f71167ac147fc927428c80c1a1c9b01d04b64c582074cbb109b3112a7f7",
     )
 
     const val DOWNLOAD_URL = "https://github.com/zutomayo1/myIME/releases"
