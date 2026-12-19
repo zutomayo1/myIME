@@ -47,3 +47,9 @@ GitHub 当前返回仓库正式名称 `Cyletix/CyIME`，所有者仍为 Cyletix�
 - 影响：Android 视为新应用，可与旧 `com.kingzcheung.xime` 安装并存；旧版数据与配置不自动继承，输入法需在系统设置中重新启用。输入法组件 id 现为 `com.cyletix.cyime/com.kingzcheung.xime.service.XimeInputMethodService`。
 - 验证：`processDebugManifest` 产物 `package="com.cyletix.cyime"`，组件类名仍指向 `com.kingzcheung.xime.*`，FileProvider authority 自动变为 `com.cyletix.cyime.fileprovider`（与代码中的 `packageName + ".fileprovider"` 一致）；`compileDebugKotlin` / `compileDebugAndroidTestKotlin` 通过。真机安装显示名、输入法启用与升级行为待设备验收。
 - 上游截图（`docs/Screenshot/*`）与 fastlane 的图标 / 商店截图已删除，占位说明见 `docs/Screenshot/README.md` 与 `fastlane/metadata/android/README.md`；应用启动图标仍是继承的 Xime 图标，待替换。
+## 2026-12-19 Zuto 品牌、发布签名与源码
+
+- 品牌：应用名 **Zuto**（ZutoIME）、applicationId `com.zuto.ime`、启动图标换成 Z 字图标；协议与格式标识（`cyime://`、mDNS、`X-CyIME-*`、Rime 方案与资源文件名）保留 CyIME/Xime 不变，兼容既有配置、词库与插件。上文 2026-09-23 关于「图标继承 Xime」的描述已成为历史。
+- 发布签名：改用 `android-app/mozhu-release.jks`（别名 `mozhu`，证书 SHA-256 `064e6f71…2a7f7`）；`InstallIntegrity.OFFICIAL_CERTS` 已改为该指纹（提交 `3437e5cd3`），上游 CyIME 作者证书 `e0d419cb…` 不再认可。密钥备份与 CI secrets 见 [release-checklist](release-checklist.md)。
+- 源码：仓库 `https://github.com/zutomayo1/myIME`，分支 `mozhu`。GPL-3.0 修改声明与署名见仓库根目录 [NOTICE.md](../NOTICE.md)；对外发布 APK 时必须同时提供对应源码（tag 与提交、子模块补丁按 [release-checklist](release-checklist.md) 校验）。
+- 发布说明：`docs/0.1.0.md` 为 0.1.0 用户可见更新内容，随安装包内置。

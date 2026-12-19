@@ -1,8 +1,12 @@
-<h1 align="center">CyIME</h1>
+<h1 align="center">Zuto</h1>
 
 <p align="center">
   <a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a>
 </p>
+
+> **Zuto IME (ZutoIME)** is a GPL-3.0 modified version of [CyIME](https://github.com/Cyletix/CyIME) 1.16.13. Source and releases: [zutomayo1/myIME](https://github.com/zutomayo1/myIME) (`mozhu` branch).
+> Differences from upstream: app name, application ID (`com.zuto.ime`), Zuto icon/branding, versioning and APK naming, in-app update source pointing to this repository, rebuilt settings-center styles, and an independent release signing key. See [NOTICE.md](NOTICE.md).
+> Everything below is the upstream CyIME introduction, kept for attribution; keyboard, schemes and engine follow upstream.
 
 **CyIME** is an Android input method made by Cyletix. It runs on the [Rime](https://rime.im/) engine. Chinese Pinyin, Shuangpin, Wubi, stroke, Cangjie and Zhuyin, plus Japanese, English and Spanish, handwriting, voice and photo text recognition all run on the device. It also has live captions for people who are hard of hearing.
 

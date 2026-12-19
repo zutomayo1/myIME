@@ -1,8 +1,12 @@
-<h1 align="center">CyIME</h1>
+<h1 align="center">Zuto</h1>
 
 <p align="center">
   <a href="README.en.md">English</a> · <a href="README.md">简体中文</a>
 </p>
+
+> **Zuto 輸入法（ZutoIME）** 是基於 [CyIME](https://github.com/Cyletix/CyIME) 1.16.13 的 GPL-3.0 修改版，原始碼與發佈在 [zutomayo1/myIME](https://github.com/zutomayo1/myIME)（`mozhu` 分支）。
+> 與上游的差異：應用名、套件名（`com.zuto.ime`）、Zuto 圖示與品牌、版本號與 APK 命名、應用內更新位址指向本倉庫、設定中心五套風格重做、獨立發佈簽名。修改聲明與署名見 [NOTICE.md](NOTICE.md)。
+> 以下沿用上游 CyIME 的介紹；鍵盤、方案與引擎跟隨上游。
 
 **CyIME** 是 Cyletix 開發的 Android 輸入法，基於 [Rime](https://rime.im/) 引擎。中文拼音、雙拼、五筆、筆畫、倉頡、注音，日語、英文、西班牙語，手寫、語音、拍照識字都在本機完成，另有給聽障人士用的實時字幕。
 

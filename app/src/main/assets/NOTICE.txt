@@ -1,3 +1,13 @@
+NOTICE for Zuto (ZutoIME)
+
+Zuto is a modified version of CyIME 1.16.13, modified since 2026-12-18.
+Zuto source and releases: https://github.com/zutomayo1/myIME (branch mozhu)
+Zuto is licensed under GNU GPL version 3 (see licenses/CyIME-GPL-3.0.txt).
+Modification statement and attribution: NOTICE.md at the repository root.
+The original CyIME and Xime notices are retained below.
+
+--------------------------------------------------------------------------------
+
 NOTICE for CyIME
 
 CyIME is an Android input method forked from Xime, maintained and developed by Cyletix.

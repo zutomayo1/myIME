@@ -1,12 +1,12 @@
-<h1 align="center">CyIME</h1>
+<h1 align="center">Zuto</h1>
 
 <p align="center">
   <a href="README.en.md">English</a> · <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
-> **Zuto 输入法（ZutoIME）**：本项目是 [CyIME](https://github.com/Cyletix/CyIME)（GPL-3.0）的修改版，基于上游 1.16.13。
-> 与上游的差异：应用名 / applicationId（`com.zuto.ime`）/ 版本号 / APK 命名、应用内更新地址指向本 fork、设置中心 UI 重做。
-> 键盘与引擎代码跟随上游。
+> **Zuto 输入法（ZutoIME）** 是基于 [CyIME](https://github.com/Cyletix/CyIME) 1.16.13 的 GPL-3.0 修改版，源码与发布在 [zutomayo1/myIME](https://github.com/zutomayo1/myIME)（`mozhu` 分支）。
+> 与上游的差异：应用名、包名（`com.zuto.ime`）、启动图标与 Zuto 品牌、版本号与 APK 命名、应用内更新地址指向本仓库、设置中心五套风格重做、独立发布签名。修改声明与署名见 [NOTICE.md](NOTICE.md)。
+> 键盘、输入方案与引擎跟随上游；GPL 许可、上游署名与历史说明保留。
 
 **CyIME** 是 Cyletix 开发的 Android 输入法，基于 [Rime](https://rime.im/) 引擎，fork自Xime。中文拼音九键双拼五笔笔画仓颉注音英日西俄法德意越，离线语音手写拍照OCR识别，另有给听障人士用的实时字幕。
 
@@ -23,21 +23,19 @@
 
 ## 下载与安装
 
-要求 Android 9.0（API 28）及以上，安装包只有 ARM64。如有32位要求可以另提，不会为每个版本都打包32位安装包。
+要求 Android 9.0（API 28）及以上。Zuto 发布 `arm64-v8a` 与 `x86_64` 两种架构（x86_64 主要用于模拟器），源码相同：
 
-1. 在 此GitHub页面的[Releases](https://github.com/Cyletix/CyIME/releases) 或[魔搭社区](https://www.modelscope.cn/models/Cyletix/cyime-model/files)（国内，`app/<版本>/` 文件夹）下载安装包，两个包源码相同，区别只是带不带离线模型：
-   - **轻量版** `CyIME-<版本>-arm64-v8a.apk`：不带语音、手写、联想等模型，需要时在「扩展 › 模型」下载。
-   - **完整版** `CyIME-<版本>-full-arm64-v8a.apk`：内置 SenseVoice 语音、手写、声纹、联想模型和整句模型，装上就能离线用。边说边出字的 Paraformer 不内置，需要时在应用里下载。
-2. 安装后在系统设置里启用 **CyIME**，并把它设为当前输入法。
-3. 以后在「设置 › 关于 › 检查更新」更新，会下载和现在同一种（轻量／完整）的安装包交给系统安装，国内先从魔搭下载。
+- `ZutoIME-<版本>-arm64-v8a.apk` / `ZutoIME-<版本>-x86_64.apk`：在 [本仓库 Releases](https://github.com/zutomayo1/myIME/releases) 下载；应用内「关于 › 检查更新」也指向这里。
+- 安装后在系统设置里启用 **Zuto**，并设为当前输入法。
+- 覆盖更新保留数据；debug 与 release 都使用同一把发布密钥签名，装过另一签名的包需先卸载一次。
 
-**怎么认官方安装包**：作者只在本页 [Releases](https://github.com/Cyletix/CyIME/releases) 和[魔搭社区 Cyletix/cyime-model](https://www.modelscope.cn/models/Cyletix/cyime-model/files) 发布，包名 `com.cyletix.cyime`，签名证书 SHA-256：
+**怎么认 Zuto 的包**：Zuto 只在本仓库 [Releases](https://github.com/zutomayo1/myIME/releases) 发布，包名 `com.zuto.ime`，签名证书 SHA-256：
 
-`E0:D4:19:CB:FC:77:15:E0:BE:5B:D9:8E:7E:5A:26:AB:7D:14:7A:67:B1:5D:09:61:79:71:97:E6:C7:6C:05:E2`
+`06:4E:6F:71:16:7A:C1:47:FC:92:74:28:C8:0C:1A:1C:9B:01:D0:4B:64:C5:82:07:4C:BB:10:9B:31:12:A7:F7`
 
-GitHub 上有很多 fork 在发自己改过的安装包，有的也叫 CyIME、用和官方一样的版本号，还删掉了「非官方安装包」提示。别处下载的包，签名不是上面这一把就不是作者发布的，出了问题请找它的发布者。查签名可以用 MT 管理器之类的工具看安装包的「签名信息」。
+签名不是这把的包不是本仓库发布的。安装完整性异常时应用会提示「非官方安装包」。
 
-**发布 fork 的请注意**：欢迎 fork 和修改（GPL-3.0）。对外发布安装包时请换成自己的应用名和包名，版本号不要用官方版本号，并在说明里写明是基于 CyIME 的修改版、改了什么，免得用户把问题算到 CyIME 头上。
+**上游说明**：下面安装排障与旧版迁移段落沿用 CyIME README；其中官方下载链接、文档与包名 `com.cyletix.cyime` 属于上游，Zuto 的包名是 `com.zuto.ime`。
 
 <details>
 <summary>安装失败、谷歌开发者验证、从旧版迁移</summary>
@@ -121,7 +119,7 @@ GitHub 上有很多 fork 在发自己改过的安装包，有的也叫 CyIME、�
 
 ```bash
 # 克隆项目（含子模块）
-git clone --recursive https://github.com/Cyletix/CyIME.git
+git clone --recursive -b mozhu https://github.com/zutomayo1/myIME.git
 
 # 已克隆过则初始化子模块
 git submodule update --init --recursive
@@ -279,7 +277,7 @@ CyIME 用到了下面这些项目、数据和模型，感谢作者们的工作�
 
 ## 许可证
 
-[GPLv3](LICENSE)。CyIME 自 2026-09-21 起基于 [Xime](https://github.com/ximeiorg/Xime)（GPL-3.0）独立开发，源文件中原有的版权声明照常保留。第三方组件、数据和模型按各自的许可证分发，见上面的鸣谢和 `app/src/main/assets/NOTICE.txt`。注意公式手写模型的训练数据 MathWriting 为 CC BY-NC-SA 4.0，不能用于商业用途。
+[GPLv3](LICENSE)。Zuto 是基于 CyIME 1.16.13（其自 2026-09-21 起基于 [Xime](https://github.com/ximeiorg/Xime)（GPL-3.0）独立开发）的 GPL-3.0 修改版，源文件中原有的版权声明照常保留，修改声明见 [NOTICE.md](NOTICE.md)。第三方组件、数据和模型按各自的许可证分发，见上面的鸣谢和 `app/src/main/assets/NOTICE.txt`。注意公式手写模型的训练数据 MathWriting 为 CC BY-NC-SA 4.0，不能用于商业用途。
 
 ## 支持作者
 
