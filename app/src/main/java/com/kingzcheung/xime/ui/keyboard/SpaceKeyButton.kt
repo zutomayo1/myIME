@@ -439,9 +439,11 @@ fun SpaceKeyButton(
                 }
             }
             .padding(scaledKeyVisualPadding())
-            .keyGlow(Modifier.then(shadow)
+            // 位图胶囊自带阴影，跳过原生全键帽阴影（否则没有底色后它会变成一块圆角灰矩形）。
+            .keyGlow(Modifier.then(if (spaceBitmap != null) Modifier else shadow)
             .clip(skin.keyShape(LocalKeyCornerRadius.current, special = true))
-            .background(cancelColors?.background ?: keyFill)
+            // 空格位图是满幅胶囊：命中了就别再垫一层原生圆角底色，否则胶囊圆角外会露白边。
+            .then(if (spaceBitmap != null && cancelColors == null) Modifier else Modifier.background(cancelColors?.background ?: keyFill))
             .keyCapMaterial(skin, LocalKeyCornerRadius.current, textColor, capsule = skin.isCapsule(special = true)) { keyDown }
             .lookBuilderLayer(LocalKeyCornerRadius.current, skin.isCapsule(special = true), accentColor, textColor)
             .specialKeyAccent(skin, LocalKeyCornerRadius.current, accentColor, capsule = skin.isCapsule(special = true)) { keyDown }
