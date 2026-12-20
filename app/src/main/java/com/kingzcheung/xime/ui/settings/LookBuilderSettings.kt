@@ -41,13 +41,13 @@ internal fun LookBuilderSettings() {
     val context = LocalContext.current
     val look = LookBuilder.current
     var showEditor by remember { mutableStateOf(false) }
-    SettingsSection(title = "外观 Builder") {
-        Column(Modifier.settingsSearchAnchor("外观 Builder").fillMaxWidth().padding(16.dp),
+    SettingsSection(title = "自定义外观层") {
+        Column(Modifier.settingsSearchAnchor("自定义外观层").fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("自定义外观层", style = MaterialTheme.typography.bodyLarge)
-                    Text("在现有外观上叠加高光 / 边框 / 阴影 / 纹理",
+                    Text("叠在当前外观上", style = MaterialTheme.typography.bodyLarge)
+                    Text("可调高光 / 边框 / 阴影 / 纹理",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = look.enabled, onCheckedChange = { checked ->

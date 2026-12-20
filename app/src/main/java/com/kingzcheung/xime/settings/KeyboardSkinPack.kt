@@ -16,6 +16,9 @@ import com.kingzcheung.xime.ui.theme.ShiftIconStyle
 import com.kingzcheung.xime.ui.theme.VisualStyles
 import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.KeyboardThemes
+import com.kingzcheung.xime.ui.theme.BuiltLook
+import com.kingzcheung.xime.ui.theme.LookLayers
+import com.kingzcheung.xime.ui.theme.LookBuilder
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
@@ -30,6 +33,21 @@ data class KeyOverridePack(
     val shape: String? = null,
     val font: String? = null,
     val press: String? = null,
+)
+
+/** 外观 Builder（自定义外观层）在皮肤包里的参数；色 id 用稳定值。 */
+@Serializable
+data class LookBuilderPack(
+    val enabled: Boolean = false,
+    val highlight: Float = 0.18f,
+    val highlightReach: Float = 0.40f,
+    val borderWidth: Float = 1.5f,
+    val borderTone: String = "accent",
+    val borderGlow: Float = 0.25f,
+    val shadowDepth: Float = 0.15f,
+    val shadowDirection: String = "bottom",
+    val texture: String = "none",
+    val textureOpacity: Float = 0.10f,
 )
 
 /** 皮肤包里 skin.json 的内容。字段用稳定 id（不是显示名），缺省值等于当前默认外观。 */
@@ -53,6 +71,7 @@ data class SkinPackDocument(
     val keyStickers: Map<String, String> = emptyMap(),
     val keyTints: Map<String, String> = emptyMap(),
     val keyOverrides: Map<String, KeyOverridePack> = emptyMap(),
+    val lookBuilder: LookBuilderPack = LookBuilderPack(),
 )
 
 /**
@@ -97,6 +116,15 @@ object KeyboardSkinPack {
                 (value.font == null || value.font in KeyFontStyle.entries.map { it.id }) &&
                 (value.press == null || value.press in PressEffectStyle.entries.map { it.id })
         }) { "按键独立外观格式不正确" }
+        require(doc.lookBuilder.borderTone in com.kingzcheung.xime.ui.theme.LookBorderTone.entries.map { it.id }) {
+            "未知的边框颜色：${doc.lookBuilder.borderTone}"
+        }
+        require(doc.lookBuilder.shadowDirection in com.kingzcheung.xime.ui.theme.LookShadowDirection.entries.map { it.id }) {
+            "未知的阴影方向：${doc.lookBuilder.shadowDirection}"
+        }
+        require(doc.lookBuilder.texture in com.kingzcheung.xime.ui.theme.LookTexture.entries.map { it.id }) {
+            "未知的纹理：${doc.lookBuilder.texture}"
+        }
         return doc.copy(name = doc.name.trim().ifBlank { DEFAULT_NAME }.take(40))
     }
 
@@ -143,6 +171,18 @@ object KeyboardSkinPack {
             keyOverrides = KeyOverrides.current.mapValues { (_, o) ->
                 KeyOverridePack(shape = o.shape?.id, font = o.font?.id, press = o.pressEffect?.id)
             },
+            lookBuilder = LookBuilder.current.let { look -> LookBuilderPack(
+                enabled = look.enabled,
+                highlight = look.layers.highlight,
+                highlightReach = look.layers.highlightReach,
+                borderWidth = look.layers.borderWidth,
+                borderTone = look.layers.borderTone.id,
+                borderGlow = look.layers.borderGlow,
+                shadowDepth = look.layers.shadowDepth,
+                shadowDirection = look.layers.shadowDirection.id,
+                texture = look.layers.texture.id,
+                textureOpacity = look.layers.textureOpacity,
+            ) },
         )
         val dir = File(File(context.filesDir, "skins"), "export")
         dir.mkdirs()
@@ -219,6 +259,22 @@ object KeyboardSkinPack {
             )
             if (o.isEmpty) null else key to o
         }.toMap())
+        doc.lookBuilder.let { lb ->
+            LookBuilder.save(context, BuiltLook(
+                enabled = lb.enabled,
+                layers = LookLayers(
+                    highlight = lb.highlight,
+                    highlightReach = lb.highlightReach,
+                    borderWidth = lb.borderWidth,
+                    borderTone = com.kingzcheung.xime.ui.theme.LookBorderTone.fromId(lb.borderTone),
+                    borderGlow = lb.borderGlow,
+                    shadowDepth = lb.shadowDepth,
+                    shadowDirection = com.kingzcheung.xime.ui.theme.LookShadowDirection.fromId(lb.shadowDirection),
+                    texture = com.kingzcheung.xime.ui.theme.LookTexture.fromId(lb.texture),
+                    textureOpacity = lb.textureOpacity,
+                ),
+            ))
+        }
         SettingsPreferences.setKeycapSkinName(context, doc.name)
         KeyboardThemes.reload(context)
         doc.name

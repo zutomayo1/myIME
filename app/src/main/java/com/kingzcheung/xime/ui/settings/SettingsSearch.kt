@@ -377,7 +377,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("动态效果", theme, SettingsRoutes.Theme, "动态背景 动效 缓动 推远 拉近 平移 轮换 背景动画 效果", section = "动态背景"),
         SettingsSearchEntry("轮播图片", theme, SettingsRoutes.Theme, "轮播 多张图片 多图 幻灯片 图片切换 换图 相册 背景图 加图片 清空轮播 删除轮播 删掉一张", section = "背景图片"),
         SettingsSearchEntry("键帽外观", theme, SettingsRoutes.Keycap, "键帽 外观 材质 形状 字体 特殊键 贴纸 皮肤包 键帽样式", section = "键帽外观"),
-        SettingsSearchEntry("外观 Builder", theme, SettingsRoutes.Keycap, "外观 builder 自定义 视觉样式 高光 边框 发光 阴影 纹理 斜纹 点阵 蜂窝 图层", anchor = "外观 Builder", section = "外观 Builder"),
+        SettingsSearchEntry("自定义外观层", theme, SettingsRoutes.Keycap, "外观 builder 自定义外观层 自定义 视觉样式 高光 边框 发光 阴影 纹理 斜纹 点阵 蜂窝 图层", anchor = "自定义外观层", section = "自定义外观层"),
         SettingsSearchEntry("视觉样式", theme, SettingsRoutes.Keycap, "样式 圆角 扁平 立体 材质 键帽 机械键帽 果冻玻璃 描边 原有外观 霓光 折面"),
         SettingsSearchEntry("按键形状", theme, SettingsRoutes.Keycap, "形状 圆角 方形 方角 直角 方块 键帽 按键外形 iOS 胶囊"),
         SettingsSearchEntry("特殊键强调描边", theme, SettingsRoutes.Keycap, "特殊键 强调 描边 空格 回车 删除 Shift 功能键", section = "特殊键强调描边"),

@@ -65,13 +65,11 @@ internal fun KeycapStyleContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                     onSpaceGlyph = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setSpaceGlyphStyle(context, v) } },
                     onEnterIcon = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setEnterIconStyle(context, v) } },
                     onShiftIcon = { v -> changeAppearance(context, onThemeChanged) { SettingsPreferences.setShiftIconStyle(context, v) } },
+                    specialAccent = skin.specialAccent,
+                    onSpecialAccent = { on -> changeAppearance(context, onThemeChanged) {
+                        SettingsPreferences.setKeyCapSpecialAccentEnabled(context, on)
+                    } },
                 )
-            }
-            item {
-                val skin = KeyboardSkins.current
-                SpecialKeyAccentSetting(skin.specialAccent) { on ->
-                    changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapSpecialAccentEnabled(context, on) }
-                }
             }
             item { KeyPerKeyPicker() }
             item { KeySkinPackSettings(onImported = { onThemeChanged() }) }

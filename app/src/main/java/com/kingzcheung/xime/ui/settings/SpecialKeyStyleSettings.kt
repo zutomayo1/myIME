@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,8 @@ internal fun SpecialKeyStylePicker(
     onSpaceGlyph: (SpaceGlyphStyle) -> Unit,
     onEnterIcon: (EnterIconStyle) -> Unit,
     onShiftIcon: (ShiftIconStyle) -> Unit,
+    specialAccent: Boolean = false,
+    onSpecialAccent: (Boolean) -> Unit = {},
 ) {
     SettingsSection(title = "特殊键造型") {
         Column(Modifier.settingsSearchAnchor("特殊键造型").fillMaxWidth().padding(16.dp),
@@ -33,6 +36,8 @@ internal fun SpecialKeyStylePicker(
             SpecialKeyStyleRow("空格", SpaceGlyphStyle.entries, spaceGlyph, "special-space-glyph", { it.title }, onSpaceGlyph)
             SpecialKeyStyleRow("回车图标", EnterIconStyle.entries, enterIcon, "special-enter-icon", { it.title }, onEnterIcon)
             SpecialKeyStyleRow("Shift 图标", ShiftIconStyle.entries, shiftIcon, "special-shift-icon", { it.title }, onShiftIcon)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            SpecialKeyAccentSetting(specialAccent, onSpecialAccent)
         }
     }
 }

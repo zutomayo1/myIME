@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.keyCapMaterial
+import com.kingzcheung.xime.ui.theme.lookBuilderLayer
 import com.kingzcheung.xime.ui.theme.keyShape
 import com.kingzcheung.xime.ui.theme.specialKeyAccent
 import com.kingzcheung.xime.ui.theme.isCapsule
@@ -439,6 +440,7 @@ fun SpaceKeyButton(
             .clip(skin.keyShape(LocalKeyCornerRadius.current, special = true))
             .background(cancelColors?.background ?: keyFill)
             .keyCapMaterial(skin, LocalKeyCornerRadius.current, textColor, capsule = skin.isCapsule(special = true)) { keyDown }
+            .lookBuilderLayer(LocalKeyCornerRadius.current, skin.isCapsule(special = true), accentColor, textColor)
             .specialKeyAccent(skin, LocalKeyCornerRadius.current, accentColor, capsule = skin.isCapsule(special = true)) { keyDown }
             .drawBehind {
                 // 开始说话：强调色从按住的地方铺满整个空格，之后随音量轻轻变深；上滑时一点点让给删除色。

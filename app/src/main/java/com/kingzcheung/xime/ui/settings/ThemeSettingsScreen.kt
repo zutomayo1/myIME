@@ -239,8 +239,8 @@ private fun ThemeSettingsPage(
                     ?: com.kingzcheung.xime.ui.theme.KeyboardThemes.getThemeById(schemeId)
                 Text(
                     // 莫奈取色按每台设备的壁纸取色，不能说各设备相同。
-                    text = if (shownTheme.isDynamic) "${shownTheme.name}跟随系统壁纸取色。点击可预览。"
-                        else "${shownTheme.name}在各设备上颜色相同。点击可预览。",
+                    text = if (shownTheme.isDynamic) "${shownTheme.name}跟随系统壁纸取色，点击预览。"
+                        else "${shownTheme.name} · 点击预览。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 6.dp)
@@ -277,9 +277,9 @@ private fun ThemeSettingsPage(
 
             item {
                 Column(Modifier.settingsSearchAnchor("自定义配色")) {
-                    SettingsSection(title = "自定义配色") {
-                        SettingsItem(icon = Icons.Outlined.BlurOn, title = "主题编辑器",
-                            subtitle = "键盘背景、键帽底色、字色、特殊键底色、强调色",
+                    SettingsSection(title = "主题编辑器") {
+                        SettingsItem(icon = Icons.Outlined.BlurOn, title = "编辑自定义配色",
+                            subtitle = "全套颜色、渐变、不透明度、导入导出",
                             onClick = openColors, showArrow = true)
                     }
                 }
