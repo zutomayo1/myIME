@@ -1,5 +1,7 @@
 package com.kingzcheung.xime.ui.keyboard
 
+import com.kingzcheung.xime.ui.theme.keySkinBoardBackground
+
 import com.kingzcheung.xime.ui.theme.LocalSelectedCandidateWeight
 import com.kingzcheung.xime.ui.common.secondaryClick
 import com.kingzcheung.xime.ui.common.wheelScroll
@@ -602,6 +604,8 @@ fun CandidateBar(
             .shiftDragOverlay({ barDragOrigin }, protectedVisuals.accentColor)
             .clipSplitGapColumn(splitGapX, splitGap, gapTopInsetPx) { barView.liveWindowPosition(barRootOrigin, barWindowLoc) }
             .background(if (glassEnabled) Color.Transparent else protectedVisuals.backgroundColor)
+            .keySkinBoardBackground(com.kingzcheung.xime.ui.theme.KeySkinImages.candidateBar(
+                androidx.compose.ui.platform.LocalContext.current))
             .then(if (stripBoost > 0f) Modifier.glassStripBoost(stripBoost) else Modifier)
             // Glass rails inherit the keyboard background; only individual controls get a material.
             // 描边的上两角跟键盘卡片同一圆角，否则直角描边在卡片圆角处被切掉（用户 10-31）。

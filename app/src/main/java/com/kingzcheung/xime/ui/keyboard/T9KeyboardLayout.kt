@@ -1113,6 +1113,7 @@ internal fun T9MergedEnterKey(
         icon = rememberVectorPainter(styledActionKeyIcon(text)),
         onClick = onClick,
         onLongPressOnce = onLongClick,
+        skinKeyId = text,
         backgroundColor = enter?.background ?: backgroundColor,
         iconColor = enter?.foreground ?: textColor,
         modifier = modifier.semantics { contentDescription = text },

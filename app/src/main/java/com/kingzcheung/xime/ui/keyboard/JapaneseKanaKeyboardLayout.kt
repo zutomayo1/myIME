@@ -129,7 +129,8 @@ fun JapaneseKanaKeyboardLayout(
                 SwipeableIconKeyButton(icon = rememberVectorPainter(Icons.AutoMirrored.Filled.KeyboardArrowLeft),
                     onClick = { onKeyPress("japanese_left") }, onLongClick = { onKeyPressDown?.invoke("japanese_left"); onKeyPress("japanese_left") },
                     backgroundColor = specialKeyBackgroundColor, iconColor = specialKeyTextColor, modifier = Modifier.weight(1f).testTag("kana-left"),
-                    onPress = { onKeyPressDown?.invoke("japanese_left") }, shadowEnabled = shadowEnabled)
+                    onPress = { onKeyPressDown?.invoke("japanese_left") }, shadowEnabled = shadowEnabled,
+                    skinKeyId = "kana_left")
                 // Mode names are UI labels, not literals affected by full-/half-width input.
                 CompositionLocalProvider(LocalKeyboardPunctuation provides null) {
                     KeyButton(if (numberMode) "あいう" else "123", { onKeyPress(if (numberMode) "abc" else "mode_change_number") }, specialKeyBackgroundColor, specialKeyTextColor,
@@ -204,7 +205,8 @@ fun JapaneseKanaKeyboardLayout(
                 SwipeableIconKeyButton(icon = rememberVectorPainter(Icons.AutoMirrored.Filled.KeyboardArrowRight),
                     onClick = { onKeyPress("japanese_right") }, onLongClick = { onKeyPressDown?.invoke("japanese_right"); onKeyPress("japanese_right") },
                     backgroundColor = specialKeyBackgroundColor, iconColor = specialKeyTextColor, modifier = Modifier.weight(1f).testTag("kana-right"),
-                    onPress = { onKeyPressDown?.invoke("japanese_right") }, shadowEnabled = shadowEnabled)
+                    onPress = { onKeyPressDown?.invoke("japanese_right") }, shadowEnabled = shadowEnabled,
+                    skinKeyId = "kana_right")
                 SpaceKeyButton(onClick = { onKeyPress("space") }, backgroundColor = keyBackgroundColor,
                     textColor = keyTextColor, schemaName = "日本語", modifier = Modifier.weight(1f).testTag("kana-space"), onPress = { onKeyPressDown?.invoke("space") },
                     shadowEnabled = shadowEnabled, shadowElevation = shadowElevation, shadowShapeRadius = shadowShapeRadius)

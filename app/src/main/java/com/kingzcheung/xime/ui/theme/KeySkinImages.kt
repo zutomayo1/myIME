@@ -126,6 +126,14 @@ object KeySkinImages {
         bitmapFor(context, "keyboard_background")?.let { return KeySkinBoard(it, tile = false) }
         return null
     }
+
+    /** 候选栏底图：candidate_bar_tile 平铺 / candidate_bar 拉伸；未配就保持主题色。 */
+    fun candidateBar(context: Context): KeySkinBoard? {
+        if (!loaded) load(context)
+        bitmapFor(context, "candidate_bar_tile")?.let { return KeySkinBoard(it, tile = true) }
+        bitmapFor(context, "candidate_bar")?.let { return KeySkinBoard(it, tile = false) }
+        return null
+    }
 }
 
 data class KeySkinBoard(val bitmap: ImageBitmap, val tile: Boolean)
