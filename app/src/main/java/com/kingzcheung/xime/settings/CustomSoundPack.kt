@@ -140,6 +140,40 @@ object CustomSoundPack {
         player.start()
         true
     }.getOrDefault(false)
+
+    /** 皮肤包里的音效：四种 WAV 必须齐全且都是合法 PCM。 */
+    fun validateForSkin(files: Map<String, ByteArray>) {
+        val missing = KINDS.filter { it !in files }
+        require(missing.isEmpty()) { "缺少按键音效：${missing.joinToString("、") { "$it.wav" }}" }
+        KINDS.forEach { kind ->
+            val bytes = files.getValue(kind)
+            require(bytes.size <= MAX_FILE_BYTES) { "音效 $kind.wav 超过 1.5 MB" }
+            validatePcmWav(bytes, "$kind.wav")
+        }
+    }
+
+    /** 把皮肤包里的音效装成自定义音效包（不切音色；调用方决定是否选 custom）。 */
+    fun installForSkin(context: Context, packName: String, files: Map<String, ByteArray>) {
+        validateForSkin(files)
+        val target = dir(context)
+        val tmp = File(target.parentFile, "custom.tmp")
+        tmp.deleteRecursively()
+        require(tmp.mkdirs()) { "无法创建音效目录" }
+        KINDS.forEach { kind -> File(tmp, "$kind.wav").writeBytes(files.getValue(kind)) }
+        if (target.exists()) target.deleteRecursively()
+        check(tmp.renameTo(target)) { "无法保存音效包" }
+        SettingsPreferences.getPrefsPublic(context).edit()
+            .putString(NAME_KEY, packName.take(40).ifBlank { "皮肤音效" })
+            .putLong(VERSION_KEY, System.currentTimeMillis())
+            .apply()
+    }
+
+    /** 当前自定义音效的文件快照：导出当前皮肤、应用失败回滚用；没有完整包时 null。 */
+    fun snapshot(context: Context): Pair<Map<String, ByteArray>, String>? {
+        if (!exists(context)) return null
+        val files = KINDS.associateWith { kind -> file(context, kind).readBytes() }
+        return files to (name(context) ?: "自定义音效包")
+    }
 }
 
 /** 读取 zip 里的一个条目，超过上限直接报错。 */

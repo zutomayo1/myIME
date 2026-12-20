@@ -80,6 +80,8 @@ data class SkinPackDocument(
     val colorTheme: String? = null,
     /** 自定义字体在设备上显示的原文件名（字体字节在 zip 的 keyfont.ttf 里）。 */
     val customFontName: String? = null,
+    /** 当前按键音色（如 mahjong/custom）；null = 旧包没记录，应用时不改音色。 */
+    val keySoundStyle: String? = null,
 )
 
 /**

@@ -207,6 +207,8 @@ private fun SkinPreviewDialog(pending: PendingSkin, onDismiss: () -> Unit, onApp
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (pending.parsed.keyImageBytes != null) Text("包含键帽底图片", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (pending.parsed.manifest.assets.sounds.isNotEmpty()) Text("包含按键音效", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = { TextButton(onClick = onApply) { Text("应用") } },

@@ -10,6 +10,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import androidx.core.content.FileProvider
+import androidx.compose.ui.graphics.asAndroidBitmap
 import android.content.ClipData
 import android.content.Intent
 import com.kingzcheung.xime.ui.theme.CustomColorTheme
@@ -31,6 +32,8 @@ data class SkinAssets(
     val keys: Map<String, String> = emptyMap(),
     /** 同上，按下态；某个键没配按下图时用普通图。 */
     val keysPressed: Map<String, String> = emptyMap(),
+    /** 按键音效：standard / space / enter / delete → zip 内 WAV 路径（四种必须齐全）。 */
+    val sounds: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -173,6 +176,18 @@ object SkinPackages {
                 require(o.outWidth > 0 && o.outHeight > 0) { "键帽图片不是可用的图片：$path" }
                 assetBytes[path] = data
             }
+            if (clean.assets.sounds.isNotEmpty()) {
+                val soundFiles = LinkedHashMap<String, ByteArray>()
+                for ((kind, rawPath) in clean.assets.sounds) {
+                    val path = rawPath.replace('\\', '/').trimStart('/').lowercase()
+                    require(path.startsWith("assets/") && ".." !in path.split('/')) { "音效路径不合法：$path" }
+                    val data = entries[path] ?: error("皮肤包缺少音效：$path")
+                    soundFiles[kind] = data
+                    assetBytes[path] = data
+                }
+                runCatching { CustomSoundPack.validateForSkin(soundFiles) }
+                    .onFailure { error("按键音效无效：${it.message ?: "文件损坏"}") }
+            }
             ParsedSkin(clean, doc, preview, entries["keyfont.ttf"], entries["keybg.bin"],
                 legacy = false, sizeBytes = bytes.size.toLong(), assetBytes = assetBytes)
         } else {
@@ -238,19 +253,31 @@ object SkinPackages {
         ) },
         colorTheme = CustomColorTheme.palette?.let { CustomColorTheme.encode(it) },
         customFontName = CustomKeyFonts.name?.takeIf { CustomKeyFonts.family != null },
+        keySoundStyle = SettingsPreferences.getPrefsPublic(context)
+            .getString(com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE, null) ?: "mahjong",
     )
 
     /** 当前设置打成一个新格式 zip 字节（预览图现场生成）；导出/分享用。 */
     fun currentPackage(context: Context): ByteArray {
         val doc = captureDocument(context)
-        val preview = SkinPreviewRenderer.render(context, doc) ?: error("无法生成皮肤预览")
+        val preview = SkinPreviewRenderer.render(context, doc, useActiveAssets = true) ?: error("无法生成皮肤预览")
         val font = if (CustomKeyFonts.family != null) CustomKeyFonts.fontFile(context).takeIf { it.isFile }?.readBytes() else null
         val image = LookBuilder.keyImageFile(context).takeIf { it.isFile }?.readBytes()
         val activeAssets = com.kingzcheung.xime.ui.theme.KeySkinImages.snapshot(context)
+        val assetBytes = LinkedHashMap(activeAssets.second)
+        var manifestAssets = activeAssets.first
+        if (SettingsPreferences.getPrefsPublic(context)
+                .getString(com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE, null) == "custom") {
+            CustomSoundPack.snapshot(context)?.let { (files, _) ->
+                val map = files.keys.associateWith { "assets/sounds/$it.wav" }
+                manifestAssets = manifestAssets.copy(sounds = map)
+                map.forEach { (kind, path) -> assetBytes[path] = files.getValue(kind) }
+            }
+        }
         val manifest = cleanManifest(SkinManifest(id = "current-" + Integer.toHexString(preview.contentHashCode()),
             name = doc.name, author = "我", version = "1.0", description = "从当前外观导出",
-            assets = activeAssets.first), "current")
-        return encode(manifest, doc, preview, font, image, activeAssets.second)
+            assets = manifestAssets), "current")
+        return encode(manifest, doc, preview, font, image, assetBytes)
     }
 
     /** 检查可写：不通过就直接抛，应用时不会再碰一半。 */
@@ -276,14 +303,24 @@ object SkinPackages {
         val beforeFont = if (CustomKeyFonts.family != null) CustomKeyFonts.fontFile(context).takeIf { it.isFile }?.readBytes() else null
         val beforeImage = LookBuilder.keyImageFile(context).takeIf { it.isFile }?.readBytes()
         val beforeAssets = com.kingzcheung.xime.ui.theme.KeySkinImages.snapshot(context)
+        val beforeSound = CustomSoundPack.snapshot(context)
         val beforeThemeId = SettingsPreferences.getKeyboardTheme(context)
         val beforeHadPalette = CustomColorTheme.palette != null
         try {
-            applyDoc(context, skin.doc, skin.fontBytes, skin.keyImageBytes, skin.manifest.assets, skin.assetBytes)
+            val soundFiles = LinkedHashMap<String, ByteArray>()
+            skin.manifest.assets.sounds.forEach { (kind, raw) ->
+                val path = raw.replace('\\', '/').trimStart('/').lowercase()
+                skin.assetBytes[path]?.let { soundFiles[kind] = it }
+            }
+            applyDoc(context, skin.doc, skin.fontBytes, skin.keyImageBytes, skin.manifest.assets, skin.assetBytes,
+                sounds = soundFiles, soundPackName = skin.manifest.name + " 音效")
             skin.manifest.name
         } catch (e: Throwable) {
             runCatching {
-                applyDoc(context, beforeDoc, beforeFont, beforeImage, beforeAssets.first, beforeAssets.second)
+                applyDoc(context, beforeDoc, beforeFont, beforeImage, beforeAssets.first, beforeAssets.second,
+                    sounds = beforeSound?.first ?: emptyMap(),
+                    soundPackName = beforeSound?.second ?: "皮肤音效")
+                if (beforeSound == null && CustomSoundPack.exists(context)) CustomSoundPack.delete(context)
                 // colorTheme 只说明「有没有保存配色」，不记录当时选中的是内置主题还是自定义主题。
                 if (!beforeHadPalette) CustomColorTheme.remove(context)
                 if (SettingsPreferences.getKeyboardTheme(context) != beforeThemeId) {
@@ -296,10 +333,17 @@ object SkinPackages {
     }
 
     private fun applyDoc(context: Context, doc: SkinPackDocument, fontBytes: ByteArray?, keyImageBytes: ByteArray?,
-                         assets: SkinAssets = SkinAssets(), assetBytes: Map<String, ByteArray> = emptyMap()) {
+                         assets: SkinAssets = SkinAssets(), assetBytes: Map<String, ByteArray> = emptyMap(),
+                         sounds: Map<String, ByteArray> = emptyMap(), soundPackName: String = "皮肤音效") {
         fontBytes?.let { CustomKeyFonts.restore(context, it, doc.customFontName).getOrThrow() }
         keyImageBytes?.let { LookBuilder.writeKeyImage(context, it).getOrThrow() }
         com.kingzcheung.xime.ui.theme.KeySkinImages.install(context, assets, assetBytes)
+        if (sounds.isNotEmpty()) CustomSoundPack.installForSkin(context, soundPackName, sounds)
+        val soundStyle = doc.keySoundStyle ?: if (sounds.isNotEmpty()) "custom" else null
+        soundStyle?.let {
+            SettingsPreferences.getPrefsPublic(context).edit()
+                .putString(com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE, it).apply()
+        }
         val material = KeyCapMaterial.fromId(doc.material)
         val style = if (material != KeyCapMaterial.FLAT) com.kingzcheung.xime.ui.theme.VisualStyle.ORIGINAL
             else com.kingzcheung.xime.ui.theme.VisualStyle.fromId(doc.visualStyle)
@@ -364,7 +408,7 @@ object SkinLibrary {
 
 /** 程序生成的缩略预览（当前/内置/旧包迁移）：用实际主题色画一块小键盘；导入的新包直接显示包里 preview.png。 */
 object SkinPreviewRenderer {
-    fun render(context: Context, doc: SkinPackDocument): ByteArray? = runCatching {
+    fun render(context: Context, doc: SkinPackDocument, useActiveAssets: Boolean = false): ByteArray? = runCatching {
         val custom = doc.colorTheme?.let { CustomColorTheme.decode(it) }
         val scheme = if (custom != null) {
             val base = KeyboardThemes.getThemeById(custom.baseId)
@@ -393,11 +437,38 @@ object SkinPreviewRenderer {
             paint.color = bgInt
             canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         }
-        paint.color = candidateInt
-        canvas.drawRoundRect(RectF(24f, 18f, w - 24f, 48f), 10f, 10f, paint)
-        paint.color = scheme.candidateTextColorLight.toArgb()
-        canvas.drawRoundRect(RectF(38f, 28f, 130f, 38f), 4f, 4f, paint)
-        canvas.drawRoundRect(RectF(150f, 28f, 230f, 38f), 4f, 4f, paint)
+        fun drawBoardArt(board: com.kingzcheung.xime.ui.theme.KeySkinBoard, rect: RectF) {
+            val art = board.bitmap.asAndroidBitmap()
+            if (board.tile) {
+                val iw = art.width.toFloat().coerceAtLeast(1f)
+                val ih = art.height.toFloat().coerceAtLeast(1f)
+                var ty = rect.top
+                while (ty < rect.bottom) {
+                    var tx = rect.left
+                    while (tx < rect.right) {
+                        val right = (tx + iw).coerceAtMost(rect.right)
+                        val bottom = (ty + ih).coerceAtMost(rect.bottom)
+                        val src = android.graphics.Rect(0, 0, ((right - tx) / iw * art.width).toInt().coerceAtLeast(1),
+                            ((bottom - ty) / ih * art.height).toInt().coerceAtLeast(1))
+                        canvas.drawBitmap(art, src, RectF(tx, ty, right, bottom), paint)
+                        tx += iw
+                    }
+                    ty += ih
+                }
+            } else canvas.drawBitmap(art, null, rect, paint)
+        }
+        val board = if (useActiveAssets) com.kingzcheung.xime.ui.theme.KeySkinImages.board(context) else null
+        if (board != null) drawBoardArt(board, RectF(0f, 0f, w.toFloat(), h.toFloat()))
+        val candArt = if (useActiveAssets) com.kingzcheung.xime.ui.theme.KeySkinImages.candidateBar(context) else null
+        if (candArt != null) {
+            drawBoardArt(candArt, RectF(24f, 18f, w - 24f, 48f))
+        } else {
+            paint.color = candidateInt
+            canvas.drawRoundRect(RectF(24f, 18f, w - 24f, 48f), 10f, 10f, paint)
+            paint.color = scheme.candidateTextColorLight.toArgb()
+            canvas.drawRoundRect(RectF(38f, 28f, 130f, 38f), 4f, 4f, paint)
+            canvas.drawRoundRect(RectF(150f, 28f, 230f, 38f), 4f, 4f, paint)
+        }
         val gap = 8f; val left = 24f; val totalW = w - left * 2
         val columns = 6; val keyW = (totalW - gap * (columns - 1)) / columns
         val radius = when (doc.keyShape) {
@@ -408,15 +479,28 @@ object SkinPreviewRenderer {
             for (col in 0 until columns) {
                 val x = left + col * (keyW + gap)
                 val isSpecial = row == 2 && (col == 0 || col == columns - 1)
-                paint.color = if (isSpecial) specialInt else keyInt
-                val r = if (doc.keyShape == "capsule") 28f else radius
-                canvas.drawRoundRect(RectF(x, y, x + keyW, y + 46f), r, r, paint)
-                paint.color = if (isSpecial) accentInt else textInt
-                canvas.drawRoundRect(RectF(x + keyW * 0.28f, y + 19f, x + keyW * 0.72f, y + 27f), 3f, 3f, paint)
+                val artKey = if (!isSpecial && useActiveAssets) {
+                    val label = arrayOf("qwerty", "asdfgh", "zxcvbn")[row].substring(col, col + 1)
+                    com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(context, label)
+                } else null
+                if (artKey != null) {
+                    canvas.drawBitmap(artKey.asAndroidBitmap(), null, RectF(x, y, x + keyW, y + 46f), paint)
+                } else {
+                    paint.color = if (isSpecial) specialInt else keyInt
+                    val r = if (doc.keyShape == "capsule") 28f else radius
+                    canvas.drawRoundRect(RectF(x, y, x + keyW, y + 46f), r, r, paint)
+                    paint.color = if (isSpecial) accentInt else textInt
+                    canvas.drawRoundRect(RectF(x + keyW * 0.28f, y + 19f, x + keyW * 0.72f, y + 27f), 3f, 3f, paint)
+                }
             }
         }
-        paint.color = accentInt
-        canvas.drawRoundRect(RectF(w * 0.34f, 246f, w * 0.66f, 280f), 16f, 16f, paint)
+        val spaceArt = if (useActiveAssets) com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(context, "space") else null
+        if (spaceArt != null) {
+            canvas.drawBitmap(spaceArt.asAndroidBitmap(), null, RectF(w * 0.34f, 246f, w * 0.66f, 280f), paint)
+        } else {
+            paint.color = accentInt
+            canvas.drawRoundRect(RectF(w * 0.34f, 246f, w * 0.66f, 280f), 16f, 16f, paint)
+        }
         val out = ByteArrayOutputStream()
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
         bmp.recycle()
