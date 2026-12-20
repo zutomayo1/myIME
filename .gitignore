@@ -36,6 +36,8 @@ app/release
 *.tar.xz
 *.tar.gz
 *.zip
+# APK 内置皮肤（首次启动复制到皮肤库）
+!app/src/main/assets/bundled-skins/*.zip
 /.agents
 # Association model weights (large files, manually placed)
 app/src/main/assets/association_model

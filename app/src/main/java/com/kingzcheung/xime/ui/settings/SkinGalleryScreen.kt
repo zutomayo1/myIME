@@ -68,6 +68,8 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
         }
     }
     val imported = remember(reload) {
+        // 首次打开皮肤页也补一次内置皮肤（应用启动时已在后台复制；这里幂等，避免首次启动还没复制完就点进来）。
+        runCatching { SkinLibrary.ensureBundled(context) }
         SkinLibrary.files(context).mapNotNull { file ->
             runCatching { file to SkinPackages.parse(context, file.readBytes()).getOrThrow() }.getOrNull()
         }
@@ -77,7 +79,7 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 40.dp)) {
             item {
-                Text("这里只放你导入过的皮肤包：先预览再应用，删除只删本地包，不改当前外观。旧版 skin.json 包也能导入并自动迁移。",
+                Text("内置和导入的皮肤包都在这里：先预览再应用，删除只删本地包，不改当前外观。旧版 skin.json 包也能导入并自动迁移。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item {
