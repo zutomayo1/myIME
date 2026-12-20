@@ -133,6 +133,7 @@ object KeyboardThemes {
     /** 重新加载 xime.yaml/xime.custom.yaml 中的配色方案并更新缓存。 */
     fun reload(context: Context) {
         LookBuilder.load(context)
+        KeySkinImages.load(context)
         // 优先级：外观层开启 → 它接管材质，原视觉样式/键帽材质让位（统一按原有外观 + 平面画）。
         val layerOwnsMaterial = LookBuilder.current.enabled
         VisualStyles.current = if (layerOwnsMaterial) VisualStyle.ORIGINAL

@@ -26,6 +26,14 @@ import java.util.zip.ZipOutputStream
 
 /** 新一代皮肤包的 manifest.json：元数据，主题本体在 theme.json，预览在 preview.png。 */
 @Serializable
+data class SkinAssets(
+    /** 键面主文字（小写，如 q / abc / 重输）→ zip 内图片路径（assets/...）。 */
+    val keys: Map<String, String> = emptyMap(),
+    /** 同上，按下态；某个键没配按下图时用普通图。 */
+    val keysPressed: Map<String, String> = emptyMap(),
+)
+
+@Serializable
 data class SkinManifest(
     val format: String = SkinPackages.FORMAT,
     val formatVersion: Int = SkinPackages.FORMAT_VERSION,
@@ -36,6 +44,8 @@ data class SkinManifest(
     val description: String = "",
     val themeFile: String = "theme.json",
     val previewFile: String = "preview.png",
+    /** 逐键位图资源；空 = 普通参数皮肤。 */
+    val assets: SkinAssets = SkinAssets(),
 )
 
 /** 解析后的内存皮肤包：不碰任何设置，确认应用前先拿它做预览。 */
@@ -47,6 +57,8 @@ data class ParsedSkin(
     val keyImageBytes: ByteArray? = null,
     val legacy: Boolean = false,
     val sizeBytes: Long = 0,
+    /** 归一化的 zip 路径 → 图片字节；只包含 manifest.assets 引用到的文件。 */
+    val assetBytes: Map<String, ByteArray> = emptyMap(),
 )
 
 object SkinPackages {
@@ -62,6 +74,9 @@ object SkinPackages {
     private const val MAX_MANIFEST_BYTES = 64 * 1024
     private const val MAX_FONT_BYTES = 16 * 1024 * 1024
     private const val MAX_IMAGE_BYTES = 8 * 1024 * 1024
+    private const val MAX_KEY_ASSET_BYTES = 6 * 1024 * 1024
+    private const val MAX_KEY_ASSETS_BYTES = 24 * 1024 * 1024
+    private const val MAX_KEY_ASSETS = 200
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
 
     fun cleanManifest(m: SkinManifest, fallbackId: String): SkinManifest = m.copy(
@@ -72,7 +87,7 @@ object SkinPackages {
         description = m.description.trim().take(240),
     )
 
-    /** 读出 zip 里所有认识的条目；未知条目忽略。超限/路径只按 basename 比较，不写盘，不存在 zip slip。 */
+    /** 读出 zip 里所有认识的条目（含 assets/ 下的逐键图片）；未知条目忽略。只读内存，不按包内路径写盘。 */
     private fun readEntries(bytes: ByteArray): Map<String, ByteArray> {
         require(bytes.size <= MAX_ZIP_BYTES) { "皮肤包超过 ${MAX_ZIP_BYTES / 1024 / 1024} MB 上限" }
         val caps = mapOf(
@@ -80,25 +95,38 @@ object SkinPackages {
             PREVIEW_ENTRY to MAX_PREVIEW_BYTES, "keyfont.ttf" to MAX_FONT_BYTES, "keybg.bin" to MAX_IMAGE_BYTES,
         )
         val out = LinkedHashMap<String, ByteArray>()
+        var assetCount = 0
+        var totalAssetBytes = 0
         ZipInputStream(bytes.inputStream()).use { zip ->
             var entry = zip.nextEntry
             var count = 0
             while (entry != null) {
                 if (!entry.isDirectory) {
                     count++
-                    require(count <= 32) { "皮肤包里的文件太多了" }
-                    val name = entry.name.substringAfterLast('/').lowercase()
-                    val cap = caps[name]
-                    if (cap != null && name !in out) {
+                    require(count <= 400) { "皮肤包里的文件太多了" }
+                    val raw = entry.name.replace('\\', '/').trimStart('/').lowercase()
+                    val isAsset = raw.startsWith("assets/")
+                    val name = raw.substringAfterLast('/')
+                    val key = if (isAsset) raw else name
+                    val cap = if (isAsset) MAX_KEY_ASSET_BYTES else caps[name]
+                    if (cap != null && key !in out) {
+                        if (isAsset) {
+                            assetCount++
+                            require(assetCount <= MAX_KEY_ASSETS) { "皮肤包里的键帽图片超过 $MAX_KEY_ASSETS 张" }
+                        }
                         val buf = ByteArrayOutputStream()
                         val chunk = ByteArray(8192)
                         while (true) {
                             val n = zip.read(chunk)
                             if (n < 0) break
-                            if (buf.size() + n > cap) throw IllegalArgumentException("皮肤包里的 $name 太大了")
+                            if (buf.size() + n > cap) throw IllegalArgumentException("皮肤包里的 $key 太大了")
                             buf.write(chunk, 0, n)
                         }
-                        out[name] = buf.toByteArray()
+                        if (isAsset) {
+                            totalAssetBytes += buf.size()
+                            require(totalAssetBytes <= MAX_KEY_ASSETS_BYTES) { "皮肤包里的键帽图片总大小超过 24 MB" }
+                        }
+                        out[key] = buf.toByteArray()
                     }
                 }
                 entry = zip.nextEntry
@@ -134,8 +162,19 @@ object SkinPackages {
             require(opts.outWidth > 0 && opts.outHeight > 0) { "preview.png 不是可用的图片" }
             val id = "pkg-" + Integer.toHexString(bytes.contentHashCode())
             val clean = cleanManifest(manifest, id)
+            val usedPaths = (clean.assets.keys.values + clean.assets.keysPressed.values)
+                .map { it.replace('\\', '/').trimStart('/').lowercase() }.distinct()
+            val assetBytes = LinkedHashMap<String, ByteArray>()
+            for (path in usedPaths) {
+                require(path.startsWith("assets/") && ".." !in path.split('/')) { "键帽图片路径不合法：$path" }
+                val data = entries[path] ?: error("皮肤包缺少键帽图片：$path")
+                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(data, 0, data.size, o)
+                require(o.outWidth > 0 && o.outHeight > 0) { "键帽图片不是可用的图片：$path" }
+                assetBytes[path] = data
+            }
             ParsedSkin(clean, doc, preview, entries["keyfont.ttf"], entries["keybg.bin"],
-                legacy = false, sizeBytes = bytes.size.toLong())
+                legacy = false, sizeBytes = bytes.size.toLong(), assetBytes = assetBytes)
         } else {
             val preview = SkinPreviewRenderer.render(context, doc) ?: error("无法为旧版皮肤包生成预览")
             val id = "legacy-" + Integer.toHexString(bytes.contentHashCode())
@@ -150,7 +189,8 @@ object SkinPackages {
 
     /** 打包成新格式 zip：manifest.json + theme.json + preview.png + 可选字体/键帽底图。 */
     fun encode(manifest: SkinManifest, doc: SkinPackDocument, previewPng: ByteArray,
-               fontBytes: ByteArray? = null, keyImageBytes: ByteArray? = null): ByteArray {
+               fontBytes: ByteArray? = null, keyImageBytes: ByteArray? = null,
+               assetBytes: Map<String, ByteArray> = emptyMap()): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
             fun put(name: String, bytes: ByteArray) {
@@ -161,6 +201,7 @@ object SkinPackages {
             put(PREVIEW_ENTRY, previewPng)
             fontBytes?.let { put("keyfont.ttf", it) }
             keyImageBytes?.let { put("keybg.bin", it) }
+            assetBytes.forEach { (name, data) -> put(name, data) }
         }
         return out.toByteArray()
     }
@@ -205,9 +246,11 @@ object SkinPackages {
         val preview = SkinPreviewRenderer.render(context, doc) ?: error("无法生成皮肤预览")
         val font = if (CustomKeyFonts.family != null) CustomKeyFonts.fontFile(context).takeIf { it.isFile }?.readBytes() else null
         val image = LookBuilder.keyImageFile(context).takeIf { it.isFile }?.readBytes()
+        val activeAssets = com.kingzcheung.xime.ui.theme.KeySkinImages.snapshot(context)
         val manifest = cleanManifest(SkinManifest(id = "current-" + Integer.toHexString(preview.contentHashCode()),
-            name = doc.name, author = "我", version = "1.0", description = "从当前外观导出"), "current")
-        return encode(manifest, doc, preview, font, image)
+            name = doc.name, author = "我", version = "1.0", description = "从当前外观导出",
+            assets = activeAssets.first), "current")
+        return encode(manifest, doc, preview, font, image, activeAssets.second)
     }
 
     /** 检查可写：不通过就直接抛，应用时不会再碰一半。 */
@@ -232,14 +275,15 @@ object SkinPackages {
         val beforeDoc = captureDocument(context)
         val beforeFont = if (CustomKeyFonts.family != null) CustomKeyFonts.fontFile(context).takeIf { it.isFile }?.readBytes() else null
         val beforeImage = LookBuilder.keyImageFile(context).takeIf { it.isFile }?.readBytes()
+        val beforeAssets = com.kingzcheung.xime.ui.theme.KeySkinImages.snapshot(context)
         val beforeThemeId = SettingsPreferences.getKeyboardTheme(context)
         val beforeHadPalette = CustomColorTheme.palette != null
         try {
-            applyDoc(context, skin.doc, skin.fontBytes, skin.keyImageBytes)
+            applyDoc(context, skin.doc, skin.fontBytes, skin.keyImageBytes, skin.manifest.assets, skin.assetBytes)
             skin.manifest.name
         } catch (e: Throwable) {
             runCatching {
-                applyDoc(context, beforeDoc, beforeFont, beforeImage)
+                applyDoc(context, beforeDoc, beforeFont, beforeImage, beforeAssets.first, beforeAssets.second)
                 // colorTheme 只说明「有没有保存配色」，不记录当时选中的是内置主题还是自定义主题。
                 if (!beforeHadPalette) CustomColorTheme.remove(context)
                 if (SettingsPreferences.getKeyboardTheme(context) != beforeThemeId) {
@@ -251,9 +295,11 @@ object SkinPackages {
         }
     }
 
-    private fun applyDoc(context: Context, doc: SkinPackDocument, fontBytes: ByteArray?, keyImageBytes: ByteArray?) {
+    private fun applyDoc(context: Context, doc: SkinPackDocument, fontBytes: ByteArray?, keyImageBytes: ByteArray?,
+                         assets: SkinAssets = SkinAssets(), assetBytes: Map<String, ByteArray> = emptyMap()) {
         fontBytes?.let { CustomKeyFonts.restore(context, it, doc.customFontName).getOrThrow() }
         keyImageBytes?.let { LookBuilder.writeKeyImage(context, it).getOrThrow() }
+        com.kingzcheung.xime.ui.theme.KeySkinImages.install(context, assets, assetBytes)
         val material = KeyCapMaterial.fromId(doc.material)
         val style = if (material != KeyCapMaterial.FLAT) com.kingzcheung.xime.ui.theme.VisualStyle.ORIGINAL
             else com.kingzcheung.xime.ui.theme.VisualStyle.fromId(doc.visualStyle)
@@ -307,7 +353,7 @@ object SkinLibrary {
         val safe = parsed.manifest.id.replace(Regex("[^A-Za-z0-9_-]"), "_").take(64).ifBlank { "skin" }
         val file = File(dir(context), "$safe.zip")
         file.writeBytes(SkinPackages.encode(parsed.manifest.copy(id = safe), parsed.doc, parsed.previewPng,
-            parsed.fontBytes, parsed.keyImageBytes))
+            parsed.fontBytes, parsed.keyImageBytes, parsed.assetBytes))
         return file
     }
 

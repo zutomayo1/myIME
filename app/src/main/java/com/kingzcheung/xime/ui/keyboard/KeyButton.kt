@@ -1,5 +1,7 @@
 package com.kingzcheung.xime.ui.keyboard
 
+import com.kingzcheung.xime.ui.theme.keySkinImage
+
 import com.kingzcheung.xime.ui.theme.KeyShapes
 import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.KeyCapOutline
@@ -237,6 +239,9 @@ fun KeyButton(
         if (keyIsCapsule) androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
         else androidx.compose.foundation.shape.RoundedCornerShape(keyCornerRadius)
     }
+    val skinPressed = ownPressed || externalPressed
+    val keyBitmap = com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+        androidx.compose.ui.platform.LocalContext.current, text, badgeText, skinPressed)
     
     BoxWithConstraints(
         modifier = modifier
@@ -255,7 +260,8 @@ fun KeyButton(
                 com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,
                 capsule = keyIsCapsule) {
                 ownPressed || externalPressed
-            } else Modifier),
+            } else Modifier)
+            .keySkinImage(keyBitmap, pressed = skinPressed),
                 // 键缝动效的长按进度：这个键有长按动作才画。
                 gapLightHoldMillis = keyActions.longPressDelayMillis(
                     androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis),
@@ -887,6 +893,9 @@ fun SwipeableKeyButton(
         capsule = keyIsCapsule) {
         shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
     }
+    val skinPressed = shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
+    val keyBitmap = com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+        androidx.compose.ui.platform.LocalContext.current, text, badgeText, skinPressed)
     val keyLabelFontFamily = AppFonts.keyLabelFontFamily
     val keyFontFamily = AppFonts.keyFontFamilyFor(keyOverride?.font ?: KeyboardSkins.current.keyFont)
 
@@ -925,7 +934,8 @@ fun SwipeableKeyButton(
             }
             .then(keyCapModifier)
             .then(keyBuilderModifier)
-            .then(specialAccentModifier),
+            .then(specialAccentModifier)
+            .keySkinImage(keyBitmap, pressed = skinPressed),
                 // 键缝动效的长按进度：按这个键实际生效的那套手势算（角标长按、长按菜单、九键数字），没有长按就不画。
                 gapLightHoldMillis = effectiveActions.longPressDelayMillis(
                     androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis),

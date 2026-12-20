@@ -1,6 +1,7 @@
 package com.kingzcheung.xime.ui.keyboard
 
 import com.kingzcheung.xime.ui.theme.KeyShapes
+import com.kingzcheung.xime.ui.theme.keySkinImage
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -121,6 +122,8 @@ fun SpaceKeyButton(
     val density = LocalDensity.current
     var keyDown by remember { mutableStateOf(false) }
     val pressed = LocalKeyboardInputPreferences.current.keyHighlightEnabled && keyDown
+    val spaceBitmap = com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+        androidx.compose.ui.platform.LocalContext.current, "space", null, pressed)
     var cursorActive by remember { mutableStateOf(false) }
     // 键缝动效：空格真的输入了、移光标走了一格时告诉光层（关着时这些调用什么都不做）。
     val gapLightTrigger = remember { KeyGapLightTrigger() }
@@ -442,6 +445,7 @@ fun SpaceKeyButton(
             .keyCapMaterial(skin, LocalKeyCornerRadius.current, textColor, capsule = skin.isCapsule(special = true)) { keyDown }
             .lookBuilderLayer(LocalKeyCornerRadius.current, skin.isCapsule(special = true), accentColor, textColor)
             .specialKeyAccent(skin, LocalKeyCornerRadius.current, accentColor, capsule = skin.isCapsule(special = true)) { keyDown }
+            .keySkinImage(spaceBitmap, pressed = pressed)
             .drawBehind {
                 // 开始说话：强调色从按住的地方铺满整个空格，之后随音量轻轻变深；上滑时一点点让给删除色。
                 val spread = voiceSpread.value * (1f - cancelProgress)
