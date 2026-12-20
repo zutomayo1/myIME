@@ -54,6 +54,7 @@ fun ThemeSettingsContent(
     onBack: () -> Unit,
     onThemeChanged: () -> Unit = {},
     onOpenKeycap: () -> Unit = {},
+    onOpenSkins: () -> Unit = {},
 ) {
     var showIconSettings by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var showColorEditor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -63,7 +64,7 @@ fun ThemeSettingsContent(
         else -> null
     }
     SettingsSubPages(subPage, onBack = { showIconSettings = false; showColorEditor = false }) { shown ->
-        ThemeSettingsPage(shown, onBack, onThemeChanged, onOpenKeycap,
+        ThemeSettingsPage(shown, onBack, onThemeChanged, onOpenKeycap, onOpenSkins,
             openIcons = { showIconSettings = true }, openColors = { showColorEditor = true },
             closeSubPage = { showIconSettings = false; showColorEditor = false })
     }
@@ -76,6 +77,7 @@ private fun ThemeSettingsPage(
     onBack: () -> Unit,
     onThemeChanged: () -> Unit,
     onOpenKeycap: () -> Unit,
+    onOpenSkins: () -> Unit,
     openIcons: () -> Unit,
     openColors: () -> Unit,
     closeSubPage: () -> Unit,
@@ -134,6 +136,14 @@ private fun ThemeSettingsPage(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = keyboardPreviewContentPadding()
         ) {
+            // 整套换皮放在页首：原来藏在「键帽外观」最底部，用户找不到。
+            item {
+                SettingsSection(title = "整套外观") {
+                    SettingsItem(icon = Icons.Outlined.BlurOn, title = "皮肤包",
+                        subtitle = "导入 / 导出整套外观；先预览，再应用",
+                        onClick = onOpenSkins, showArrow = true)
+                }
+            }
             item {
                 SettingsGroupTitle("显示模式")
             }

@@ -35,11 +35,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.kingzcheung.xime.settings.BuiltinSkins
 import com.kingzcheung.xime.settings.ParsedSkin
 import com.kingzcheung.xime.settings.SkinLibrary
 import com.kingzcheung.xime.settings.SkinPackages
-import com.kingzcheung.xime.settings.SkinPreviewRenderer
 import com.kingzcheung.xime.settings.shareSkinZip
 import com.kingzcheung.xime.ui.i18n.Text
 import java.io.File
@@ -74,52 +72,33 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
             runCatching { file to SkinPackages.parse(context, file.readBytes()).getOrThrow() }.getOrNull()
         }
     }
-    val builtins = remember { BuiltinSkins.all }
-    val currentDoc = remember(reload) { SkinPackages.captureDocument(context) }
-    val currentPreview = remember(reload) { SkinPreviewRenderer.render(context, currentDoc) }
-
     KeyboardSettingsScaffold("皮肤包", onBack, preview = false) { modifier ->
         LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 40.dp)) {
             item {
-                Text("真皮肤包 = manifest + preview.png + theme.json（可带字体/键帽底图）。导入先预览，确认后才应用；旧 skin.json 包自动迁移。",
+                Text("这里只放你导入过的皮肤包：先预览再应用，删除只删本地包，不改当前外观。旧版 skin.json 包也能导入并自动迁移。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item {
-                OutlinedButton(onClick = { launcher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                    modifier = Modifier.fillMaxWidth()) { Text("导入皮肤包 (.zip)") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { launcher.launch(arrayOf("application/zip", "application/octet-stream")) },
+                        modifier = Modifier.weight(1f)) { Text("导入皮肤包") }
+                    OutlinedButton(onClick = {
+                        runCatching { SkinPackages.currentPackage(context) }
+                            .onSuccess { bytes -> if (!shareSkinZip(context, bytes, "zuto-skin-${System.currentTimeMillis()}")) Toast.makeText(context, "分享失败", Toast.LENGTH_SHORT).show() }
+                            .onFailure { Toast.makeText(context, "导出失败：${it.message ?: "请重试"}", Toast.LENGTH_LONG).show() }
+                    }, modifier = Modifier.weight(1f)) { Text("导出当前外观") }
+                }
             }
-            item { GallerySectionTitle("当前") }
-            item {
-                SkinCard(name = "当前外观", subtitle = "正在使用 · 由当前设置生成", previewPng = currentPreview,
-                    badges = "未打包", actions = {
-                        TextButton(onClick = {
-                            runCatching { SkinPackages.currentPackage(context) }
-                                .onSuccess { bytes -> if (!shareSkinZip(context, bytes, "zuto-skin-${System.currentTimeMillis()}")) Toast.makeText(context, "分享失败", Toast.LENGTH_SHORT).show() }
-                                .onFailure { Toast.makeText(context, "导出失败：${it.message ?: "请重试"}", Toast.LENGTH_LONG).show() }
-                        }) { Text("导出 / 分享") }
-                    })
-            }
-            item { GallerySectionTitle("内置") }
-            items(builtins.size) { index ->
-                val doc = builtins[index]
-                val manifest = BuiltinSkins.manifestFor(doc)
-                val preview = remember(reload, index) { SkinPreviewRenderer.render(context, doc) }
-                SkinCard(name = doc.name, subtitle = "Zuto 内置 · 跟随当前主题色", previewPng = preview,
-                    badges = "v${manifest.version}", actions = {
-                        TextButton(onClick = {
-                            val png = preview
-                            if (png != null) pending = PendingSkin(ParsedSkin(manifest, doc, png, sizeBytes = 0))
-                        }) { Text("应用") }
-                    })
-            }
-            item { GallerySectionTitle("导入") }
             if (imported.isEmpty()) {
                 item {
-                    Text("还没有导入的皮肤包。", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+                    Text("还没有导入的皮肤包。点上面「导入皮肤包」选一个 zip，先看预览再决定是否应用。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
                 }
+            } else {
+                item { GallerySectionTitle("我的皮肤包 · ${imported.size}") }
             }
             items(imported.size) { index ->
                 val (file, parsed) = imported[index]
@@ -137,8 +116,8 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                         TextButton(onClick = { deleteTarget = file }) { Text("删除") }
                     })
             }
-            item {
-                Text("删除只移除本地包，不会改变当前外观；应用新皮肤前会先验证全部字段与资源，失败会回滚原外观。",
+            if (imported.isNotEmpty()) item {
+                Text("应用前会先验证全部字段与资源，失败会回滚原外观。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

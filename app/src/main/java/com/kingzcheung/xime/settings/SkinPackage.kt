@@ -378,22 +378,6 @@ object SkinPreviewRenderer {
     }.getOrNull()
 }
 
-/** 内置皮肤：就是六种原有风格，不带颜色主题，所以预览/应用都用当前主题色。 */
-object BuiltinSkins {
-    val all: List<SkinPackDocument> = listOf(
-        SkinPackDocument(name = "原有外观"),
-        SkinPackDocument(name = "霓光描边", visualStyle = "neon"),
-        SkinPackDocument(name = "柔光折面", visualStyle = "facet"),
-        SkinPackDocument(name = "机械键帽", material = "mechanical"),
-        SkinPackDocument(name = "果冻玻璃", material = "jelly"),
-        SkinPackDocument(name = "描边", material = "outline"),
-    )
-    fun manifestFor(doc: SkinPackDocument): SkinManifest = SkinManifest(
-        id = "builtin-" + doc.name.hashCode().toString().replace("-", "n"),
-        name = doc.name, author = "Zuto 内置", version = "1.0", description = "内置示例皮肤",
-    )
-}
-
 /** 导出/分享字节为 zip。 */
 fun shareSkinZip(context: Context, bytes: ByteArray, name: String): Boolean = runCatching {
     val dir = File(File(context.filesDir, "skins"), "export").apply { mkdirs() }
