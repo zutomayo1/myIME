@@ -152,6 +152,7 @@ object KeyboardThemes {
         com.kingzcheung.xime.settings.KeyStickers.load(context)
         com.kingzcheung.xime.settings.KeyTints.load(context)
         com.kingzcheung.xime.settings.CustomKeyFonts.load(context)
+        CustomColorTheme.load(context)
         configOverrides = KeysConfigHelper.loadColorSchemes(context).filterKeys {
             it != "858AdvanceColor"
         }
@@ -166,8 +167,14 @@ object KeyboardThemes {
             .map { (id, entry) -> buildSchemeFromConfig(context, id, entry) }
             .filterNotNull()
         val loaded = withDynamicTheme(context, overridden + newThemes)
+        // 用户自己调的那套配色（只存在时才有）：基于它的底版，追加到主题表末尾。
+        val withCustom = CustomColorTheme.palette?.let { palette ->
+            val base = loaded.firstOrNull { it.id == palette.baseId }
+                ?: loaded.firstOrNull { it.id == SoftBlueTheme.ID } ?: loaded.firstOrNull()
+            if (base != null) loaded + CustomColorTheme.build(base, palette) else loaded
+        } ?: loaded
         // 3) 用户选了自己的图片时，按沿用的主题配色生成「我的图片」
-        themesCache = loaded + listOfNotNull(CustomImageTheme.build(context, loaded))
+        themesCache = withCustom + listOfNotNull(CustomImageTheme.build(context, withCustom))
         themesMapCache = themesCache.associateBy { it.id }
     }
 

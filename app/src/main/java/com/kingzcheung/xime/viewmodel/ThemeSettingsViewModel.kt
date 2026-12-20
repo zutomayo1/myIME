@@ -22,7 +22,9 @@ internal val OFFERED_THEMES = setOf(
     com.kingzcheung.xime.ui.theme.SoftBlueTheme.ID,
 ) + com.kingzcheung.xime.ui.theme.TonalThemes.create().map { it.id } +
     // 「我的图片」只在用户选过图片后才在主题列表里（[com.kingzcheung.xime.ui.theme.CustomImageTheme]）。
-    com.kingzcheung.xime.ui.theme.CustomImageTheme.ID
+    com.kingzcheung.xime.ui.theme.CustomImageTheme.ID +
+    // 自己调的配色要有 palette 才会出现在 KeyboardThemes.themes 里。
+    com.kingzcheung.xime.ui.theme.CustomColorTheme.ID
 
 data class ThemeUiState(
     val darkMode: Int = 1,

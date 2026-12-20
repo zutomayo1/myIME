@@ -56,10 +56,16 @@ fun ThemeSettingsContent(
     onOpenKeycap: () -> Unit = {},
 ) {
     var showIconSettings by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    val subPage = if (showIconSettings) "icons" else null
-    SettingsSubPages(subPage, onBack = { showIconSettings = false }) { shown ->
+    var showColorEditor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val subPage = when {
+        showIconSettings -> "icons"
+        showColorEditor -> "colors"
+        else -> null
+    }
+    SettingsSubPages(subPage, onBack = { showIconSettings = false; showColorEditor = false }) { shown ->
         ThemeSettingsPage(shown, onBack, onThemeChanged, onOpenKeycap,
-            openIcons = { showIconSettings = true }, closeSubPage = { showIconSettings = false })
+            openIcons = { showIconSettings = true }, openColors = { showColorEditor = true },
+            closeSubPage = { showIconSettings = false; showColorEditor = false })
     }
 }
 
@@ -71,6 +77,7 @@ private fun ThemeSettingsPage(
     onThemeChanged: () -> Unit,
     onOpenKeycap: () -> Unit,
     openIcons: () -> Unit,
+    openColors: () -> Unit,
     closeSubPage: () -> Unit,
 ) {
     val viewModel: ThemeSettingsViewModel = viewModel()
@@ -82,6 +89,22 @@ private fun ThemeSettingsPage(
     )
     if (subPage == "icons") {
         IconSettingsContent(onBack = closeSubPage, onChanged = onThemeChanged)
+        return
+    }
+    if (subPage == "colors") {
+        ColorThemeEditorContent(
+            onBack = closeSubPage,
+            onApplied = {
+                viewModel.refreshThemes()
+                changeAppearance(context, onThemeChanged) {
+                    viewModel.setColorTheme(com.kingzcheung.xime.ui.theme.CustomColorTheme.ID)
+                }
+            },
+            onRemoved = { baseId ->
+                viewModel.refreshThemes()
+                changeAppearance(context, onThemeChanged) { viewModel.setColorTheme(baseId) }
+            },
+        )
         return
     }
     
@@ -249,6 +272,16 @@ private fun ThemeSettingsPage(
                 
                 item {
                     Spacer(modifier = Modifier.height(1.dp))
+                }
+            }
+
+            item {
+                Column(Modifier.settingsSearchAnchor("自定义配色")) {
+                    SettingsSection(title = "自定义配色") {
+                        SettingsItem(icon = Icons.Outlined.BlurOn, title = "主题编辑器",
+                            subtitle = "键盘背景、键帽底色、字色、特殊键底色、强调色",
+                            onClick = openColors, showArrow = true)
+                    }
                 }
             }
             
