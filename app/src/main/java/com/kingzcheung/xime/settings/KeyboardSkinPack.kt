@@ -40,10 +40,14 @@ data class SkinPackDocument(
     val enterIcon: String = "auto",
     val shiftIcon: String = "arrow",
     val keyShape: String = KeyShape.ROUNDED.id,
+    val keyFont: String = KeyFontStyle.DEFAULT.id,
+    val pressEffect: String = PressEffectStyle.NONE.id,
+    val keyStickers: Map<String, String> = emptyMap(),
+    val keyTints: Map<String, String> = emptyMap(),
 )
 
 /**
- * 键帽皮肤包：zip 里一份 skin.json（UTF-8），记录键帽轮廓、材质、视觉样式、特殊键强调描边和按键形状。
+ * 键帽皮肤包：zip 里一份 skin.json（UTF-8），记录键帽轮廓、材质、视觉样式、特殊键造型、按键形状、字体、按下动效和逐键贴纸。
  * 只打形态参数，颜色/背景仍跟当前主题走。导出的 zip 在 files/skins/export/，走 FileProvider 分享。
  */
 object KeyboardSkinPack {
@@ -70,6 +74,14 @@ object KeyboardSkinPack {
         require(doc.enterIcon in EnterIconStyle.entries.map { it.id }) { "未知的回车图标：${doc.enterIcon}" }
         require(doc.shiftIcon in ShiftIconStyle.entries.map { it.id }) { "未知的 Shift 图标：${doc.shiftIcon}" }
         require(doc.keyShape in KeyShape.entries.map { it.id }) { "未知的按键形状：${doc.keyShape}" }
+        require(doc.keyFont in KeyFontStyle.entries.map { it.id }) { "未知的键帽字体：${doc.keyFont}" }
+        require(doc.pressEffect in PressEffectStyle.entries.map { it.id }) { "未知的按下动效：${doc.pressEffect}" }
+        require(doc.keyStickers.all { (key, value) ->
+            key.length == 1 && key[0] in 'a'..'z' && KeySticker.fromId(value) != null
+        }) { "按键贴纸格式不正确" }
+        require(doc.keyTints.all { (key, value) ->
+            key.length == 1 && key[0] in 'a'..'z' && KeyTint.fromId(value) != null
+        }) { "按键配色格式不正确" }
         return doc.copy(name = doc.name.trim().ifBlank { DEFAULT_NAME }.take(40))
     }
 
@@ -109,6 +121,10 @@ object KeyboardSkinPack {
             enterIcon = KeyboardSkins.current.enterIcon.id,
             shiftIcon = KeyboardSkins.current.shiftIcon.id,
             keyShape = SettingsPreferences.getKeyShape(context).id,
+            keyFont = KeyboardSkins.current.keyFont.id,
+            pressEffect = KeyboardSkins.current.pressEffect.id,
+            keyStickers = KeyStickers.current.mapValues { it.value.id },
+            keyTints = KeyTints.current.mapValues { it.value.id },
         )
         val dir = File(File(context.filesDir, "skins"), "export")
         dir.mkdirs()
@@ -166,6 +182,14 @@ object KeyboardSkinPack {
         SettingsPreferences.setEnterIconStyle(context, EnterIconStyle.fromId(doc.enterIcon))
         SettingsPreferences.setShiftIconStyle(context, ShiftIconStyle.fromId(doc.shiftIcon))
         SettingsPreferences.setKeyShape(context, KeyShape.fromId(doc.keyShape))
+        SettingsPreferences.setKeyFontStyle(context, KeyFontStyle.fromId(doc.keyFont))
+        SettingsPreferences.setPressEffectStyle(context, PressEffectStyle.fromId(doc.pressEffect))
+        KeyStickers.replace(context, doc.keyStickers.mapNotNull { (key, value) ->
+            KeySticker.fromId(value)?.let { key to it }
+        }.toMap())
+        KeyTints.replace(context, doc.keyTints.mapNotNull { (key, value) ->
+            KeyTint.fromId(value)?.let { key to it }
+        }.toMap())
         SettingsPreferences.setKeycapSkinName(context, doc.name)
         KeyboardThemes.reload(context)
         doc.name

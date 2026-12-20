@@ -73,6 +73,7 @@ internal fun KeycapStyleContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                 }
             }
             item { KeyStickerPicker() }
+            item { KeyTintPicker() }
             item { KeySkinPackSettings(onImported = { onThemeChanged() }) }
         }
     }

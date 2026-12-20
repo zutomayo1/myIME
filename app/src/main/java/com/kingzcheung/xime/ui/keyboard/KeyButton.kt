@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.kingzcheung.xime.settings.ButtonLayout
 import com.kingzcheung.xime.settings.KeyStickers
+import com.kingzcheung.xime.settings.KeyTints
 import com.kingzcheung.xime.util.CharInfo
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -176,6 +178,12 @@ fun KeyButton(
     /** 特殊键（回车、删除等）：开启「特殊键强调描边」时额外画一圈强调色线。 */
     special: Boolean = false,
 ) {
+    // 逐键配色：被点名的字母键换成自己的底色 / 字色，其余仍走主题。
+    val keyTint = KeyTints.forText(text)
+    val tintOnDark = backgroundColor.luminance() < 0.5f
+    val keyBackground = keyTint?.background(tintOnDark) ?: backgroundColor
+    val keyText = keyTint?.foreground(tintOnDark) ?: textColor
+
     var ownPressed by remember { mutableStateOf(false) }
     val release = keyReleaseOrShared(onRelease, onPress != null)
     var flickPreview by remember { mutableStateOf<KeyFlickPreview?>(null) }
@@ -202,12 +210,12 @@ fun KeyButton(
 
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
     val skin = KeyboardSkins.current
-    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled, skin.outline, skin.specialShape, special) {
+    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, keyBackground, frostedGlass.enabled, skin.outline, skin.specialShape, special) {
         if (shadowEnabled && !frostedGlass.enabled) {
             val offsetPx = with(density) { shadowElevation.toPx() }
             val cornerPx = with(density) { KeyShapes.current.radius(shadowShapeRadius).toPx() }
             val capsule = skin.isCapsule(special)
-            val color = crispShadowColor(backgroundColor)
+            val color = crispShadowColor(keyBackground)
             Modifier.drawBehind {
                 drawRoundRect(
                     color = color,
@@ -230,8 +238,8 @@ fun KeyButton(
             .padding(scaledKeyVisualPadding())
             .keyGlow(Modifier.then(shadowModifier)
             .clip(keyClipShape)
-            .pressableKeyFill(backgroundColor, textColor, isHighlighted, directFill) { ownPressed || externalPressed }
-            .keyCapMaterial(skin, keyCornerRadius, textColor, capsule = keyIsCapsule) { ownPressed || externalPressed }
+            .pressableKeyFill(keyBackground, keyText, isHighlighted, directFill) { ownPressed || externalPressed }
+            .keyCapMaterial(skin, keyCornerRadius, keyText, capsule = keyIsCapsule) { ownPressed || externalPressed }
             .then(if (special) Modifier.specialKeyAccent(skin, keyCornerRadius,
                 com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,
                 capsule = keyIsCapsule) {
@@ -266,7 +274,7 @@ fun KeyButton(
             Text(
                 text = punctuationKeyLabel(text),
                 modifier = Modifier.fillMaxWidth().offset(y = if (!swipeText.isNullOrEmpty() && keyHeight >= 40.dp) 2.dp else 0.dp),
-                color = textColor,
+                color = keyText,
                 fontSize = labelSize.sp,
                 lineHeight = (labelSize * 1.2f).sp,
                 fontWeight = if (text.length > 2) FontWeight.Medium else FontWeight.Normal,
@@ -279,7 +287,7 @@ fun KeyButton(
                 val displayText = if (swipeText.length <= 4) swipeText else swipeText.take(4)
                 Text(
                     text = punctuationKeyLabel(displayText),
-                    color = keyHintColor(textColor, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                    color = keyHintColor(keyText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
                     fontSize = hintSize.sp,
                     lineHeight = (hintSize * 1.2f).sp,
                     fontWeight = FontWeight.Normal,
@@ -295,7 +303,7 @@ fun KeyButton(
                 !(flickPreview?.fromTop == true && flickPreview?.text == badgeText)) {
                 Text(
                     text = badgeText,
-                    color = keyHintColor(textColor, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                    color = keyHintColor(keyText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
                     fontSize = (10f * hintScale).sp,
                     lineHeight = (12f * hintScale).sp,
                     fontWeight = FontWeight.Normal,
@@ -308,7 +316,7 @@ fun KeyButton(
                 )
             }
         }
-        flickPreview?.let { KeyFlickLabel(it, textColor, maxWidth.value, maxHeight.value, hintSize, labelSize) }
+        flickPreview?.let { KeyFlickLabel(it, keyText, maxWidth.value, maxHeight.value, hintSize, labelSize) }
     }
 }
 
@@ -402,6 +410,12 @@ fun SwipeableKeyButton(
     val resolvedColors = customLayoutKeyColors(customLayout, text, backgroundColor, textColor, customAccent, glassLabelSurface)
     val resolvedBackground = resolvedColors.first
     val resolvedText = resolvedColors.second
+    // 逐键配色：被点名的字母键换成自己的底色 / 字色（浅深主题各一对）。
+    val keyTint = KeyTints.forText(letterGroup ?: text)
+    val tintOnDark = resolvedBackground.luminance() < 0.5f
+    val tintedBackground = keyTint?.background(tintOnDark) ?: resolvedBackground
+    val tintedText = keyTint?.foreground(tintOnDark) ?: resolvedText
+    val tintedTextColor = keyTint?.foreground(tintOnDark) ?: textColor
     // 只有当前布局和当前语言确实由滑行、键盘手写、九键拂动或笔画辅助接管键上滑动时，角标与自定义字母滑动才让位（12-10）。
     val inputPreferences = LocalKeyboardInputPreferences.current
     val inputActions = LocalKeyboardInputActions.current
@@ -821,12 +835,12 @@ fun SwipeableKeyButton(
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
     val hexagonal = LocalHoneycombKeys.current && (letterGroup ?: text).let { it.length == 1 && it[0].lowercaseChar() in 'a'..'z' }
     val skin = KeyboardSkins.current
-    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, resolvedBackground, frostedGlass.enabled, hexagonal, skin.outline, skin.specialShape, special) {
+    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, tintedBackground, frostedGlass.enabled, hexagonal, skin.outline, skin.specialShape, special) {
         if (shadowEnabled && !frostedGlass.enabled && !hexagonal) {
             val offsetPx = with(density) { shadowElevation.toPx() }
             val cornerPx = with(density) { KeyShapes.current.radius(shadowShapeRadius).toPx() }
             val capsule = skin.isCapsule(special)
-            val color = crispShadowColor(resolvedBackground)
+            val color = crispShadowColor(tintedBackground)
             Modifier.drawBehind {
                 drawRoundRect(
                     color = color,
@@ -843,7 +857,7 @@ fun SwipeableKeyButton(
         if (hexagonal) HexagonShape else skin.keyShape(keyCornerRadius, special)
     }
     val keyCapModifier = if (hexagonal) Modifier else Modifier.keyCapMaterial(
-        skin, keyCornerRadius, if (frostedGlass.enabled) textColor else resolvedText, capsule = keyIsCapsule) {
+        skin, keyCornerRadius, if (frostedGlass.enabled) tintedTextColor else tintedText, capsule = keyIsCapsule) {
         shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
     }
     val specialAccentModifier = if (!special || hexagonal) Modifier else Modifier.specialKeyAccent(
@@ -885,7 +899,7 @@ fun SwipeableKeyButton(
             .then(if (hexagonal) Modifier.honeycombCap() else Modifier)
             .keyGlow(Modifier.then(shadowModifier)
             .clip(keyClipShape)
-            .pressableKeyFill(resolvedBackground, if (frostedGlass.enabled) textColor else resolvedText, isHighlighted) {
+            .pressableKeyFill(tintedBackground, if (frostedGlass.enabled) tintedTextColor else tintedText, isHighlighted) {
                 shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
             }
             .then(keyCapModifier)
@@ -945,7 +959,7 @@ fun SwipeableKeyButton(
                         Icon(
                             painter = icon,
                             contentDescription = text,
-                            tint = resolvedText,
+                            tint = tintedText,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(top = 2.dp, start = 4.dp)
@@ -953,8 +967,8 @@ fun SwipeableKeyButton(
                         )
                     } else {
                         Text(
-                            text = customLayoutLabel(customLayout, punctuationKeyLabel(text), glassLabelSurface ?: resolvedBackground, customAccent, textColor),
-                            color = resolvedText,
+                            text = customLayoutLabel(customLayout, punctuationKeyLabel(text), glassLabelSurface ?: tintedBackground, customAccent, tintedTextColor),
+                            color = tintedText,
                             fontSize = labelSize.sp,
                             fontWeight = if (text.length > 2) FontWeight.Medium else FontWeight.Normal,
                             textAlign = TextAlign.Start,
@@ -979,7 +993,7 @@ fun SwipeableKeyButton(
                             val displayText = if (swipeUpHint.length <= 2) swipeUpHint else swipeUpHint.take(2)
                             Text(
                                 text = punctuationKeyLabel(displayText),
-                                color = keyHintColor(resolvedText, frostedGlass, 0.6f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                                color = keyHintColor(tintedText, frostedGlass, 0.6f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
                                 fontSize = effectiveSwipeFontSize,
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.End,
@@ -1001,7 +1015,7 @@ fun SwipeableKeyButton(
                                 val displayText = if (swipeDownHint.length <= 12) swipeDownHint else swipeDownHint.take(12)
                                 Text(
                                     text = punctuationKeyLabel(displayText),
-                                    color = keyHintColor(resolvedText, frostedGlass, 0.7f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                                    color = keyHintColor(tintedText, frostedGlass, 0.7f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
                                     fontSize = adjustedFontSize,
                                     fontWeight = FontWeight.Medium,
                                     textAlign = TextAlign.Start,
@@ -1018,16 +1032,16 @@ fun SwipeableKeyButton(
                     Icon(
                         painter = icon,
                         contentDescription = text,
-                        tint = resolvedText,
+                        tint = tintedText,
                         modifier = Modifier.size(mainIconSize)
                     )
                 } else {
-                    val mainLabel = customLayoutLabel(customLayout, punctuationKeyLabel(text), glassLabelSurface ?: resolvedBackground, customAccent, textColor)
+                    val mainLabel = customLayoutLabel(customLayout, punctuationKeyLabel(text), glassLabelSurface ?: tintedBackground, customAccent, tintedTextColor)
                     // 笔画键 一丨丿丶乛 按同一线宽自己画，不随手机字体变细、粗细不一（见 [keycapStrokeLabel]）。
                     val strokeLabel = keycapStrokeLabel(mainLabel)
                     Text(
                         text = strokeLabel ?: mainLabel,
-                        inlineContent = if (strokeLabel != null) keycapStrokeInlineContent(mainLabel.text, resolvedText) else emptyMap(),
+                        inlineContent = if (strokeLabel != null) keycapStrokeInlineContent(mainLabel.text, tintedText) else emptyMap(),
                         // 双拼键位提示的韵母在字母下面：字母上移半个提示高，两者一起居中。
                         modifier = Modifier.fillMaxWidth().offset(y = if (dpCornerLayout != null) dpCornerLayout.letterOffsetDp.dp
                             else if (dpHint != null) (-(dpFinals?.heightDp ?: 0f) / 2f).dp
@@ -1037,7 +1051,7 @@ fun SwipeableKeyButton(
                             .then(if (dpCornerLayout != null) Modifier
                                 .height((dpCornerLayout.letterSp * 1.2f * density.fontScale).dp)
                                 .clipToBounds().wrapContentHeight(unbounded = true) else Modifier),
-                        color = resolvedText,
+                        color = tintedText,
                         fontSize = (dpCornerLayout?.letterSp ?: labelSize).sp,
                         lineHeight = ((dpCornerLayout?.letterSp ?: labelSize) * 1.2f).sp,
                         fontWeight = if (text.length > 2) FontWeight.Medium else FontWeight.Normal,
@@ -1054,7 +1068,7 @@ fun SwipeableKeyButton(
                     val displayText = if (keyLabel.length <= 4) keyLabel else keyLabel.take(4)
                     Text(
                         text = punctuationKeyLabel(displayText),
-                        color = keyHintColor(resolvedText, frostedGlass, 0.6f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                        color = keyHintColor(tintedText, frostedGlass, 0.6f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
                         fontSize = effectiveSwipeFontSize,
                         lineHeight = (effectiveSwipeFontSize.value * 1.2f).sp,
                         fontWeight = FontWeight.Medium,
@@ -1069,7 +1083,7 @@ fun SwipeableKeyButton(
                     val displayText = if (downCornerLabel.length <= 4) downCornerLabel else downCornerLabel.take(4)
                     Text(
                         text = punctuationKeyLabel(displayText),
-                        color = keyHintColor(resolvedText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                        color = keyHintColor(tintedText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
                         fontSize = effectiveSwipeFontSize,
                         lineHeight = (effectiveSwipeFontSize.value * 1.2f).sp,
                         fontWeight = FontWeight.Normal,
@@ -1085,7 +1099,7 @@ fun SwipeableKeyButton(
                     !(flickPreview?.fromTop == true && flickPreview?.text == badgeText)) {
                     Text(
                         text = badgeText,
-                        color = keyHintColor(resolvedText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                        color = keyHintColor(tintedText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
                         fontSize = (10f * hintScale).sp,
                         fontWeight = FontWeight.Normal,
                         textAlign = TextAlign.End,
@@ -1100,33 +1114,33 @@ fun SwipeableKeyButton(
             if (dpCornerLayout != null) DoublePinyinCornerFace(doublePinyinHint, dpCornerLayout,
                 upCorner = dpUpCorner?.takeIf { flickPreview?.fromTop != true },
                 downCorner = dpDownCorner?.takeIf { flickPreview?.fromTop != false },
-                initialColor = keyHintColor(resolvedText, frostedGlass, 0.7f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
-                finalsColor = keyHintColor(resolvedText, frostedGlass, 0.6f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
-                upColor = keyHintColor(resolvedText, frostedGlass, 0.6f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
-                downColor = keyHintColor(resolvedText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity), fontFamily = keyLabelFontFamily)
+                initialColor = keyHintColor(tintedText, frostedGlass, 0.7f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                finalsColor = keyHintColor(tintedText, frostedGlass, 0.6f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                upColor = keyHintColor(tintedText, frostedGlass, 0.6f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                downColor = keyHintColor(tintedText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity), fontFamily = keyLabelFontFamily)
             if (downLine != null && flickPreview?.fromTop != false) DoublePinyinKeyHintFace(DoublePinyinKeyHint(null, emptyList()),
                 downLine, effectiveSwipeFontSize, initialColor = Color.Unspecified,
-                finalsColor = keyHintColor(resolvedText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                finalsColor = keyHintColor(tintedText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
                 fontFamily = keyLabelFontFamily)
             if (dpHint != null) DoublePinyinKeyHintFace(dpHint, dpFinals, effectiveSwipeFontSize,
-                initialColor = keyHintColor(resolvedText, frostedGlass, 0.7f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
-                finalsColor = keyHintColor(resolvedText, frostedGlass, 0.6f, LocalKeyboardInputPreferences.current.cornerHintOpacity), fontFamily = keyLabelFontFamily)
+                initialColor = keyHintColor(tintedText, frostedGlass, 0.7f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
+                finalsColor = keyHintColor(tintedText, frostedGlass, 0.6f, LocalKeyboardInputPreferences.current.cornerHintOpacity), fontFamily = keyLabelFontFamily)
         }
         if (ctrlLetter != null) Box(Modifier.matchParentSize().graphicsLayer { alpha = ctrlFade.value }) {
-            CtrlShortcutFace(ctrlLetter, resolvedText, frostedGlass, labelSize,
+            CtrlShortcutFace(ctrlLetter, tintedText, frostedGlass, labelSize,
                 effectiveSwipeFontSize, hintsVisible, keyWidthDp, keyFontFamily,
                 cornerLabel = badgeText?.takeIf { ctrlShortcutLetter != null } ?: ctrlLetter.uppercase())
         }
         else if (showDisc && discLabels != null) {
             KanaDirectionIndicator(discDirection, MaterialTheme.colorScheme.primary.copy(alpha = .6f))
-            DirectionDiscPreview(discLabels, discDirection, resolvedBackground, resolvedText, contentScale)
+            DirectionDiscPreview(discLabels, discDirection, tintedBackground, tintedText, contentScale)
         } else {
             // 四向键（14 键双字母键、九键拂动）拖动时在键上画出各方向的触发夹角，手指所在扇区随距离加深（用户 11-22）。
             if (currentActions.freeDirection) flickPreview?.let { preview ->
                 KeyFlickSector(keyFlickDragDirection(preview, currentActions.upPreviewFromTop, currentActions.downPreviewFromTop),
                     MaterialTheme.colorScheme.primary, preview.progress)
             }
-            KeyFlickLabels(flickFade, resolvedText, maxWidth.value, maxHeight.value, effectiveSwipeFontSize.value, labelSize,
+            KeyFlickLabels(flickFade, tintedText, maxWidth.value, maxHeight.value, effectiveSwipeFontSize.value, labelSize,
                 icons = buildMap {
                     swipeLeftIcon?.let { put(KeyFlickOrigin.LEFT, it) }
                     swipeRightIcon?.let { put(KeyFlickOrigin.RIGHT, it) }

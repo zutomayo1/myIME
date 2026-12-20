@@ -52,6 +52,12 @@ object KeyStickers {
         current = decode(SettingsPreferences.getPrefsPublic(context).getString(PREF_KEY, null))
     }
 
+    /** 整套替换（皮肤包导入用），同时写回 pref。 */
+    fun replace(context: Context, map: Map<String, KeySticker>) {
+        current = map.toMap()
+        SettingsPreferences.getPrefsPublic(context).edit().putString(PREF_KEY, encode(map)).apply()
+    }
+
     /** 给一个字母贴 / 换贴纸；同一个贴纸再贴一次就取消；[sticker] 为 null（选了「无」）只取消。 */
     fun toggle(context: Context, letter: String, sticker: KeySticker?) {
         if (letter.length != 1) return

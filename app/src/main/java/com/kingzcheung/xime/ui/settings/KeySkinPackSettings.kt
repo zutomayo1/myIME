@@ -35,7 +35,7 @@ internal fun KeySkinPackSettings(onImported: () -> Unit = {}) {
         .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SettingsGroupTitle("皮肤包")
-        Text("把当前键帽轮廓、材质、面板轮廓、强调描边和按键形状导出成 zip；导入后立即套用。颜色仍跟随当前主题。",
+        Text("把当前整套键帽外观（样式、形状、字体、特殊键、贴纸、按下动效）导出成 zip；导入后立即套用。颜色仍跟随当前主题。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = {
