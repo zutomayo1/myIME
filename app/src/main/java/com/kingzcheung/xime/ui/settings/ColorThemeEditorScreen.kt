@@ -310,7 +310,7 @@ internal fun ColorThemeEditorContent(
 }
 
 @Composable
-private fun ColorEditorRow(title: String, value: Color, onClick: () -> Unit) {
+internal fun ColorEditorRow(title: String, value: Color, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick)
         .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -323,7 +323,7 @@ private fun ColorEditorRow(title: String, value: Color, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ColorPickDialog(title: String, initial: Color, onDismiss: () -> Unit, onPick: (Color) -> Unit) {
+internal fun ColorPickDialog(title: String, initial: Color, onDismiss: () -> Unit, onPick: (Color) -> Unit) {
     val initialHsv = remember(initial) {
         FloatArray(3).also { android.graphics.Color.colorToHSV(initial.toArgb(), it) }
     }

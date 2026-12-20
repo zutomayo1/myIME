@@ -56,6 +56,14 @@ object CustomKeyFonts {
             }
             out.toByteArray()
         } ?: error("无法读取这个文件")
+        val shown = installBytes(context, bytes, fileName)
+        SettingsPreferences.setKeyFontStyle(context, KeyFontStyle.CUSTOM)
+        shown
+    }
+
+    /** 写进字体文件并设为可用的自定义字体（不切换当前字体）；读取/皮肤包导入用。 */
+    fun installBytes(context: Context, bytes: ByteArray, fileName: String): String {
+        require(bytes.size <= MAX_BYTES) { "字体文件太大（最多 16 MB）" }
         require(isFontFile(bytes)) { "不是可用的字体文件" }
         val dir = File(context.filesDir, "fonts").apply { mkdirs() }
         val tmp = File(dir, "$STORED_NAME.tmp")
@@ -72,12 +80,16 @@ object CustomKeyFonts {
             tmp.copyTo(dest, overwrite = true)
             tmp.delete()
         }
-        val shown = fileName.take(48)
+        val shown = fileName.trim().take(48).ifBlank { "自定义字体" }
         name = shown
         family = FontFamily(face)
         SettingsPreferences.getPrefsPublic(context).edit().putString(PREF_NAME, shown).apply()
-        SettingsPreferences.setKeyFontStyle(context, KeyFontStyle.CUSTOM)
-        shown
+        return shown
+    }
+
+    /** 皮肤包带的字体字节：恢复可用，但不改当前字体选择（是否选 custom 由皮肤包的 keyFont 决定）。 */
+    fun restore(context: Context, bytes: ByteArray, fileName: String?): Result<String> = runCatching {
+        installBytes(context, bytes, fileName?.takeIf { it.isNotBlank() } ?: "自定义字体")
     }
 
     fun remove(context: Context) {

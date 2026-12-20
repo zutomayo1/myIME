@@ -110,6 +110,7 @@ private fun ThemeSettingsPage(
     
     var previewTheme by remember { mutableStateOf<KeyboardColorScheme?>(null) }
     var showGlassSettings by remember { mutableStateOf(false) }
+    var showResetDialog by remember { mutableStateOf(false) }
     // 背景图片和配色分开（11-09 用户：「这是两个系统」）：开着图片时，配色列表里选中的是图片下面那套配色，
     // 换配色只换底，图片留着；「我的图片」不再作为一张配色卡出现，改由「背景图片」里的开关打开、关闭。
     val imageOn = uiState.colorTheme == com.kingzcheung.xime.ui.theme.CustomImageTheme.ID
@@ -335,6 +336,15 @@ private fun ThemeSettingsPage(
                         onClick = openIcons, showArrow = true)
                 }
             }
+            item {
+                Column(Modifier.settingsSearchAnchor("恢复默认外观")) {
+                    SettingsSection(title = "重置") {
+                        SettingsItem(icon = Icons.Outlined.BlurOn, title = "恢复默认外观",
+                            subtitle = "清掉自定义颜色、外观层、每键覆盖、字体等",
+                            onClick = { showResetDialog = true }, showArrow = true)
+                    }
+                }
+            }
         }
 
         previewTheme?.let { theme ->
@@ -360,6 +370,26 @@ private fun ThemeSettingsPage(
                     }
                 },
                 onDismiss = { showGlassSettings = false },
+            )
+        }
+        if (showResetDialog) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showResetDialog = false },
+                title = { Text("恢复默认外观") },
+                text = { Text("会把配色主题、自定义颜色、外观层、每键覆盖、字体和皮肤样式都清回初始；其它设置不动。") },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        showResetDialog = false
+                        resetAppearanceDefaults(context)
+                        viewModel.refreshThemes()
+                        changeAppearance(context, onThemeChanged) {
+                            viewModel.setColorTheme(SettingsPreferences.defaultKeyboardTheme)
+                        }
+                    }) { Text("确认恢复") }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { showResetDialog = false }) { Text("取消") }
+                },
             )
         }
     }

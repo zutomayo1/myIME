@@ -48,6 +48,10 @@ data class LookBuilderPack(
     val shadowDirection: String = "bottom",
     val texture: String = "none",
     val textureOpacity: Float = 0.10f,
+    val keyFill: String = "none",
+    val keyGradientFrom: Int = 0xFFFFFFFF.toInt(),
+    val keyGradientTo: Int = 0xFFE3E7EE.toInt(),
+    val hasKeyImage: Boolean = false,
 )
 
 /** 皮肤包里 skin.json 的内容。字段用稳定 id（不是显示名），缺省值等于当前默认外观。 */
@@ -72,6 +76,10 @@ data class SkinPackDocument(
     val keyTints: Map<String, String> = emptyMap(),
     val keyOverrides: Map<String, KeyOverridePack> = emptyMap(),
     val lookBuilder: LookBuilderPack = LookBuilderPack(),
+    /** 自定义配色（CustomColorTheme.encode 的 JSON 文本）；null = 包不带配色。 */
+    val colorTheme: String? = null,
+    /** 自定义字体在设备上显示的原文件名（字体字节在 zip 的 keyfont.ttf 里）。 */
+    val customFontName: String? = null,
 )
 
 /**
@@ -83,8 +91,12 @@ object KeyboardSkinPack {
     const val VERSION = 1
     const val DEFAULT_NAME = "我的键帽皮肤"
     const val ENTRY_NAME = "skin.json"
+    const val FONT_ENTRY = "keyfont.ttf"
+    const val KEY_IMAGE_ENTRY = "keybg.bin"
     private const val MAX_DOCUMENT_BYTES = 64 * 1024
-    private const val MAX_ZIP_BYTES = 512 * 1024
+    private const val MAX_ZIP_BYTES = 24 * 1024 * 1024
+    private const val MAX_FONT_BYTES = 16 * 1024 * 1024
+    private const val MAX_KEY_IMAGE_BYTES = 8 * 1024 * 1024
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true }
 
     fun encode(doc: SkinPackDocument): String = json.encodeToString(SkinPackDocument.serializer(), doc)
@@ -125,6 +137,12 @@ object KeyboardSkinPack {
         require(doc.lookBuilder.texture in com.kingzcheung.xime.ui.theme.LookTexture.entries.map { it.id }) {
             "未知的纹理：${doc.lookBuilder.texture}"
         }
+        require(doc.lookBuilder.keyFill in com.kingzcheung.xime.ui.theme.LookKeyFill.entries.map { it.id }) {
+            "未知的键帽底：${doc.lookBuilder.keyFill}"
+        }
+        require(doc.colorTheme == null || com.kingzcheung.xime.ui.theme.CustomColorTheme.decode(doc.colorTheme) != null) {
+            "配色主题格式不正确"
+        }
         return doc.copy(name = doc.name.trim().ifBlank { DEFAULT_NAME }.take(40))
     }
 
@@ -149,6 +167,28 @@ object KeyboardSkinPack {
             }
         }
         throw IllegalArgumentException("皮肤包里没有 skin.json")
+    }
+
+    /** 读 zip 里可选的附带文件（自定义字体 / 键帽底图片）；没有或超限返回 null/抛错。 */
+    private fun readZipExtra(bytes: ByteArray, entryName: String, cap: Int, tooBig: String): ByteArray? {
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory && entry.name.substringAfterLast('/').equals(entryName, ignoreCase = true)) {
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    while (true) {
+                        val n = zip.read(buf)
+                        if (n < 0) break
+                        if (out.size() + n > cap) throw IllegalArgumentException(tooBig)
+                        out.write(buf, 0, n)
+                    }
+                    return out.toByteArray()
+                }
+                entry = zip.nextEntry
+            }
+        }
+        return null
     }
 
     /** 把当前形态设置打包成 zip 放在 files/skins/export/。 */
@@ -182,7 +222,15 @@ object KeyboardSkinPack {
                 shadowDirection = look.layers.shadowDirection.id,
                 texture = look.layers.texture.id,
                 textureOpacity = look.layers.textureOpacity,
+                keyFill = look.layers.keyFill.id,
+                keyGradientFrom = look.layers.keyGradientFrom,
+                keyGradientTo = look.layers.keyGradientTo,
+                hasKeyImage = look.layers.hasKeyImage && LookBuilder.keyImageFile(context).isFile,
             ) },
+            colorTheme = com.kingzcheung.xime.ui.theme.CustomColorTheme.palette?.let {
+                com.kingzcheung.xime.ui.theme.CustomColorTheme.encode(it)
+            },
+            customFontName = CustomKeyFonts.name?.takeIf { CustomKeyFonts.family != null },
         )
         val dir = File(File(context.filesDir, "skins"), "export")
         dir.mkdirs()
@@ -191,6 +239,22 @@ object KeyboardSkinPack {
             zip.putNextEntry(ZipEntry(ENTRY_NAME))
             zip.write(encode(doc).toByteArray(Charsets.UTF_8))
             zip.closeEntry()
+            if (CustomKeyFonts.family != null) {
+                val font = CustomKeyFonts.fontFile(context)
+                if (font.isFile) {
+                    zip.putNextEntry(ZipEntry(FONT_ENTRY))
+                    zip.write(font.readBytes())
+                    zip.closeEntry()
+                }
+            }
+            if (LookBuilder.current.layers.hasKeyImage) {
+                val img = LookBuilder.keyImageFile(context)
+                if (img.isFile) {
+                    zip.putNextEntry(ZipEntry(KEY_IMAGE_ENTRY))
+                    zip.write(img.readBytes())
+                    zip.closeEntry()
+                }
+            }
         }
         return out
     }
@@ -228,6 +292,12 @@ object KeyboardSkinPack {
             out.toByteArray()
         }
         val doc = readZip(bytes)
+        readZipExtra(bytes, FONT_ENTRY, MAX_FONT_BYTES, "字体文件超过 16 MB")?.let { fontBytes ->
+            CustomKeyFonts.restore(context, fontBytes, doc.customFontName).getOrThrow()
+        }
+        readZipExtra(bytes, KEY_IMAGE_ENTRY, MAX_KEY_IMAGE_BYTES, "键帽底图片超过 8 MB")?.let { imageBytes ->
+            LookBuilder.writeKeyImage(context, imageBytes).getOrThrow()
+        }
         val material = KeyCapMaterial.fromId(doc.material)
         // 材质与视觉样式共用同一个「外观」选择：选了材质就固定成原有外观，避免两套叠加。
         val style = if (material != KeyCapMaterial.FLAT) VisualStyle.ORIGINAL else VisualStyle.fromId(doc.visualStyle)
@@ -241,7 +311,7 @@ object KeyboardSkinPack {
         SettingsPreferences.setShiftIconStyle(context, ShiftIconStyle.fromId(doc.shiftIcon))
         SettingsPreferences.setKeyShape(context, KeyShape.fromId(doc.keyShape))
         val wantedFont = KeyFontStyle.fromId(doc.keyFont)
-        // 自定义字体文件不进皮肤包；本机没装就退回默认字体，不留一个选着「自定义」却没字体的状态。
+        // 包里有字体已先恢复；本机仍没有自定义字体就退回默认，不留选着「自定义」却没字体的状态。
         SettingsPreferences.setKeyFontStyle(context,
             if (wantedFont == KeyFontStyle.CUSTOM && CustomKeyFonts.family == null) KeyFontStyle.DEFAULT else wantedFont)
         SettingsPreferences.setPressEffectStyle(context, PressEffectStyle.fromId(doc.pressEffect))
@@ -272,8 +342,18 @@ object KeyboardSkinPack {
                     shadowDirection = com.kingzcheung.xime.ui.theme.LookShadowDirection.fromId(lb.shadowDirection),
                     texture = com.kingzcheung.xime.ui.theme.LookTexture.fromId(lb.texture),
                     textureOpacity = lb.textureOpacity,
+                    keyFill = com.kingzcheung.xime.ui.theme.LookKeyFill.fromId(lb.keyFill),
+                    keyGradientFrom = lb.keyGradientFrom,
+                    keyGradientTo = lb.keyGradientTo,
+                    hasKeyImage = lb.hasKeyImage && LookBuilder.keyImageFile(context).isFile,
                 ),
             ))
+        }
+        doc.colorTheme?.let { text ->
+            val palette = com.kingzcheung.xime.ui.theme.CustomColorTheme.decode(text)
+                ?: error("配色主题格式不正确")
+            com.kingzcheung.xime.ui.theme.CustomColorTheme.save(context, palette)
+            SettingsPreferences.setKeyboardTheme(context, com.kingzcheung.xime.ui.theme.CustomColorTheme.ID)
         }
         SettingsPreferences.setKeycapSkinName(context, doc.name)
         KeyboardThemes.reload(context)

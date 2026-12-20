@@ -1,12 +1,21 @@
 package com.kingzcheung.xime.ui.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -21,23 +30,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.kingzcheung.xime.settings.SettingsPreferences
 import com.kingzcheung.xime.ui.i18n.Text
 import com.kingzcheung.xime.ui.theme.BuiltLook
 import com.kingzcheung.xime.ui.theme.LookBorderTone
 import com.kingzcheung.xime.ui.theme.LookBuilder
+import com.kingzcheung.xime.ui.theme.LookKeyFill
 import com.kingzcheung.xime.ui.theme.LookLayers
+import com.kingzcheung.xime.ui.theme.LookPresets
 import com.kingzcheung.xime.ui.theme.LookShadowDirection
 import com.kingzcheung.xime.ui.theme.LookTexture
+import com.kingzcheung.xime.ui.theme.KeyCapMaterial
+import com.kingzcheung.xime.ui.theme.VisualStyle
 import kotlin.math.roundToInt
 
 /**
- * Visual Style Builder：在现有视觉样式 / 键帽材质上叠一层可调的高光、边框、阴影、纹理。
- * 六个原有样式卡片保持原样，这一层是额外自由参数；关闭时不影响原外观。
+ * 自定义外观层：选一个六款旧样式的配方预设或自己新建，再微调高光 / 边框 / 阴影 / 纹理和键帽底。
+ * 预设会切回「原有外观」并关闭原键帽材质，由外观层统一画，所以不会和旧材质叠加冲突。
  */
 @Composable
-internal fun LookBuilderSettings() {
+internal fun LookBuilderSettings(onThemeChanged: () -> Unit = {}) {
     val context = LocalContext.current
     val look = LookBuilder.current
     var showEditor by remember { mutableStateOf(false) }
@@ -47,7 +64,7 @@ internal fun LookBuilderSettings() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("叠在当前外观上", style = MaterialTheme.typography.bodyLarge)
-                    Text("可调高光 / 边框 / 阴影 / 纹理",
+                    Text("可调高光 / 边框 / 阴影 / 纹理 / 键帽底",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = look.enabled, onCheckedChange = { checked ->
@@ -58,17 +75,30 @@ internal fun LookBuilderSettings() {
         }
     }
     if (showEditor) {
-        LookBuilderDialog(initial = look, onDismiss = { showEditor = false }, onSaved = { updated ->
-            LookBuilder.save(context, updated)
-            showEditor = false
-        })
+        LookBuilderDialog(initial = look, onThemeChanged = onThemeChanged,
+            onDismiss = { showEditor = false }, onSaved = { updated ->
+                LookBuilder.save(context, updated)
+                showEditor = false
+            })
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LookBuilderDialog(initial: BuiltLook, onDismiss: () -> Unit, onSaved: (BuiltLook) -> Unit) {
+private fun LookBuilderDialog(initial: BuiltLook, onThemeChanged: () -> Unit, onDismiss: () -> Unit, onSaved: (BuiltLook) -> Unit) {
+    val context = LocalContext.current
     var enabled by remember { mutableStateOf(initial.enabled) }
     var layers by remember { mutableStateOf(initial.layers) }
+    var editingKeyColor by remember { mutableStateOf<Int?>(null) }
+    val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            LookBuilder.importKeyImage(context, uri).onSuccess {
+                layers = layers.copy(hasKeyImage = true, keyFill = LookKeyFill.IMAGE)
+            }.onFailure { e ->
+                Toast.makeText(context, "选图失败：${e.message ?: "请换一张图片"}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("编辑外观层") },
@@ -78,6 +108,49 @@ private fun LookBuilderDialog(initial: BuiltLook, onDismiss: () -> Unit, onSaved
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("启用", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Switch(checked = enabled, onCheckedChange = { enabled = it })
+                }
+                Text("配方预设", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LookPresets.all.forEach { preset ->
+                        val selected = layers == preset.layers
+                        Box(Modifier.clip(RoundedCornerShape(50))
+                            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable {
+                                layers = preset.layers
+                                enabled = true
+                                changeAppearance(context, onThemeChanged) {
+                                    SettingsPreferences.setVisualStyle(context, VisualStyle.ORIGINAL)
+                                    SettingsPreferences.setKeyCapMaterial(context, KeyCapMaterial.FLAT)
+                                }
+                            }.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Text(preset.title, style = MaterialTheme.typography.bodySmall,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Text("键帽底", style = MaterialTheme.typography.titleSmall)
+                SettingsSegmented(LookKeyFill.entries, layers.keyFill, { it.title }, "look-key-fill") { fill ->
+                    layers = layers.copy(keyFill = fill)
+                }
+                if (layers.keyFill == LookKeyFill.GRADIENT) {
+                    ColorEditorRow("渐变上", Color(layers.keyGradientFrom)) { editingKeyColor = 0 }
+                    ColorEditorRow("渐变下", Color(layers.keyGradientTo)) { editingKeyColor = 1 }
+                }
+                if (layers.keyFill == LookKeyFill.IMAGE) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (layers.hasKeyImage) "已选键帽底图片" else "还没有选图片",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { imageLauncher.launch(arrayOf("image/*")) }) {
+                            Text(if (layers.hasKeyImage) "换图" else "选择图片")
+                        }
+                        if (layers.hasKeyImage) {
+                            TextButton(onClick = {
+                                LookBuilder.removeKeyImage(context)
+                                layers = layers.copy(hasKeyImage = false)
+                            }) { Text("移除") }
+                        }
+                    }
                 }
                 LookSlider("高光强度", layers.highlight, 0f..1f, { "${(it * 100).roundToInt()}%" }) {
                     layers = layers.copy(highlight = it)
@@ -111,6 +184,15 @@ private fun LookBuilderDialog(initial: BuiltLook, onDismiss: () -> Unit, onSaved
         confirmButton = { TextButton(onClick = { onSaved(BuiltLook(enabled = enabled, layers = layers)) }) { Text("保存") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
+    editingKeyColor?.let { which ->
+        val initial = Color(if (which == 0) layers.keyGradientFrom else layers.keyGradientTo)
+        ColorPickDialog(title = if (which == 0) "渐变上" else "渐变下", initial = initial,
+            onDismiss = { editingKeyColor = null }) { color ->
+            layers = if (which == 0) layers.copy(keyGradientFrom = color.toArgb())
+            else layers.copy(keyGradientTo = color.toArgb())
+            editingKeyColor = null
+        }
+    }
 }
 
 @Composable

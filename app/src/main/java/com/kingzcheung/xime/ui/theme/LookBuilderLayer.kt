@@ -1,5 +1,7 @@
 package com.kingzcheung.xime.ui.theme
 
+import android.graphics.BitmapFactory
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
@@ -10,12 +12,18 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Visual Style Builder：只在开启时叠一层可调的高光 / 边框 / 阴影 / 纹理，位于键帽底色/材质之上、文字之下。
@@ -25,6 +33,13 @@ internal fun Modifier.lookBuilderLayer(radius: Dp, capsule: Boolean, accent: Col
     val look = LookBuilder.current
     if (!look.enabled) return@composed this
     val layers = look.layers
+    val context = LocalContext.current
+    val keyImage: ImageBitmap? = if (layers.keyFill == LookKeyFill.IMAGE && layers.hasKeyImage) {
+        val file = LookBuilder.keyImageFile(context)
+        remember(file.path, file.lastModified()) {
+            if (file.isFile) runCatching { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }.getOrNull() else null
+        }
+    } else null
     drawWithCache {
         val w = size.width
         val h = size.height
@@ -54,8 +69,18 @@ internal fun Modifier.lookBuilderLayer(radius: Dp, capsule: Boolean, accent: Col
         }
         val texture = layers.texture
         val textureColor = foreground.copy(alpha = layers.textureOpacity.coerceIn(0f, 0.5f))
+        val keyFill = layers.keyFill
         onDrawWithContent {
             clipPath(path) {
+                when (keyFill) {
+                    LookKeyFill.GRADIENT -> drawRect(
+                        brush = Brush.verticalGradient(listOf(Color(layers.keyGradientFrom), Color(layers.keyGradientTo))),
+                        size = size)
+                    LookKeyFill.IMAGE -> if (keyImage != null) drawImage(keyImage,
+                        dstOffset = IntOffset.Zero, dstSize = IntSize(w.toInt(), h.toInt()),
+                        filterQuality = FilterQuality.Low)
+                    LookKeyFill.NONE -> Unit
+                }
                 if (shadowAlpha > 0f) drawRect(brush = shadow, size = size)
                 if (highlightAlpha > 0f) {
                     drawRect(brush = Brush.verticalGradient(

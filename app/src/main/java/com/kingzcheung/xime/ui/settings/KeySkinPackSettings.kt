@@ -34,7 +34,7 @@ internal fun KeySkinPackSettings(onImported: () -> Unit = {}) {
     SettingsSection(title = "皮肤包") {
         Column(Modifier.settingsSearchAnchor("皮肤包").fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("导出当前整套键帽外观（视觉样式、外观层、形状、字体、特殊键、每键定制、按下动效）；导入后立即套用。颜色仍跟随当前主题。",
+            Text("导出整套外观：键帽（视觉样式、外观层、形状、字体、特殊键、每键定制、按下动效）+ 自定义配色 + 自定义字体文件（有的话）。导入后立即套用。",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = {
