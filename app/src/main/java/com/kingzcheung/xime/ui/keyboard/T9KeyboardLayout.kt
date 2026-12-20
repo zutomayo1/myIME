@@ -1,5 +1,7 @@
 package com.kingzcheung.xime.ui.keyboard
 
+import com.kingzcheung.xime.ui.theme.keySkinImage
+
 import com.kingzcheung.xime.ui.theme.KeyShapes
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -1521,7 +1523,11 @@ internal fun ResetKey(
                 backgroundColor, textColor, frostedGlass,
                 legacyStateColor = if (isPressed) backgroundColor.copy(alpha = 0.7f) else backgroundColor,
                 pressed = isPressed,
-            ))), contentAlignment = Alignment.Center
+            ))
+            .keySkinImage(
+                com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+                    androidx.compose.ui.platform.LocalContext.current, "重输", null, isPressed),
+                pressed = isPressed)), contentAlignment = Alignment.Center
     ) {
         val contentScale = keyContentScale(maxWidth.value, maxHeight.value)
         // 与退格键同一套：提示字 10 号、图标基准 FunctionIconSize（紧凑模式也不另缩小）。
