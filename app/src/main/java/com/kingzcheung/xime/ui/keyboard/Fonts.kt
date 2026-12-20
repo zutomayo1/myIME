@@ -73,7 +73,10 @@ object AppFonts {
     val commentTypeface: Typeface get() = _commentTypeface ?: Typeface.DEFAULT
 
     /** 按键主字 FontFamily：默认用 AppFonts 配置的字体，用户在「键帽字体」里选了别的就换系统字体。 */
-    val keyFontFamily: FontFamily get() = when (com.kingzcheung.xime.ui.theme.KeyboardSkins.current.keyFont) {
+    val keyFontFamily: FontFamily get() = keyFontFamilyFor(com.kingzcheung.xime.ui.theme.KeyboardSkins.current.keyFont)
+
+    /** 指定字体样式对应的主字 FontFamily（每键独立外观也可以传自己的选择）。 */
+    fun keyFontFamilyFor(style: com.kingzcheung.xime.settings.KeyFontStyle): FontFamily = when (style) {
         com.kingzcheung.xime.settings.KeyFontStyle.DEFAULT -> _keyFontFamily ?: FontFamily.Default
         com.kingzcheung.xime.settings.KeyFontStyle.MONOSPACE -> FontFamily.Monospace
         com.kingzcheung.xime.settings.KeyFontStyle.SERIF -> FontFamily.Serif

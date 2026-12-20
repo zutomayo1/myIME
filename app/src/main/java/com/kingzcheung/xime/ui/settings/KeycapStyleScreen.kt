@@ -72,8 +72,7 @@ internal fun KeycapStyleContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                     changeAppearance(context, onThemeChanged) { SettingsPreferences.setKeyCapSpecialAccentEnabled(context, on) }
                 }
             }
-            item { KeyStickerPicker() }
-            item { KeyTintPicker() }
+            item { KeyPerKeyPicker() }
             item { KeySkinPackSettings(onImported = { onThemeChanged() }) }
         }
     }

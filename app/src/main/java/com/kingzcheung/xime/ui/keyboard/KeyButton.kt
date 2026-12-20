@@ -41,6 +41,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.kingzcheung.xime.settings.ButtonLayout
 import com.kingzcheung.xime.settings.KeyStickers
 import com.kingzcheung.xime.settings.KeyTints
+import com.kingzcheung.xime.settings.KeyOverrides
+import com.kingzcheung.xime.settings.KeyOverrideShape
 import com.kingzcheung.xime.util.CharInfo
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -189,7 +191,9 @@ fun KeyButton(
     var flickPreview by remember { mutableStateOf<KeyFlickPreview?>(null) }
     val density = LocalDensity.current
     val view = LocalView.current
-    val keyFontFamily = AppFonts.keyFontFamily
+    // 每键独立外观：这个字母键自己的轮廓 / 字体 / 按下动效，null 走全局。
+    val keyOverride = KeyOverrides.forText(text)
+    val keyFontFamily = AppFonts.keyFontFamilyFor(keyOverride?.font ?: KeyboardSkins.current.keyFont)
     val keyLabelFontFamily = AppFonts.keyLabelFontFamily
     // 组合时只读这个值；rememberUpdatedState 每次都写进新对象，组合时读它会自己让自己失效、一直重组。
     val keyActions = KeyGestureActions(
@@ -210,11 +214,11 @@ fun KeyButton(
 
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
     val skin = KeyboardSkins.current
-    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, keyBackground, frostedGlass.enabled, skin.outline, skin.specialShape, special) {
+    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, keyOverride?.shape, density, keyBackground, frostedGlass.enabled, skin.outline, skin.specialShape, special) {
         if (shadowEnabled && !frostedGlass.enabled) {
             val offsetPx = with(density) { shadowElevation.toPx() }
-            val cornerPx = with(density) { KeyShapes.current.radius(shadowShapeRadius).toPx() }
-            val capsule = skin.isCapsule(special)
+            val cornerPx = with(density) { (keyOverride?.shape?.shape ?: KeyShapes.current).radius(shadowShapeRadius).toPx() }
+            val capsule = if (keyOverride?.shape != null) keyOverride.shape == KeyOverrideShape.CAPSULE else skin.isCapsule(special)
             val color = crispShadowColor(keyBackground)
             Modifier.drawBehind {
                 drawRoundRect(
@@ -226,9 +230,12 @@ fun KeyButton(
             }
         } else Modifier
     }
-    val keyCornerRadius = LocalKeyCornerRadius.current
-    val keyIsCapsule = skin.isCapsule(special)
-    val keyClipShape = remember(keyCornerRadius, skin.outline, skin.specialShape, special) { skin.keyShape(keyCornerRadius, special) }
+    val keyCornerRadius = keyOverride?.shape?.shape?.radius(LocalKeyCornerRadius.current) ?: LocalKeyCornerRadius.current
+    val keyIsCapsule = if (keyOverride?.shape != null) keyOverride.shape == KeyOverrideShape.CAPSULE else skin.isCapsule(special)
+    val keyClipShape = remember(keyCornerRadius, keyIsCapsule, skin.outline, skin.specialShape, special) {
+        if (keyIsCapsule) androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
+        else androidx.compose.foundation.shape.RoundedCornerShape(keyCornerRadius)
+    }
     
     BoxWithConstraints(
         modifier = modifier
@@ -248,7 +255,9 @@ fun KeyButton(
                 // 键缝动效的长按进度：这个键有长按动作才画。
                 gapLightHoldMillis = keyActions.longPressDelayMillis(
                     androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis),
-                special = special),
+                special = special,
+                pressEffectOverride = keyOverride?.pressEffect,
+                keyShapeOverride = keyOverride?.shape),
         contentAlignment = Alignment.Center
     ) {
         val contentScale = keyContentScale(maxWidth.value, maxHeight.value)
@@ -416,6 +425,8 @@ fun SwipeableKeyButton(
     val tintedBackground = keyTint?.background(tintOnDark) ?: resolvedBackground
     val tintedText = keyTint?.foreground(tintOnDark) ?: resolvedText
     val tintedTextColor = keyTint?.foreground(tintOnDark) ?: textColor
+    // 每键独立外观：这个字母键自己的轮廓 / 字体 / 按下动效，null 走全局。
+    val keyOverride = KeyOverrides.forText(letterGroup ?: text)
     // 只有当前布局和当前语言确实由滑行、键盘手写、九键拂动或笔画辅助接管键上滑动时，角标与自定义字母滑动才让位（12-10）。
     val inputPreferences = LocalKeyboardInputPreferences.current
     val inputActions = LocalKeyboardInputActions.current
@@ -835,11 +846,11 @@ fun SwipeableKeyButton(
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
     val hexagonal = LocalHoneycombKeys.current && (letterGroup ?: text).let { it.length == 1 && it[0].lowercaseChar() in 'a'..'z' }
     val skin = KeyboardSkins.current
-    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, tintedBackground, frostedGlass.enabled, hexagonal, skin.outline, skin.specialShape, special) {
+    val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, keyOverride?.shape, density, tintedBackground, frostedGlass.enabled, hexagonal, skin.outline, skin.specialShape, special) {
         if (shadowEnabled && !frostedGlass.enabled && !hexagonal) {
             val offsetPx = with(density) { shadowElevation.toPx() }
-            val cornerPx = with(density) { KeyShapes.current.radius(shadowShapeRadius).toPx() }
-            val capsule = skin.isCapsule(special)
+            val cornerPx = with(density) { (keyOverride?.shape?.shape ?: KeyShapes.current).radius(shadowShapeRadius).toPx() }
+            val capsule = if (keyOverride?.shape != null) keyOverride.shape == KeyOverrideShape.CAPSULE else skin.isCapsule(special)
             val color = crispShadowColor(tintedBackground)
             Modifier.drawBehind {
                 drawRoundRect(
@@ -851,10 +862,12 @@ fun SwipeableKeyButton(
             }
         } else Modifier
     }
-    val keyCornerRadius = LocalKeyCornerRadius.current
-    val keyIsCapsule = skin.isCapsule(special)
-    val keyClipShape = remember(keyCornerRadius, hexagonal, skin.outline, skin.specialShape, special) {
-        if (hexagonal) HexagonShape else skin.keyShape(keyCornerRadius, special)
+    val keyCornerRadius = keyOverride?.shape?.shape?.radius(LocalKeyCornerRadius.current) ?: LocalKeyCornerRadius.current
+    val keyIsCapsule = if (keyOverride?.shape != null) keyOverride.shape == KeyOverrideShape.CAPSULE else skin.isCapsule(special)
+    val keyClipShape = remember(keyCornerRadius, keyIsCapsule, hexagonal, skin.outline, skin.specialShape, special) {
+        if (hexagonal) HexagonShape
+        else if (keyIsCapsule) androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
+        else androidx.compose.foundation.shape.RoundedCornerShape(keyCornerRadius)
     }
     val keyCapModifier = if (hexagonal) Modifier else Modifier.keyCapMaterial(
         skin, keyCornerRadius, if (frostedGlass.enabled) tintedTextColor else tintedText, capsule = keyIsCapsule) {
@@ -867,7 +880,7 @@ fun SwipeableKeyButton(
         shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
     }
     val keyLabelFontFamily = AppFonts.keyLabelFontFamily
-    val keyFontFamily = AppFonts.keyFontFamily
+    val keyFontFamily = AppFonts.keyFontFamilyFor(keyOverride?.font ?: KeyboardSkins.current.keyFont)
 
     BoxWithConstraints(
         modifier = modifier
@@ -908,7 +921,9 @@ fun SwipeableKeyButton(
                 gapLightHoldMillis = effectiveActions.longPressDelayMillis(
                     androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis),
                 slideLit = slideGlow,
-                special = special)
+                special = special,
+                pressEffectOverride = keyOverride?.pressEffect,
+                keyShapeOverride = keyOverride?.shape)
             .then(if (hexagonal) Modifier.honeycombLabelArea() else Modifier),
         contentAlignment = if (layoutMode == ButtonLayout.COMPACT) Alignment.TopStart else Alignment.Center
     ) {

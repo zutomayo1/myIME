@@ -26,6 +26,14 @@ import java.util.zip.ZipOutputStream
 
 /** 皮肤包里 skin.json 的内容。字段用稳定 id（不是显示名），缺省值等于当前默认外观。 */
 @Serializable
+data class KeyOverridePack(
+    val shape: String? = null,
+    val font: String? = null,
+    val press: String? = null,
+)
+
+/** 皮肤包里 skin.json 的内容。字段用稳定 id（不是显示名），缺省值等于当前默认外观。 */
+@Serializable
 data class SkinPackDocument(
     val format: String = KeyboardSkinPack.FORMAT,
     val version: Int = KeyboardSkinPack.VERSION,
@@ -44,6 +52,7 @@ data class SkinPackDocument(
     val pressEffect: String = PressEffectStyle.NONE.id,
     val keyStickers: Map<String, String> = emptyMap(),
     val keyTints: Map<String, String> = emptyMap(),
+    val keyOverrides: Map<String, KeyOverridePack> = emptyMap(),
 )
 
 /**
@@ -82,6 +91,12 @@ object KeyboardSkinPack {
         require(doc.keyTints.all { (key, value) ->
             key.length == 1 && key[0] in 'a'..'z' && KeyTint.fromId(value) != null
         }) { "按键配色格式不正确" }
+        require(doc.keyOverrides.all { (key, value) ->
+            key.length == 1 && key[0] in 'a'..'z' &&
+                (value.shape == null || value.shape in KeyOverrideShape.entries.map { it.id }) &&
+                (value.font == null || value.font in KeyFontStyle.entries.map { it.id }) &&
+                (value.press == null || value.press in PressEffectStyle.entries.map { it.id })
+        }) { "按键独立外观格式不正确" }
         return doc.copy(name = doc.name.trim().ifBlank { DEFAULT_NAME }.take(40))
     }
 
@@ -125,6 +140,9 @@ object KeyboardSkinPack {
             pressEffect = KeyboardSkins.current.pressEffect.id,
             keyStickers = KeyStickers.current.mapValues { it.value.id },
             keyTints = KeyTints.current.mapValues { it.value.id },
+            keyOverrides = KeyOverrides.current.mapValues { (_, o) ->
+                KeyOverridePack(shape = o.shape?.id, font = o.font?.id, press = o.pressEffect?.id)
+            },
         )
         val dir = File(File(context.filesDir, "skins"), "export")
         dir.mkdirs()
@@ -192,6 +210,14 @@ object KeyboardSkinPack {
         }.toMap())
         KeyTints.replace(context, doc.keyTints.mapNotNull { (key, value) ->
             KeyTint.fromId(value)?.let { key to it }
+        }.toMap())
+        KeyOverrides.replace(context, doc.keyOverrides.mapNotNull { (key, p) ->
+            val o = KeyOverride(
+                shape = p.shape?.let { KeyOverrideShape.fromId(it) },
+                font = p.font?.let { KeyFontStyle.fromId(it) },
+                pressEffect = p.press?.let { PressEffectStyle.fromId(it) },
+            )
+            if (o.isEmpty) null else key to o
         }.toMap())
         SettingsPreferences.setKeycapSkinName(context, doc.name)
         KeyboardThemes.reload(context)

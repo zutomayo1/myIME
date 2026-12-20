@@ -151,6 +151,7 @@ object KeyboardThemes {
         IconAppearance.reload(context)
         com.kingzcheung.xime.settings.KeyStickers.load(context)
         com.kingzcheung.xime.settings.KeyTints.load(context)
+        com.kingzcheung.xime.settings.KeyOverrides.load(context)
         com.kingzcheung.xime.settings.CustomKeyFonts.load(context)
         CustomColorTheme.load(context)
         configOverrides = KeysConfigHelper.loadColorSchemes(context).filterKeys {

@@ -78,4 +78,15 @@ object KeyTints {
         current = next
         SettingsPreferences.getPrefsPublic(context).edit().putString(PREF_KEY, encode(next)).apply()
     }
+
+    /** 直接设成某个颜色；null 清除（每键定制对话框用）。 */
+    fun set(context: Context, letter: String, tint: KeyTint?) {
+        if (letter.length != 1) return
+        val key = letter.lowercase()
+        if (key[0] !in 'a'..'z') return
+        val next = current.toMutableMap()
+        if (tint == null) next.remove(key) else next[key] = tint
+        current = next
+        SettingsPreferences.getPrefsPublic(context).edit().putString(PREF_KEY, encode(next)).apply()
+    }
 }

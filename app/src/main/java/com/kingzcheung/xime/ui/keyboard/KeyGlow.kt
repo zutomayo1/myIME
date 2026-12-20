@@ -34,6 +34,7 @@ import com.kingzcheung.xime.ui.theme.visualMaterial
 import com.kingzcheung.xime.ui.theme.liquidGlassCap
 import androidx.compose.ui.unit.dp
 import com.kingzcheung.xime.settings.PressEffectStyle
+import com.kingzcheung.xime.settings.KeyOverrideShape
 
 internal const val KEY_GLOW_DURATION_MS = 500
 internal const val KEY_CAP_DURATION_MS = 235
@@ -68,16 +69,22 @@ internal fun Modifier.keyGlow(
     slideLit: Boolean? = null,
     /** 特殊键（空格/回车/删除/Shift/语言等功能键）：它们的「特殊键轮廓」可能把胶囊覆盖成圆角或反过来。 */
     special: Boolean = false,
+    /** 每键独立外观：这个键自己的按下动效（null 跟随全局）。 */
+    pressEffectOverride: PressEffectStyle? = null,
+    /** 每键独立外观：这个键自己的轮廓档位（null 跟随全局）。 */
+    keyShapeOverride: KeyOverrideShape? = null,
 ): Modifier = composed {
     val visibility by rememberUpdatedState(glowVisibility.coerceIn(0f, 1f))
     val preferences = LocalKeyboardInputPreferences.current
-    val pressEffect = KeyboardSkins.current.pressEffect
+    val pressEffect = pressEffectOverride ?: KeyboardSkins.current.pressEffect
     // 液态玻璃（玻璃开着才生效）代替按键上的视觉样式；蜂窝布局的六边形键不画（高光按圆角矩形画）。
     val liquidCap = applyMaterial && liquid && preferences.frostedGlass.enabled && !LocalHoneycombKeys.current &&
         com.kingzcheung.xime.ui.theme.LiquidGlass.enabled(androidx.compose.ui.platform.LocalContext.current)
     // 胶囊轮廓：给 visualMaterial / 液态玻璃一个“超过半高”的圆角（它们内部会夹到半高），亮边和透镜才跟胶囊对齐。
-    val capsuleCap = KeyboardSkins.current.isCapsule(special) && !LocalHoneycombKeys.current
-    val capRadius = if (capsuleCap) 999.dp else LocalKeyCornerRadius.current
+    val capsuleCap = (if (keyShapeOverride != null) keyShapeOverride == KeyOverrideShape.CAPSULE
+        else KeyboardSkins.current.isCapsule(special)) && !LocalHoneycombKeys.current
+    val capRadius = if (capsuleCap) 999.dp
+        else (keyShapeOverride?.shape?.radius(LocalKeyCornerRadius.current) ?: LocalKeyCornerRadius.current)
     val paintedCap = when {
         liquidCap -> Modifier.liquidGlassCap(cap, capRadius, preferences.keyHighlightEnabled)
         applyMaterial -> cap.visualMaterial(VisualStyles.current, capRadius, materialLevel)
