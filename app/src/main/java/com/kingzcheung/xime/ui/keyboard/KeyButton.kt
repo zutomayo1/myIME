@@ -1524,6 +1524,7 @@ fun SwipeableIconKeyButton(
         // the icon; the swipe still works.
         // 「功能键不显示提示字」只藏这行字，滑动和滑动时的预览照旧（GitHub #60）。
         if (!swipeText.isNullOrEmpty() && flickPreview?.text != swipeText && honeycombEdge == null && hintFits &&
+            keyBitmap == null &&
             !LocalKeyboardInputPreferences.current.hideFunctionKeyHints) {
             Text(
                 text = punctuationKeyLabel(swipeText),

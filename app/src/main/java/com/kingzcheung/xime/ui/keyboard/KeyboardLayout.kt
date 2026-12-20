@@ -2,6 +2,7 @@ package com.kingzcheung.xime.ui.keyboard
 
 import com.kingzcheung.xime.ui.theme.KeyShapes
 import com.kingzcheung.xime.ui.theme.KeyboardSkins
+import com.kingzcheung.xime.ui.theme.keySkinImage
 import com.kingzcheung.xime.ui.theme.keyCapMaterial
 import com.kingzcheung.xime.ui.theme.keyShape
 import com.kingzcheung.xime.ui.theme.specialKeyAccent
@@ -2098,6 +2099,9 @@ internal fun ShiftCapsKeyButton(
     val keyClipShape = remember(keyCornerRadius, honeycombEdge, skin.outline, skin.specialShape) {
         honeycombEdge?.let(::HalfHexagonShape) ?: skin.keyShape(keyCornerRadius, special = true)
     }
+    // Shift 位图皮肤：背景图只画键帽；命中位图时不再叠原生箭头图标（图里已经有箭头）。
+    val shiftBitmap = com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+        androidx.compose.ui.platform.LocalContext.current, "shift", null, isPressed)
     // 液态玻璃：和字母键（keyGlow）同一条件，开着时 Shift 键帽也画玻璃亮边，不再只画视觉样式（11-19 用户「Shift 键还是没有液态玻璃」）。
     // 以前 Shift 不经过 keyGlow，只改过底色，玻璃边从来没画上。蜂窝布局照旧不画。
     val liquidCap = frostedGlass.enabled && honeycombEdge == null && !LocalHoneycombKeys.current &&
@@ -2228,7 +2232,8 @@ internal fun ShiftCapsKeyButton(
                 if (skin.isCapsule(special = true) && honeycombEdge == null) 999.dp else keyCornerRadius,
                 com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED)
             .keyCapMaterial(skin, keyCornerRadius, colors.foreground, capsule = skin.isCapsule(special = true)) { keyDown }
-            .specialKeyAccent(skin, keyCornerRadius, accentColor, capsule = skin.isCapsule(special = true)) { keyDown }),
+            .specialKeyAccent(skin, keyCornerRadius, accentColor, capsule = skin.isCapsule(special = true)) { keyDown })
+            .keySkinImage(shiftBitmap, pressed = isPressed),
         contentAlignment = Alignment.Center
     ) {
         // 空心箭头＝小写，实心＝下一个字母大写，实心加底横线＝大写锁定。
@@ -2260,7 +2265,7 @@ internal fun ShiftCapsKeyButton(
                     .semantics { contentDescription = ShiftKeyIcons.description(shiftMode) }
             )
         }
-        else Icon(
+        else if (shiftBitmap == null) Icon(
             imageVector = ShiftKeyIcons.forMode(shiftMode),
             contentDescription = ShiftKeyIcons.description(shiftMode),
             tint = colors.foreground,
