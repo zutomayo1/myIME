@@ -393,7 +393,7 @@ object SkinPackages {
 object SkinLibrary {
     private const val BUNDLED_DIR = "bundled-skins"
     private const val BUNDLED_PREFS = "bundled_skins"
-    private const val BUNDLED_REVISION = "2026-12-20-1"
+    private const val BUNDLED_REVISION = "2026-12-20-3"
 
     fun dir(context: Context): File = File(File(context.filesDir, "skins"), "library").apply { mkdirs() }
 
