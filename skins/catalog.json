@@ -1,0 +1,134 @@
+{
+  "format": "zuto-skin-catalog",
+  "version": 1,
+  "skins": [
+    {
+      "id": "chenwu-white",
+      "name": "晨雾白",
+      "author": "我",
+      "version": "1.8",
+      "description": "极简黑白灰：暖白键帽、细炭灰描边、轻点阵底纹",
+      "size": 5832935,
+      "sha256": "93df1b3de794a0f122600fe2364a612f63576e4bfc727029632c7147ce0e5624",
+      "chunks": [
+        "skins/packs/chenwu-white.part-00.bin",
+        "skins/packs/chenwu-white.part-01.bin",
+        "skins/packs/chenwu-white.part-02.bin",
+        "skins/packs/chenwu-white.part-03.bin",
+        "skins/packs/chenwu-white.part-04.bin",
+        "skins/packs/chenwu-white.part-05.bin",
+        "skins/packs/chenwu-white.part-06.bin"
+      ]
+    },
+    {
+      "id": "chunky-pastel",
+      "name": "Chunky Pastel",
+      "author": "我",
+      "version": "1.1",
+      "description": "圆润厚边糖果风：奶白、淡蓝、淡紫键帽，粗墨线描边。",
+      "size": 354216,
+      "sha256": "c7d3610fc8ed20b9be2f47168aae9e4aa31cf851719516f517edf7dcce9be84d",
+      "chunks": [
+        "skins/packs/chunky-pastel.part-00.bin"
+      ]
+    },
+    {
+      "id": "graphite-mono",
+      "name": "Graphite Mono",
+      "author": "我",
+      "version": "1.1",
+      "description": "极简石墨：雾灰磨砂键帽、细描边与蓝灰功能键。",
+      "size": 5918342,
+      "sha256": "4bf1ead9c9e35cbfca2622c8b4002453dd0874a9fb1395a51bb52e23190ea223",
+      "chunks": [
+        "skins/packs/graphite-mono.part-00.bin",
+        "skins/packs/graphite-mono.part-01.bin",
+        "skins/packs/graphite-mono.part-02.bin",
+        "skins/packs/graphite-mono.part-03.bin",
+        "skins/packs/graphite-mono.part-04.bin",
+        "skins/packs/graphite-mono.part-05.bin",
+        "skins/packs/graphite-mono.part-06.bin"
+      ]
+    },
+    {
+      "id": "orange-min",
+      "name": "暖橘极简",
+      "author": "我",
+      "version": "1.2",
+      "description": "8-bit 暖橘极简：奶油橘键帽、像素描边、点阵底纹，无角色。",
+      "size": 396018,
+      "sha256": "e82c5e6319d28b8f2ff96280dc36179794f26a5fc057bd7054dbbdecb37b12e2",
+      "chunks": [
+        "skins/packs/orange-min.part-00.bin"
+      ]
+    },
+    {
+      "id": "pixel-graphite",
+      "name": "Pixel Graphite",
+      "author": "我",
+      "version": "1.1",
+      "description": "像素石墨：复古厚键帽、冷调石墨灰、蓝灰强调键。",
+      "size": 83641,
+      "sha256": "2d9a3dd08bd5633882740896f0e9cdf6172049bdc50cafa16b655653e31d5d2a",
+      "chunks": [
+        "skins/packs/pixel-graphite.part-00.bin"
+      ]
+    },
+    {
+      "id": "pixel-snow",
+      "name": "像素雪原",
+      "author": "我",
+      "version": "1.2",
+      "description": "8-bit 像素雪原：浅冰蓝键帽、像素描边、青绿点缀。",
+      "size": 378280,
+      "sha256": "fe9c929804f15a1b384798c89465afab4ee030172b3f1602bfd0fc429df83524",
+      "chunks": [
+        "skins/packs/pixel-snow.part-00.bin"
+      ]
+    },
+    {
+      "id": "qingci-tingyu",
+      "name": "青瓷听雨",
+      "author": "我",
+      "version": "1.3",
+      "description": "汝窑天青釉面、深松烟青底纹、旧金点睛；雨过天青，青瓷听雨。",
+      "size": 10525271,
+      "sha256": "6628913b578e059c21d646aac7af9701d29bd6334c28ffb29238c167a9b662b5",
+      "chunks": [
+        "skins/packs/qingci-tingyu.part-00.bin",
+        "skins/packs/qingci-tingyu.part-01.bin",
+        "skins/packs/qingci-tingyu.part-02.bin",
+        "skins/packs/qingci-tingyu.part-03.bin",
+        "skins/packs/qingci-tingyu.part-04.bin",
+        "skins/packs/qingci-tingyu.part-05.bin",
+        "skins/packs/qingci-tingyu.part-06.bin",
+        "skins/packs/qingci-tingyu.part-07.bin",
+        "skins/packs/qingci-tingyu.part-08.bin",
+        "skins/packs/qingci-tingyu.part-09.bin",
+        "skins/packs/qingci-tingyu.part-10.bin",
+        "skins/packs/qingci-tingyu.part-11.bin"
+      ]
+    },
+    {
+      "id": "xuetuantu-chuxue",
+      "name": "雪团兔 · 初雪",
+      "author": "我",
+      "version": "1.5",
+      "description": "奶油白键帽、淡冰蓝雪花底纹，小兔子在角落探头。",
+      "size": 8962285,
+      "sha256": "725d3df72341cef000df799412af8130128c6e8566d0930a7417aa7fee39226d",
+      "chunks": [
+        "skins/packs/xuetuantu-chuxue.part-00.bin",
+        "skins/packs/xuetuantu-chuxue.part-01.bin",
+        "skins/packs/xuetuantu-chuxue.part-02.bin",
+        "skins/packs/xuetuantu-chuxue.part-03.bin",
+        "skins/packs/xuetuantu-chuxue.part-04.bin",
+        "skins/packs/xuetuantu-chuxue.part-05.bin",
+        "skins/packs/xuetuantu-chuxue.part-06.bin",
+        "skins/packs/xuetuantu-chuxue.part-07.bin",
+        "skins/packs/xuetuantu-chuxue.part-08.bin",
+        "skins/packs/xuetuantu-chuxue.part-09.bin"
+      ]
+    }
+  ]
+}

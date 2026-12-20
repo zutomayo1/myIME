@@ -124,13 +124,6 @@ class XimeApplication : Application(), ImageLoaderFactory {
             com.kingzcheung.xime.platform.ImeEnableRecovery.recordAndCheck(this@XimeApplication)
             com.kingzcheung.xime.platform.ImeEnableRecovery.publishRestoreShortcut(this@XimeApplication)
         }
-        applicationScope.launch {
-            try {
-                com.kingzcheung.xime.settings.SkinLibrary.ensureBundled(this@XimeApplication)
-            } catch (e: Exception) {
-                FileLogger.e(TAG, "Unable to seed bundled skins", e)
-            }
-        }
         com.kingzcheung.xime.feedback.Feedbacks.init(this)
         // 先于任何下载、导入和词库准备列出上次中断的残留，后台删除。
         com.kingzcheung.xime.settings.StorageHousekeeping.sweepAtStartup(this, applicationScope)

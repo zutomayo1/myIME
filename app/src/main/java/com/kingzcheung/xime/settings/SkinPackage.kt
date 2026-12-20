@@ -391,38 +391,7 @@ object SkinPackages {
 
 /** 把当前皮肤包字节存到本地库；旧包在保存时转换成新格式 zip。 */
 object SkinLibrary {
-    private const val BUNDLED_DIR = "bundled-skins"
-    private const val BUNDLED_PREFS = "bundled_skins"
-    private const val BUNDLED_REVISION = "2026-12-20-4"
-
     fun dir(context: Context): File = File(File(context.filesDir, "skins"), "library").apply { mkdirs() }
-
-    /**
-     * APK 内置的五套皮肤（assets/bundled-skins 目录下的五个 zip）：首次启动或内置素材更新时复制到本地库。
-     * 复制完成后记下素材版本；用户之后在皮肤库里删掉内置包，不会每次启动都被强行加回来。
-     */
-    @Synchronized
-    fun ensureBundled(context: Context) {
-        val prefs = context.getSharedPreferences(BUNDLED_PREFS, Context.MODE_PRIVATE)
-        if (prefs.getString("revision", null) == BUNDLED_REVISION) return
-        val names = context.assets.list(BUNDLED_DIR).orEmpty()
-            .filter { it.endsWith(".zip") }
-            .sorted()
-        if (names.isEmpty()) return
-        val library = dir(context)
-        for (name in names) {
-            val tmp = File(library, "$name.tmp")
-            val dest = File(library, name)
-            context.assets.open("$BUNDLED_DIR/$name").use { input ->
-                tmp.outputStream().use { output -> input.copyTo(output) }
-            }
-            if (!tmp.renameTo(dest)) {
-                tmp.copyTo(dest, overwrite = true)
-                tmp.delete()
-            }
-        }
-        prefs.edit().putString("revision", BUNDLED_REVISION).apply()
-    }
 
     fun save(context: Context, parsed: ParsedSkin): File {
         val safe = parsed.manifest.id.replace(Regex("[^A-Za-z0-9_-]"), "_").take(64).ifBlank { "skin" }

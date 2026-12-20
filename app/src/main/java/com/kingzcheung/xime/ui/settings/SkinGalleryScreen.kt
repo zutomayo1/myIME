@@ -16,16 +16,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,10 +40,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kingzcheung.xime.settings.ParsedSkin
+import com.kingzcheung.xime.settings.RemoteSkin
+import com.kingzcheung.xime.settings.SkinDownloads
 import com.kingzcheung.xime.settings.SkinLibrary
 import com.kingzcheung.xime.settings.SkinPackages
 import com.kingzcheung.xime.settings.shareSkinZip
 import com.kingzcheung.xime.ui.i18n.Text
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
@@ -52,6 +61,18 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
     var reload by remember { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf<PendingSkin?>(null) }
     var deleteTarget by remember { mutableStateOf<File?>(null) }
+    val scope = rememberCoroutineScope()
+    var remoteSkins by remember { mutableStateOf<List<RemoteSkin>?>(null) }
+    var remoteError by remember { mutableStateOf<String?>(null) }
+    var remoteReload by remember { mutableIntStateOf(0) }
+    val downloading = remember { mutableStateMapOf<String, String>() }
+    LaunchedEffect(remoteReload) {
+        if (remoteSkins != null) return@LaunchedEffect
+        remoteError = null
+        withContext(Dispatchers.IO) { runCatching { SkinDownloads.fetchCatalog() } }
+            .onSuccess { remoteSkins = it }
+            .onFailure { remoteError = it.message ?: "网络错误" }
+    }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
@@ -68,18 +89,17 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
         }
     }
     val imported = remember(reload) {
-        // 首次打开皮肤页也补一次内置皮肤（应用启动时已在后台复制；这里幂等，避免首次启动还没复制完就点进来）。
-        runCatching { SkinLibrary.ensureBundled(context) }
         SkinLibrary.files(context).mapNotNull { file ->
             runCatching { file to SkinPackages.parse(context, file.readBytes()).getOrThrow() }.getOrNull()
         }
     }
+    val installedVersions = remember(imported) { imported.associate { it.second.manifest.id to it.second.manifest.version } }
     KeyboardSettingsScaffold("皮肤包", onBack, preview = false) { modifier ->
         LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 40.dp)) {
             item {
-                Text("内置和导入的皮肤包都在这里：先预览再应用，删除只删本地包，不改当前外观。旧版 skin.json 包也能导入并自动迁移。",
+                Text("已安装的皮肤都在这里：先预览再应用，删除只删本地包，不改当前外观。也可以在下面在线下载，或导入本地 zip。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item {
@@ -95,7 +115,7 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
             }
             if (imported.isEmpty()) {
                 item {
-                    Text("还没有导入的皮肤包。点上面「导入皮肤包」选一个 zip，先看预览再决定是否应用。",
+                    Text("还没有皮肤包。可在下面「在线下载」选一套，或点上面「导入皮肤包」选本地 zip。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
                 }
@@ -121,6 +141,78 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
             if (imported.isNotEmpty()) item {
                 Text("应用前会先验证全部字段与资源，失败会回滚原外观。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            item { GallerySectionTitle("在线下载") }
+            val remote = remoteSkins
+            if (remote == null) {
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (remoteError == null) "正在获取在线皮肤…" else "加载失败：$remoteError",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (remoteError == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                            modifier = Modifier.weight(1f))
+                        if (remoteError != null) TextButton(onClick = { remoteReload++ }) { Text("重试") }
+                    }
+                }
+            } else {
+                item {
+                    Text("点「下载」保存到本地皮肤库，然后在上面的「我的皮肤包」里点应用。",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                items(remote, key = { it.id }) { skin ->
+                    val state = downloading[skin.id]
+                    val installed = installedVersions[skin.id]
+                    val upToDate = installed == skin.version
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(skin.name, style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${skin.author} · v${skin.version} · ${formatSize(skin.size.toLong())}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (skin.description.isNotBlank()) Text(skin.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        TextButton(
+                            enabled = state == null && !upToDate,
+                            onClick = {
+                                downloading[skin.id] = "下载中…"
+                                scope.launch {
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            val bytes = SkinDownloads.download(skin)
+                                            val parsed = SkinPackages.parse(context, bytes).getOrThrow()
+                                            require(parsed.manifest.id == skin.id) { "皮肤目录与文件不一致" }
+                                            SkinLibrary.save(context, parsed)
+                                            parsed
+                                        }
+                                    }
+                                    downloading.remove(skin.id)
+                                    result.onSuccess {
+                                        reload++
+                                        Toast.makeText(context, "已下载：${skin.name}", Toast.LENGTH_SHORT).show()
+                                    }.onFailure {
+                                        Toast.makeText(context, "下载失败：${it.message ?: "请重试"}", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            },
+                        ) {
+                            Text(when {
+                                state != null -> state
+                                upToDate -> "已下载"
+                                installed != null -> "更新"
+                                else -> "下载"
+                            })
+                        }
+                    }
+                }
             }
         }
     }

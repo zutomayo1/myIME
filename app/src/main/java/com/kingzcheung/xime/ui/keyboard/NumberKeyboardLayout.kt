@@ -1,6 +1,7 @@
 package com.kingzcheung.xime.ui.keyboard
 
 import com.kingzcheung.xime.ui.theme.KeyShapes
+import com.kingzcheung.xime.ui.theme.keySkinImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -360,10 +361,16 @@ private fun NumberSymbolRail(
             }
         } else Modifier
     }
+    // 数字页左侧 + - * / 运算符列：复用 T9 左侧面板的位图（也允许皮肤单独配 number_side_rail）。
+    val railBitmap = com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+        androidx.compose.ui.platform.LocalContext.current, "number_side_rail", null, false)
+        ?: com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+        androidx.compose.ui.platform.LocalContext.current, "t9_side_rail", null, false)
     BoxWithConstraints(modifier
-        .then(shadowModifier)
+        .then(if (railBitmap != null) Modifier else shadowModifier)
         .clip(RoundedCornerShape(LocalKeyCornerRadius.current))
-        .background(frostedKeyColor(backgroundColor, textColor, frostedGlass))) {
+        .then(if (railBitmap != null) Modifier else Modifier.background(frostedKeyColor(backgroundColor, textColor, frostedGlass)))
+        .keySkinImage(railBitmap)) {
         val rowHeight = maxHeight / NineGridFrame.SIDE_VISIBLE_SLOTS
         val railState = rememberLazyListState()
         LazyColumn(state = railState, modifier = Modifier.fillMaxSize().testTag("number-symbol-rail")
