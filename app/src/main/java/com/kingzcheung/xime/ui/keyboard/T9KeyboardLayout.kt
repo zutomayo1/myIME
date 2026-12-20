@@ -600,6 +600,9 @@ private fun T9KeyboardContent(
             }
         } else Modifier
     }
+    // 左侧候选/标点列表整块面板的皮肤背景（键名 t9_side_rail）；候选/符号文字仍由下方列表原生绘制。
+    val railBitmap = com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+        androidx.compose.ui.platform.LocalContext.current, "t9_side_rail", null, false)
 
     Row(
         modifier = Modifier
@@ -622,12 +625,11 @@ private fun T9KeyboardContent(
                     .padding(scaledKeyVisualPadding())
                     // 键缝动效：左边这块面板不是键，按它不画；登记位置是为了线能绕着它走、半透明时光不从它底下透出来。
                     .then(keyGapLightSource(GapLightKind.NONE, gamepad = false))
-                    .then(candidateShadowModifier)
+                    // 命中位图时不再垫原生阴影/底色，否则圆角外会露出浅色白边。
+                    .then(if (railBitmap != null) Modifier else candidateShadowModifier)
                     .clip(RoundedCornerShape(LocalKeyCornerRadius.current))
-                    .background(frostedKeyColor(keyBackgroundColor, keyTextColor, frostedGlass))
-                    // 左侧候选/标点列表整块面板的皮肤背景（键名 t9_side_rail）；候选/符号文字仍由下方列表原生绘制。
-                    .keySkinImage(com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
-                        androidx.compose.ui.platform.LocalContext.current, "t9_side_rail", null, false))
+                    .then(if (railBitmap != null) Modifier else Modifier.background(frostedKeyColor(keyBackgroundColor, keyTextColor, frostedGlass)))
+                    .keySkinImage(railBitmap)
             ) {
                 val showCandidates = controller.leftPanelState != T9InputController.LeftPanelState.IDLE
                 // 同一个音节可能有多个切分，左栏只在对应的选项变化时重组。
@@ -1440,6 +1442,8 @@ internal fun NineKeyButton(
         onClick = onClick,
         backgroundColor = backgroundColor,
         textColor = textColor,
+        // 0 键变成「下一项 / 光标右移」时用同一位图背景，但原生箭头图标要保留在上方。
+        showIconWithBitmap = icon != null,
         modifier = modifier,
         onPress = onPress,
         onSwipeStateChange = onSwipeStateChange,
