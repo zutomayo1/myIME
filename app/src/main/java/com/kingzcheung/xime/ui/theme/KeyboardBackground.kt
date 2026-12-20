@@ -104,14 +104,14 @@ fun Modifier.keyboardBackground(
     when (background.type) {
         "solid" -> {
             val hex = if (isDark) background.colorDark ?: background.color else background.color
-            val color = hex?.let { Color(0xFF000000 or it) }
+            val color = hex?.let(::backgroundColorFromLong)
             return if (color != null) this.then(Modifier.background(color))
             else this.then(Modifier.background(fallbackColor))
         }
         "gradient" -> {
             val hexes = if (isDark) background.colorsDark ?: background.colors else background.colors
             if (hexes != null && hexes.size >= 2) {
-                val colors = hexes.map { Color(0xFF000000 or it) }
+                val colors = hexes.map(::backgroundColorFromLong)
                 val (startRatio, endRatio) = angleToFractionalPoints(background.angle ?: 0)
                 return this.then(
                     Modifier.drawWithContent {
@@ -157,6 +157,10 @@ fun Modifier.keyboardBackground(
         else -> return this.then(Modifier.background(fallbackColor))
     }
 }
+
+/** 配置里普通 0xRRGGBB 当不透明；带了非零 alpha 字节（0xAARRGGBB）就按 ARGB 用（自定义配色的背景不透明度走这里）。 */
+private fun backgroundColorFromLong(hex: Long): Color =
+    if ((hex and 0xFF000000L) != 0L) Color(hex.toInt()) else Color((0xFF000000L or hex).toInt())
 
 private fun themeImageSource(background: BackgroundConfig, isDark: Boolean): String? =
     if (isDark) background.srcDark ?: background.src else background.src

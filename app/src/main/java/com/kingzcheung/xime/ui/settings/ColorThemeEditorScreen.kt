@@ -1,5 +1,8 @@
 package com.kingzcheung.xime.ui.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -61,13 +65,20 @@ import com.kingzcheung.xime.ui.theme.CustomColors
 import com.kingzcheung.xime.ui.theme.CustomImageTheme
 import com.kingzcheung.xime.ui.theme.CustomPalette
 import com.kingzcheung.xime.ui.theme.KeyboardThemes
+import kotlin.math.roundToInt
 
 private enum class ColorSlot(val title: String) {
     KEYBOARD_BG("键盘背景"),
     KEY_BG("键帽底色"),
     KEY_TEXT("键帽字色"),
     SPECIAL_KEY_BG("特殊键底色"),
+    SPECIAL_KEY_TEXT("特殊键字色"),
+    ENTER_KEY_BG("回车键底色"),
     ACCENT("强调色"),
+    CANDIDATE_BAR_BG("候选栏底色"),
+    CANDIDATE_TEXT("候选字色"),
+    CANDIDATE_SELECTED_TEXT("选中候选字色"),
+    DIVIDER("分隔线"),
 }
 
 private fun CustomColors.colorOf(slot: ColorSlot): Color = when (slot) {
@@ -75,7 +86,13 @@ private fun CustomColors.colorOf(slot: ColorSlot): Color = when (slot) {
     ColorSlot.KEY_BG -> keyColor()
     ColorSlot.KEY_TEXT -> keyTextColor()
     ColorSlot.SPECIAL_KEY_BG -> specialKeyColor()
+    ColorSlot.SPECIAL_KEY_TEXT -> Color(specialKeyText ?: accent)
+    ColorSlot.ENTER_KEY_BG -> Color(enterKeyBg ?: specialKeyBg)
     ColorSlot.ACCENT -> accentColor()
+    ColorSlot.CANDIDATE_BAR_BG -> Color(candidateBarBg ?: keyboardBg)
+    ColorSlot.CANDIDATE_TEXT -> Color(candidateText ?: accent)
+    ColorSlot.CANDIDATE_SELECTED_TEXT -> Color(candidateSelectedText ?: accent)
+    ColorSlot.DIVIDER -> Color(divider ?: 0xFFDADCE0.toInt())
 }
 
 private fun CustomColors.withColor(slot: ColorSlot, color: Color): CustomColors {
@@ -85,7 +102,13 @@ private fun CustomColors.withColor(slot: ColorSlot, color: Color): CustomColors 
         ColorSlot.KEY_BG -> copy(keyBg = argb)
         ColorSlot.KEY_TEXT -> copy(keyText = argb)
         ColorSlot.SPECIAL_KEY_BG -> copy(specialKeyBg = argb)
+        ColorSlot.SPECIAL_KEY_TEXT -> copy(specialKeyText = argb)
+        ColorSlot.ENTER_KEY_BG -> copy(enterKeyBg = argb)
         ColorSlot.ACCENT -> copy(accent = argb)
+        ColorSlot.CANDIDATE_BAR_BG -> copy(candidateBarBg = argb)
+        ColorSlot.CANDIDATE_TEXT -> copy(candidateText = argb)
+        ColorSlot.CANDIDATE_SELECTED_TEXT -> copy(candidateSelectedText = argb)
+        ColorSlot.DIVIDER -> copy(divider = argb)
     }
 }
 
@@ -97,7 +120,14 @@ private fun parseHexColor(text: String): Color? {
     return Color(0xFF000000L or hex.toLong(16))
 }
 
-/** 主题编辑器：浅/深各五个颜色，用调色盘（饱和度/明度区 + 色相条）或输入十六进制取色；保存后把它作为「自定义配色」主题应用。 */
+private fun gradientAngleLabel(angle: Int): String = when (angle) {
+    0 -> "横向"
+    90 -> "纵向"
+    45 -> "斜向"
+    else -> "反斜"
+}
+
+/** 主题编辑器：浅/深各一套颜色（全套配色字段）、键盘背景纯色或渐变、背景不透明度；可导出/导入配色 JSON。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ColorThemeEditorContent(
@@ -114,14 +144,64 @@ internal fun ColorThemeEditorContent(
             else -> current
         }
     }
-    val baseId = saved?.baseId ?: fallbackBaseId
+    var baseId by remember { mutableStateOf(saved?.baseId ?: fallbackBaseId) }
     val baseScheme = remember(baseId) { KeyboardThemes.getThemeById(baseId) }
-    var light by remember { mutableStateOf(saved?.light ?: CustomColors.from(baseScheme, dark = false)) }
-    var dark by remember { mutableStateOf(saved?.dark ?: CustomColors.from(baseScheme, dark = true)) }
+    fun resolved(c: CustomColors?, dark: Boolean): CustomColors =
+        CustomColorTheme.withDefaults(c ?: CustomColors.from(baseScheme, dark), baseScheme, dark)
+
+    var light by remember { mutableStateOf(resolved(saved?.light, false)) }
+    var dark by remember { mutableStateOf(resolved(saved?.dark, true)) }
     var mode by remember { mutableStateOf("light") }
+    var gradientMode by remember {
+        mutableStateOf(if (saved != null && saved.gradientLight.size >= 2 && saved.gradientDark.size >= 2) "gradient" else "solid")
+    }
+    var gradientAngle by remember { mutableStateOf(saved?.gradientAngle ?: 0) }
+    var gradientLight by remember { mutableStateOf(saved?.gradientLight ?: emptyList()) }
+    var gradientDark by remember { mutableStateOf(saved?.gradientDark ?: emptyList()) }
+    var opacity by remember { mutableFloatStateOf((saved?.backgroundOpacity ?: 1f).coerceIn(0f, 1f)) }
     var pickedSlot by remember { mutableStateOf<ColorSlot?>(null) }
+    var pickedStop by remember { mutableStateOf<Int?>(null) }
     val editing = if (mode == "light") light else dark
-    val pickColor: (ColorSlot) -> Color = { slot -> editing.colorOf(slot) }
+    val stops = if (mode == "light") gradientLight else gradientDark
+
+    fun snapshot(): CustomPalette = CustomPalette(
+        baseId = baseId, light = light, dark = dark,
+        gradientAngle = gradientAngle,
+        gradientLight = if (gradientMode == "gradient") gradientLight else emptyList(),
+        gradientDark = if (gradientMode == "gradient") gradientDark else emptyList(),
+        backgroundOpacity = opacity,
+    )
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val text = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+                    val limit = 512 * 1024
+                    val sb = java.lang.StringBuilder()
+                    val buf = CharArray(4096)
+                    while (true) {
+                        val n = reader.read(buf)
+                        if (n < 0) break
+                        if (sb.length + n > limit) throw IllegalArgumentException("文件太大")
+                        sb.append(buf, 0, n)
+                    }
+                    sb.toString()
+                } ?: error("无法读取这个文件")
+                CustomColorTheme.decodeExport(text) ?: error("不是 Zuto 配色文件或版本不支持")
+            }.onSuccess { p ->
+                baseId = p.baseId
+                val base = KeyboardThemes.getThemeById(p.baseId)
+                light = CustomColorTheme.withDefaults(p.light, base, dark = false)
+                dark = CustomColorTheme.withDefaults(p.dark, base, dark = true)
+                gradientAngle = p.gradientAngle
+                gradientLight = p.gradientLight
+                gradientDark = p.gradientDark
+                opacity = p.backgroundOpacity
+                gradientMode = if (p.gradientLight.size >= 2 && p.gradientDark.size >= 2) "gradient" else "solid"
+                Toast.makeText(context, "已导入配色，点保存并应用", Toast.LENGTH_SHORT).show()
+            }.onFailure { e -> Toast.makeText(context, "导入失败：${e.message ?: "请检查配色文件"}", Toast.LENGTH_LONG).show() }
+        }
+    }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.surface, topBar = {
         SettingsTopBar(title = { Text("主题编辑器") }, navigationIcon = {
@@ -135,16 +215,49 @@ internal fun ColorThemeEditorContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SettingsSegmented(listOf("light", "dark"), mode, { if (it == "light") "浅色" else "深色" },
                         "custom-color-mode") { mode = it }
+                    SettingsSegmented(listOf("solid", "gradient"), gradientMode, { if (it == "solid") "纯色" else "渐变" },
+                        "custom-bg-mode") { next ->
+                        if (next == "gradient") {
+                            if (gradientLight.size < 2) gradientLight = listOf(light.keyboardBg, light.accent)
+                            if (gradientDark.size < 2) gradientDark = listOf(dark.keyboardBg, dark.accent)
+                        }
+                        gradientMode = next
+                    }
+                    if (gradientMode == "gradient") {
+                        stops.forEachIndexed { index, argb ->
+                            ColorEditorRow("渐变色 ${index + 1}", Color(argb)) { pickedStop = index }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(enabled = stops.size < 4, onClick = {
+                                if (stops.size < 4) {
+                                    if (mode == "light") gradientLight = gradientLight + gradientLight.last()
+                                    else gradientDark = gradientDark + gradientDark.last()
+                                }
+                            }) { Text("添加色标") }
+                            if (stops.size > 2) {
+                                TextButton(onClick = {
+                                    if (mode == "light") gradientLight = gradientLight.dropLast(1)
+                                    else gradientDark = gradientDark.dropLast(1)
+                                    pickedStop = null
+                                }) { Text("删除末项") }
+                            }
+                        }
+                        SettingsSegmented(listOf(0, 90, 45, 135), gradientAngle, { gradientAngleLabel(it) },
+                            "custom-bg-angle") { gradientAngle = it }
+                    }
+                    Text("背景不透明度 ${(opacity * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Slider(value = opacity, onValueChange = { opacity = it.coerceIn(0f, 1f) },
+                        valueRange = 0f..1f, modifier = Modifier.fillMaxWidth())
                     ColorSlot.entries.forEach { slot ->
+                        if (slot == ColorSlot.KEYBOARD_BG && gradientMode == "gradient") return@forEach
                         ColorEditorRow(slot.title, editing.colorOf(slot)) { pickedSlot = slot }
                     }
                 }
             }
-            Text("候选栏底色跟键盘背景，候选字色跟强调色。",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
-                    val palette = CustomPalette(baseId = baseId, light = light, dark = dark)
+                    val palette = snapshot()
                     CustomColorTheme.save(context, palette)
                     KeyboardThemes.reload(context)
                     onApplied(palette.baseId)
@@ -152,21 +265,46 @@ internal fun ColorThemeEditorContent(
                 }, modifier = Modifier.weight(1f)) { Text("保存并应用") }
                 if (saved != null) {
                     OutlinedButton(onClick = {
-                        val base = saved.baseId
                         CustomColorTheme.remove(context)
                         KeyboardThemes.reload(context)
-                        onRemoved(base)
+                        onRemoved(baseId)
                         onBack()
                     }, modifier = Modifier.weight(1f)) { Text("删除") }
                 }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    if (!CustomColorTheme.share(context, snapshot())) {
+                        Toast.makeText(context, "导出失败", Toast.LENGTH_SHORT).show()
+                    }
+                }, modifier = Modifier.weight(1f)) { Text("导出配色") }
+                OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    modifier = Modifier.weight(1f)) { Text("导入配色") }
             }
         }
     }
 
     pickedSlot?.let { slot ->
-        ColorPickDialog(title = slot.title, initial = pickColor(slot), onDismiss = { pickedSlot = null }) { color ->
+        ColorPickDialog(title = slot.title, initial = editing.colorOf(slot), onDismiss = { pickedSlot = null }) { color ->
             if (mode == "light") light = light.withColor(slot, color) else dark = dark.withColor(slot, color)
             pickedSlot = null
+        }
+    }
+    pickedStop?.let { index ->
+        val argb = (if (mode == "light") gradientLight else gradientDark).getOrNull(index)
+        if (argb != null) {
+            ColorPickDialog(title = "渐变色 ${index + 1}", initial = Color(argb), onDismiss = { pickedStop = null }) { color ->
+                if (mode == "light") {
+                    val list = gradientLight.toMutableList()
+                    if (index in list.indices) list[index] = color.toArgb()
+                    gradientLight = list
+                } else {
+                    val list = gradientDark.toMutableList()
+                    if (index in list.indices) list[index] = color.toArgb()
+                    gradientDark = list
+                }
+                pickedStop = null
+            }
         }
     }
 }
