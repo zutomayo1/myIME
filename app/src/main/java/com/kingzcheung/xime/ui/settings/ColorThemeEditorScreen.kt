@@ -1,7 +1,13 @@
 package com.kingzcheung.xime.ui.settings
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,14 +39,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kingzcheung.xime.settings.SettingsPreferences
@@ -85,14 +97,7 @@ private fun parseHexColor(text: String): Color? {
     return Color(0xFF000000L or hex.toLong(16))
 }
 
-private val pickerSwatches = listOf(
-    0xFFFFFFFF, 0xFF000000, 0xFFF2F2F7, 0xFFD1D1D6, 0xFF8E8E93, 0xFF48484A, 0xFF1C1B1F,
-    0xFFFF3B30, 0xFFFF6B3D, 0xFFFF9500, 0xFFFFCC00, 0xFFFFF07A, 0xFF34C759, 0xFF30D5C8,
-    0xFF007AFF, 0xFF5856D6, 0xFFAF52DE, 0xFFFF2D55, 0xFFFFD6E2, 0xFFFFE0C2, 0xFFC8F2C4,
-    0xFFD2E4FF, 0xFFEAD8FF, 0xFF8E5A3C,
-)
-
-/** 主题编辑器：浅/深各五个颜色，可点预设色或输入十六进制；保存后把它作为「自定义配色」主题应用。 */
+/** 主题编辑器：浅/深各五个颜色，用调色盘（饱和度/明度区 + 色相条）或输入十六进制取色；保存后把它作为「自定义配色」主题应用。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ColorThemeEditorContent(
@@ -179,26 +184,47 @@ private fun ColorEditorRow(title: String, value: Color, onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColorPickDialog(title: String, initial: Color, onDismiss: () -> Unit, onPick: (Color) -> Unit) {
+    val initialHsv = remember(initial) {
+        FloatArray(3).also { android.graphics.Color.colorToHSV(initial.toArgb(), it) }
+    }
+    var hue by remember { mutableFloatStateOf(initialHsv[0]) }
+    var sat by remember { mutableFloatStateOf(initialHsv[1]) }
+    var value by remember { mutableFloatStateOf(initialHsv[2]) }
     var input by remember { mutableStateOf(colorHex(initial)) }
+    val color = Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, value)))
     val parsed = parseHexColor(input)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(parsed ?: initial))
-                    OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = true,
-                        isError = parsed == null, label = { Text("HEX") }, modifier = Modifier.weight(1f))
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // 调色盘：横向饱和度（左白→右纯色），纵向明度（上亮→下黑）。
+                SaturationValuePad(hue, sat, value) { s, v ->
+                    sat = s
+                    value = v
+                    input = colorHex(Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, s, v))))
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    pickerSwatches.forEach { argb ->
-                        val swatch = Color(argb)
-                        Box(Modifier.size(28.dp).clip(CircleShape).background(swatch).clickable { input = colorHex(swatch) })
-                    }
+                // 色相条：0° 红 → 黄 → 绿 → 青 → 蓝 → 洋红 → 360° 红。
+                HueBar(hue) { h ->
+                    hue = h
+                    input = colorHex(Color(android.graphics.Color.HSVToColor(floatArrayOf(h, sat, value))))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(parsed ?: color))
+                    OutlinedTextField(value = input, onValueChange = { text ->
+                        input = text
+                        parseHexColor(text)?.let { c ->
+                            val hsv = FloatArray(3)
+                            android.graphics.Color.colorToHSV(c.toArgb(), hsv)
+                            hue = hsv[0]
+                            sat = hsv[1]
+                            value = hsv[2]
+                        }
+                    }, singleLine = true, isError = parsed == null, label = { Text("HEX") },
+                        modifier = Modifier.weight(1f))
                 }
                 if (parsed == null) {
                     Text("十六进制颜色，如 #F2F2F7", style = MaterialTheme.typography.bodySmall,
@@ -211,4 +237,51 @@ private fun ColorPickDialog(title: String, initial: Color, onDismiss: () -> Unit
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
+}
+
+@Composable
+private fun SaturationValuePad(hue: Float, saturation: Float, value: Float, onChange: (Float, Float) -> Unit) {
+    val pure = Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, 1f, 1f)))
+    Canvas(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(10.dp))
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                fun apply(pos: Offset) {
+                    onChange((pos.x / size.width).coerceIn(0f, 1f), (1f - pos.y / size.height).coerceIn(0f, 1f))
+                }
+                apply(down.position)
+                drag(down.id) { change -> apply(change.position); change.consume() }
+            }
+        }) {
+        drawRect(brush = Brush.horizontalGradient(listOf(Color.White, pure)))
+        drawRect(brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+        val cx = (size.width * saturation.coerceIn(0f, 1f)).coerceIn(0f, size.width)
+        val cy = (size.height * (1f - value.coerceIn(0f, 1f))).coerceIn(0f, size.height)
+        val center = Offset(cx, cy)
+        drawCircle(Color.Black.copy(alpha = 0.55f), radius = 9.dp.toPx(), center = center, style = Stroke(width = 1.dp.toPx()))
+        drawCircle(Color.White, radius = 9.dp.toPx(), center = center, style = Stroke(width = 2.dp.toPx()))
+    }
+}
+
+@Composable
+private fun HueBar(hue: Float, onChange: (Float) -> Unit) {
+    val rainbow = listOf(Color(0xFFFF0000), Color(0xFFFFFF00), Color(0xFF00FF00), Color(0xFF00FFFF),
+        Color(0xFF0000FF), Color(0xFFFF00FF), Color(0xFFFF0000))
+    Canvas(Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(14.dp))
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                fun apply(pos: Offset) {
+                    onChange((pos.x / size.width).coerceIn(0f, 1f) * 360f)
+                }
+                apply(down.position)
+                drag(down.id) { change -> apply(change.position); change.consume() }
+            }
+        }) {
+        drawRect(brush = Brush.horizontalGradient(rainbow))
+        val normalized = ((hue % 360f) + 360f) % 360f
+        val x = (size.width * (normalized / 360f)).coerceIn(0f, size.width)
+        drawLine(Color.White, Offset(x, 0f), Offset(x, size.height), strokeWidth = 3.dp.toPx())
+        drawLine(Color.Black.copy(alpha = 0.45f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+    }
 }
