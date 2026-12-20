@@ -990,15 +990,17 @@ fun SwipeableKeyButton(
             if (layoutMode == ButtonLayout.COMPACT) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     if (icon != null) {
-                        Icon(
-                            painter = icon,
-                            contentDescription = text,
-                            tint = tintedText,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(top = 2.dp, start = 4.dp)
-                                .size(compactIconSize)
-                        )
+                        if (keyBitmap == null) {
+                            Icon(
+                                painter = icon,
+                                contentDescription = text,
+                                tint = tintedText,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(top = 2.dp, start = 4.dp)
+                                    .size(compactIconSize)
+                            )
+                        }
                     } else {
                         Text(
                             text = customLayoutLabel(customLayout, punctuationKeyLabel(text), glassLabelSurface ?: tintedBackground, customAccent, tintedTextColor),
@@ -1063,12 +1065,14 @@ fun SwipeableKeyButton(
                 }
             } else {
                 if (icon != null) {
-                    Icon(
-                        painter = icon,
-                        contentDescription = text,
-                        tint = tintedText,
-                        modifier = Modifier.size(mainIconSize)
-                    )
+                    if (keyBitmap == null) {
+                        Icon(
+                            painter = icon,
+                            contentDescription = text,
+                            tint = tintedText,
+                            modifier = Modifier.size(mainIconSize)
+                        )
+                    }
                 } else {
                     val mainLabel = customLayoutLabel(customLayout, punctuationKeyLabel(text), glassLabelSurface ?: tintedBackground, customAccent, tintedTextColor)
                     // 笔画键 一丨丿丶乛 按同一线宽自己画，不随手机字体变细、粗细不一（见 [keycapStrokeLabel]）。

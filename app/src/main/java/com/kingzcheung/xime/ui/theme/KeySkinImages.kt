@@ -7,7 +7,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.kingzcheung.xime.settings.SkinAssets
@@ -113,6 +117,30 @@ object KeySkinImages {
         val name = (if (pressed) c.firstNotNullOfOrNull { active.keysPressed[it] } else null)
             ?: c.firstNotNullOfOrNull { active.keys[it] } ?: return null
         return bitmap(context, name)
+    }
+
+    /** 整盘底纹/插画：键名 keyboard_background 拉伸铺满；keyboard_background_tile 按原尺寸平铺。 */
+    fun board(context: Context): KeySkinBoard? {
+        if (!loaded) load(context)
+        bitmapFor(context, "keyboard_background_tile")?.let { return KeySkinBoard(it, tile = true) }
+        bitmapFor(context, "keyboard_background")?.let { return KeySkinBoard(it, tile = false) }
+        return null
+    }
+}
+
+data class KeySkinBoard(val bitmap: ImageBitmap, val tile: Boolean)
+
+/** 位图皮肤整盘背景：画在主题背景色/渐变之上、所有键和面板之下。 */
+fun Modifier.keySkinBoardBackground(board: KeySkinBoard?): Modifier {
+    if (board == null) return this
+    return drawBehind {
+        if (board.tile) {
+            drawRect(brush = ShaderBrush(ImageShader(board.bitmap, TileMode.Repeated, TileMode.Repeated)))
+        } else {
+            drawImage(board.bitmap, dstOffset = IntOffset.Zero,
+                dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                filterQuality = FilterQuality.Medium)
+        }
     }
 }
 
