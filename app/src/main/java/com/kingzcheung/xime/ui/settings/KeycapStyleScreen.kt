@@ -18,7 +18,7 @@ import com.kingzcheung.xime.ui.theme.VisualStyles
  * 父页只留配色、背景、显示模式和键盘上显示的字等大项，不再堆一串键帽小控件。
  */
 @Composable
-internal fun KeycapStyleContent(onBack: () -> Unit, onThemeChanged: () -> Unit = {}) {
+internal fun KeycapStyleContent(onBack: () -> Unit, onThemeChanged: () -> Unit = {}, onOpenSkins: () -> Unit = {}) {
     val context = LocalContext.current
     KeyboardSettingsScaffold("键帽外观", onBack, preview = true) { modifier ->
         val listState = rememberSettingsSearchListState()
@@ -75,7 +75,7 @@ internal fun KeycapStyleContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                 )
             }
             item { KeyPerKeyPicker() }
-            item { KeySkinPackSettings(onImported = { onThemeChanged() }) }
+            item { KeySkinPackSettings(onOpen = onOpenSkins) }
         }
     }
 }

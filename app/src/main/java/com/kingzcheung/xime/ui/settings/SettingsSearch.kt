@@ -387,7 +387,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("按键贴纸", theme, SettingsRoutes.Keycap, "按键贴纸 贴纸 字母 星星 爱心 猫爪 小花 樱桃 逐键 贴图", anchor = "每键定制", section = "每键定制"),
         SettingsSearchEntry("按键配色", theme, SettingsRoutes.Keycap, "按键 配色 颜色 逐键 高亮 字母 红 橙 黄 绿 蓝 紫 粉 底色", anchor = "每键定制", section = "每键定制"),
         SettingsSearchEntry("键帽字体", theme, SettingsRoutes.Keycap, "键帽 字体 字形 等宽 衬线 手写 默认 自定义 导入 ttf otf 字型", section = "键帽字体"),
-        SettingsSearchEntry("皮肤包", theme, SettingsRoutes.Keycap, "皮肤包 皮肤 导入 导出 分享 键帽 皮肤 zip 皮肤文件", section = "皮肤包"),
+        SettingsSearchEntry("皮肤包", theme, SettingsRoutes.Skins, "皮肤包 皮肤 管理 列表 预览 导入 导出 分享 删除 应用 作者 版本 键帽 皮肤 zip 皮肤文件", section = "皮肤包"),
         SettingsSearchEntry("按键字号", theme, SettingsRoutes.Theme, "字号 字体 文字大小 按键文字 字体大小"),
         SettingsSearchEntry("盲打模式", theme, SettingsRoutes.Theme, "盲打 空白键帽 隐藏字母 数字 角标 按键文字 无字键盘"),
         SettingsSearchEntry("键帽字母大小写", theme, SettingsRoutes.Theme, "大写 小写 大小写 字母 键帽 按键文字 显示 干净 简洁 中英 中文 英文 分辨 区分 搜狗 盲打 大写QWER 字母键显示大写 中文键盘字母显示大写"),

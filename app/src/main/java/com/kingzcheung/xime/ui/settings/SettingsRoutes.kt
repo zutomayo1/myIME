@@ -19,6 +19,7 @@ object SettingsRoutes {
     const val PluginDetail = "plugin_detail/{pluginId}"
     const val Theme = "theme"
     const val Keycap = "keycap_style"
+    const val Skins = "skin_gallery"
     const val KeyEffect = "key_effect"
     const val SettingsStyle = "settings_style"
     const val GlassEffect = "glass_effect"
