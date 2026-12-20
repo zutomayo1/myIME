@@ -388,9 +388,9 @@ internal fun KeyVisualEffectSettings(
             Text("按下动效", style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(6.dp))
             SettingsSegmented(
-                options = listOf("none", "ripple", "ink"),
+                options = listOf("none", "ripple", "ink", "spark", "ring"),
                 selected = state.pressEffect,
-                label = { when (it) { "ripple" -> "涟漪"; "ink" -> "墨滴"; else -> "无" } },
+                label = { when (it) { "ripple" -> "涟漪"; "ink" -> "墨滴"; "spark" -> "星屑"; "ring" -> "进度环"; else -> "无" } },
                 tag = "press-effect",
             ) { onPressEffectChange(it) }
             Spacer(Modifier.height(12.dp))

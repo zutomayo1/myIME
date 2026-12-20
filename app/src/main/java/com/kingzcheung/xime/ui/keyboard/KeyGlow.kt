@@ -33,6 +33,7 @@ import com.kingzcheung.xime.ui.theme.isCapsule
 import com.kingzcheung.xime.ui.theme.visualMaterial
 import com.kingzcheung.xime.ui.theme.liquidGlassCap
 import androidx.compose.ui.unit.dp
+import com.kingzcheung.xime.settings.PressEffectStyle
 
 internal const val KEY_GLOW_DURATION_MS = 500
 internal const val KEY_CAP_DURATION_MS = 235
@@ -102,17 +103,30 @@ internal fun Modifier.keyGlow(
     var particles by remember(glowEnabled, motionEnabled) { mutableStateOf(emptyList<GlowSquare>()) }
     // 按下位置（键帽坐标）：涟漪 / 墨滴从这里扩散；滑行/无坐标时退回键中心。
     var pressOrigin by remember(glowEnabled, motionEnabled) { mutableStateOf(Offset.Unspecified) }
+    // 进度环：有长按动作的键按到长按生效为止；用单独的时钟，跟炫光/回弹的时长互不影响。
+    val ringProgress = remember { Animatable(0f) }
+    var ringJob by remember { mutableStateOf<Job?>(null) }
     // While the finger stays down (e.g. a repeating arrow key) the colour stays lit after the
     // squares finish, and only fades once the key is released.
     val held = remember(glowEnabled, motionEnabled) { Animatable(0f) }
     var release by remember(glowEnabled, motionEnabled) { mutableStateOf<Job?>(null) }
     DisposableEffect(glowEnabled, motionEnabled) {
-        onDispose { animation?.cancel() }
+        onDispose { animation?.cancel(); ringJob?.cancel() }
     }
     fun pressLight(origin: Offset = Offset.Unspecified) {
         animation?.cancel()
         release?.cancel()
         pressOrigin = origin
+        ringJob?.cancel()
+        if (pressEffect == PressEffectStyle.RING && gapLightHoldMillis != null && gapLightHoldMillis > 0L) {
+            val holdMillis = gapLightHoldMillis.coerceAtMost(60_000L).toInt()
+            ringJob = scope.launch {
+                ringProgress.snapTo(0f)
+                ringProgress.animateTo(1f, tween(holdMillis, easing = LinearEasing))
+            }
+        } else {
+            scope.launch { ringProgress.snapTo(0f) }
+        }
         if (glowEnabled) scope.launch { held.snapTo(KEY_GLOW_HOLD_ALPHA) }
         if (glowEnabled) {
             color = glowColors[Random.nextInt(glowColors.size)]
@@ -137,6 +151,8 @@ internal fun Modifier.keyGlow(
         }
     }
     fun releaseLight() {
+        ringJob?.cancel()
+        scope.launch { ringProgress.snapTo(0f) }
         if (glowEnabled) {
             release?.cancel()
             release = scope.launch { held.animateTo(0f, tween(KEY_GLOW_RELEASE_MS)) }
@@ -220,8 +236,14 @@ internal fun Modifier.keyGlow(
                     }
                 }
             }
-            if (pressEffect != com.kingzcheung.xime.settings.PressEffectStyle.NONE && t < 1f) {
-                drawPressEffect(pressEffect, t, effectOrigin, effectColor, shown)
+            val holdingRing = pressEffect == PressEffectStyle.RING && (gapLightHoldMillis ?: 0L) > 0L
+            if (pressEffect != PressEffectStyle.NONE) {
+                if (holdingRing) {
+                    val ring = ringProgress.value
+                    if (ring > 0f && ring < 1f) drawPressEffect(PressEffectStyle.RING, ring, effectOrigin, effectColor, shown)
+                } else if (t < 1f) {
+                    drawPressEffect(pressEffect, t, effectOrigin, effectColor, shown)
+                }
             }
             drawContent() // Keep glyphs sharp, above the light.
         }
@@ -281,6 +303,37 @@ private fun DrawScope.drawPressEffect(style: com.kingzcheung.xime.settings.Press
                 val alpha = (1f - p).coerceIn(0f, 1f) * visibility
                 drawCircle(color = color.copy(alpha = alpha * 0.30f), radius = r, center = center)
                 drawCircle(color = color.copy(alpha = alpha * 0.32f), radius = r * 0.55f, center = center)
+            }
+            com.kingzcheung.xime.settings.PressEffectStyle.SPARK -> {
+                val fade = (1f - p).coerceIn(0f, 1f) * visibility
+                for (i in 0 until 9) {
+                    val angle = (-90f + i * 40f) * (Math.PI / 180.0)
+                    val reach = maxR * (0.52f + (i % 3) * 0.20f)
+                    val d = reach * eased
+                    val x = center.x + (kotlin.math.cos(angle) * d).toFloat()
+                    val y = center.y + (kotlin.math.sin(angle) * d).toFloat()
+                    val radius = (if (i % 2 == 0) 2.4f else 1.6f).dp.toPx() * (1f - p * 0.7f)
+                    drawCircle(color.copy(alpha = fade * (if (i % 2 == 0) 0.9f else 0.6f)), radius = radius, center = Offset(x, y))
+                    if (i % 2 == 0) {
+                        val arm = radius * 2.6f
+                        drawLine(color.copy(alpha = fade * 0.72f), Offset(x - arm, y), Offset(x + arm, y), strokeWidth = 1.dp.toPx())
+                        drawLine(color.copy(alpha = fade * 0.72f), Offset(x, y - arm), Offset(x, y + arm), strokeWidth = 1.dp.toPx())
+                    }
+                }
+                drawCircle(color.copy(alpha = fade * 0.18f), radius = maxR * 0.35f * (1f - p), center = center)
+            }
+            com.kingzcheung.xime.settings.PressEffectStyle.RING -> {
+                val ringCenter = Offset(w / 2f, h / 2f)
+                val radius = minOf(w, h) * 0.34f
+                drawCircle(color.copy(alpha = 0.22f * visibility), radius = radius, center = ringCenter,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+                drawArc(color = color.copy(alpha = visibility * (1f - p * 0.25f)), startAngle = -90f, sweepAngle = 360f * p,
+                    useCenter = false, topLeft = Offset(ringCenter.x - radius, ringCenter.y - radius),
+                    size = androidx.compose.ui.geometry.Size(radius * 2f, radius * 2f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.4.dp.toPx(),
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                drawCircle(color.copy(alpha = visibility * 0.85f), radius = 1.8.dp.toPx(),
+                    center = Offset(ringCenter.x, ringCenter.y - radius))
             }
             else -> Unit
         }
