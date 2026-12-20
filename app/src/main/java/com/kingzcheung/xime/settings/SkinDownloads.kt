@@ -24,8 +24,13 @@ data class RemoteSkin(
 object SkinDownloads {
     private const val REPO = "zutomayo1/myIME"
     private const val REF = "mozhu"
-    private const val CONTENTS = "https://api.github.com/repos/$REPO/contents"
     private const val ACCEPT_RAW = "application/vnd.github.raw"
+    // jsDelivr CDN 在国内通常比 raw.githubusercontent 可达；两个节点互为备份，最后退回 GitHub contents API。
+    private val MIRRORS = listOf(
+        "https://testingcf.jsdelivr.net/gh/$REPO@$REF/",
+        "https://fastly.jsdelivr.net/gh/$REPO@$REF/",
+        "https://api.github.com/repos/$REPO/contents/",
+    )
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -75,16 +80,24 @@ object SkinDownloads {
     }
 
     private fun fetchFile(path: String): ByteArray {
-        val request = Request.Builder()
-            .url("$CONTENTS/$path?ref=$REF")
-            .header("Accept", ACCEPT_RAW)
-            .header("User-Agent", "ZutoIME/0.1.0")
-            .header("X-GitHub-Api-Version", "2022-11-28")
-            .build()
-        client.newCall(request).execute().use { response ->
-            if (response.code == 403 || response.code == 429) throw IOException("下载服务繁忙，请稍后再试")
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            return response.body.bytes()
+        var lastError: Exception? = null
+        for (mirror in MIRRORS) {
+            val url = if (mirror.contains("api.github.com")) "${mirror}${path}?ref=$REF" else mirror + path
+            val request = Request.Builder()
+                .url(url)
+                .header("Accept", ACCEPT_RAW)
+                .header("User-Agent", "ZutoIME/0.1.0")
+                .header("X-GitHub-Api-Version", "2022-11-28")
+                .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) return response.body.bytes()
+                    lastError = IOException(if (response.code == 403 || response.code == 429) "下载服务繁忙，请稍后再试" else "HTTP ${response.code}")
+                }
+            } catch (e: Exception) {
+                lastError = e
+            }
         }
+        throw lastError ?: IOException("网络错误")
     }
 }
