@@ -1,6 +1,8 @@
 package com.kingzcheung.xime.ui.keyboard
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.AutoFixHigh
 import androidx.compose.material.icons.twotone.DarkMode
@@ -48,6 +50,14 @@ fun ToolbarButtonIcon(
     /** 开关按钮当前是否开启；全角/半角、简繁按状态换图标。 */
     active: Boolean = false,
 ) {
+    // 逐键位图皮肤也能换工具条图标：键名 toolbar_<item.id>（如 toolbar_voice）。
+    val skinIcon = com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+        LocalContext.current, "toolbar_${item.id}", null, false)
+    if (skinIcon != null) {
+        Image(bitmap = skinIcon, contentDescription = contentDescription ?: runCatching { item.label }.getOrNull(),
+            contentScale = ContentScale.Fit, modifier = modifier)
+        return
+    }
     val ownPluginIcon = (item as? ToolbarButtonItem.Plugin)?.let { ownPluginButtonIcon(it.id) }
     when {
         // 空位：虚线方框，只在排列页、编辑中的工具栏和菜单里画出来，好让人看见、拖得动；平时工具栏上那一格什么都不画。

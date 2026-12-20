@@ -1199,6 +1199,8 @@ fun IconKeyButton(
     shadowElevation: Dp = 1.dp,
     shadowShapeRadius: Dp = 8.dp,
     contentDescription: String? = null,
+    /** 可选：逐键位图资源里的键名；不传时用 contentDescription（删除/发送/搜索…）。 */
+    skinKeyId: String? = null,
     /** 键缝动效里这个键画什么（回车：点一下整排往上扫；删除：往里收）。 */
     gapLight: GapLightKind = GapLightKind.PRESS,
     /** 长按做的事；为空时长按松手照旧算点一下（和以前一样）。 */
@@ -1206,6 +1208,10 @@ fun IconKeyButton(
 ) {
     var keyDown by remember { mutableStateOf(false) }
     val isPressed = LocalKeyboardInputPreferences.current.keyHighlightEnabled && keyDown
+    val skinText = skinKeyId ?: contentDescription
+    val keyBitmap = if (skinText.isNullOrBlank()) null
+        else com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+            androidx.compose.ui.platform.LocalContext.current, skinText, null, isPressed)
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnPress by rememberUpdatedState(onPress)
     val currentOnRelease by rememberUpdatedState(keyReleaseOrShared(onRelease, onPress != null))
@@ -1287,15 +1293,18 @@ fun IconKeyButton(
                 com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,
                 capsule = keyIsCapsule) {
                 isPressed
-            } else Modifier),
+            } else Modifier)
+            .keySkinImage(keyBitmap, pressed = isPressed),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            painter = icon,
-            contentDescription = contentDescription,
-            tint = iconColor,
-            modifier = Modifier.size(keyIconSizeDp(maxWidth.value, maxHeight.value, iconSize.value).dp)
-        )
+        if (keyBitmap == null) {
+            Icon(
+                painter = icon,
+                contentDescription = contentDescription,
+                tint = iconColor,
+                modifier = Modifier.size(keyIconSizeDp(maxWidth.value, maxHeight.value, iconSize.value).dp)
+            )
+        }
 
         // 右上角小圆点指示 — 仅在 isHighlighted 时显示
         if (isHighlighted) {
@@ -1347,6 +1356,8 @@ fun SwipeableIconKeyButton(
     /** 单次长按，例如合并回车换行。onLongClick 仍用于连删等连续动作。 */
     onLongPressOnce: (() -> Unit)? = null,
     special: Boolean = false,
+    /** 可选：逐键位图资源里的键名；不传时删除键自动用 delete，其余图标键不查图。 */
+    skinKeyId: String? = null,
 ) {
     // Gesture coroutines survive recomposition; route to the current editor/input callbacks.
     val currentOnClick by rememberUpdatedState(onClick)
@@ -1373,6 +1384,10 @@ fun SwipeableIconKeyButton(
         !LocalKeyboardInputPreferences.current.let { if (deleteKey) it.deleteSwipeReversed else it.reverseSymbolSwipe })
     var keyDown by remember { mutableStateOf(false) }
     val isPressed = LocalKeyboardInputPreferences.current.keyHighlightEnabled && keyDown
+    val skinText = skinKeyId ?: if (deleteKey || distanceDelete) "delete" else null
+    val keyBitmap = if (skinText.isNullOrBlank()) null
+        else com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+            androidx.compose.ui.platform.LocalContext.current, skinText, null, isPressed)
     var flickPreview by remember { mutableStateOf<KeyFlickPreview?>(null) }
     var buttonBounds by remember { mutableStateOf(Rect(0f, 0f, 0f, 0f)) }
     val liveBounds = remember { LiveBounds() }
@@ -1477,6 +1492,7 @@ fun SwipeableIconKeyButton(
                 gapLight = gapLight, special = special)
             .then(keyCapModifier)
             .then(specialAccentModifier)
+            .keySkinImage(keyBitmap, pressed = isPressed)
             .then(if (honeycombEdge != null) Modifier.honeycombLabelArea(half = true) else Modifier),
         contentAlignment = Alignment.Center
     ) {
@@ -1488,12 +1504,14 @@ fun SwipeableIconKeyButton(
         Box(Modifier.fillMaxSize().graphicsLayer {
             alpha = 1f - (flickPreview?.progress ?: 0f)
         }, contentAlignment = Alignment.Center) {
-        Icon(
-            painter = icon,
-            contentDescription = null,
-            tint = feedbackColors.foreground,
-            modifier = Modifier.size(renderedIconSize)
-        )
+        if (keyBitmap == null) {
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = feedbackColors.foreground,
+                modifier = Modifier.size(renderedIconSize)
+            )
+        }
         
         // Like a character key's corner hint: the hint itself becomes the moving label.
         // A half-hexagon edge key has no corner left for it, and a short key has no room above
