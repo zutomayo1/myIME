@@ -625,6 +625,9 @@ private fun T9KeyboardContent(
                     .then(candidateShadowModifier)
                     .clip(RoundedCornerShape(LocalKeyCornerRadius.current))
                     .background(frostedKeyColor(keyBackgroundColor, keyTextColor, frostedGlass))
+                    // 左侧候选/标点列表整块面板的皮肤背景（键名 t9_side_rail）；候选/符号文字仍由下方列表原生绘制。
+                    .keySkinImage(com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
+                        androidx.compose.ui.platform.LocalContext.current, "t9_side_rail", null, false))
             ) {
                 val showCandidates = controller.leftPanelState != T9InputController.LeftPanelState.IDLE
                 // 同一个音节可能有多个切分，左栏只在对应的选项变化时重组。
