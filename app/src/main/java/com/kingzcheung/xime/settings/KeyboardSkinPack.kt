@@ -182,7 +182,10 @@ object KeyboardSkinPack {
         SettingsPreferences.setEnterIconStyle(context, EnterIconStyle.fromId(doc.enterIcon))
         SettingsPreferences.setShiftIconStyle(context, ShiftIconStyle.fromId(doc.shiftIcon))
         SettingsPreferences.setKeyShape(context, KeyShape.fromId(doc.keyShape))
-        SettingsPreferences.setKeyFontStyle(context, KeyFontStyle.fromId(doc.keyFont))
+        val wantedFont = KeyFontStyle.fromId(doc.keyFont)
+        // 自定义字体文件不进皮肤包；本机没装就退回默认字体，不留一个选着「自定义」却没字体的状态。
+        SettingsPreferences.setKeyFontStyle(context,
+            if (wantedFont == KeyFontStyle.CUSTOM && CustomKeyFonts.family == null) KeyFontStyle.DEFAULT else wantedFont)
         SettingsPreferences.setPressEffectStyle(context, PressEffectStyle.fromId(doc.pressEffect))
         KeyStickers.replace(context, doc.keyStickers.mapNotNull { (key, value) ->
             KeySticker.fromId(value)?.let { key to it }

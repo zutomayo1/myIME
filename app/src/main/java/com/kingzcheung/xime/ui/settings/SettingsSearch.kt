@@ -382,7 +382,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("特殊键造型", theme, SettingsRoutes.Keycap, "特殊键 造型 空格 图案 猫爪 线条 回车图标 Shift 文字 轮廓 胶囊 圆角", section = "特殊键造型"),
         SettingsSearchEntry("按键贴纸", theme, SettingsRoutes.Keycap, "按键贴纸 贴纸 字母 星星 爱心 猫爪 小花 樱桃 逐键 贴图", section = "按键贴纸"),
         SettingsSearchEntry("按键配色", theme, SettingsRoutes.Keycap, "按键 配色 颜色 逐键 高亮 字母 红 橙 黄 绿 蓝 紫 粉 底色", section = "按键配色"),
-        SettingsSearchEntry("键帽字体", theme, SettingsRoutes.Keycap, "键帽 字体 字形 等宽 衬线 手写 默认 字型", section = "键帽字体"),
+        SettingsSearchEntry("键帽字体", theme, SettingsRoutes.Keycap, "键帽 字体 字形 等宽 衬线 手写 默认 自定义 导入 ttf otf 字型", section = "键帽字体"),
         SettingsSearchEntry("皮肤包", theme, SettingsRoutes.Keycap, "皮肤包 皮肤 导入 导出 分享 键帽 皮肤 zip 皮肤文件", section = "皮肤包"),
         SettingsSearchEntry("按键字号", theme, SettingsRoutes.Theme, "字号 字体 文字大小 按键文字 字体大小"),
         SettingsSearchEntry("盲打模式", theme, SettingsRoutes.Theme, "盲打 空白键帽 隐藏字母 数字 角标 按键文字 无字键盘"),

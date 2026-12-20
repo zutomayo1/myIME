@@ -78,6 +78,8 @@ object AppFonts {
         com.kingzcheung.xime.settings.KeyFontStyle.MONOSPACE -> FontFamily.Monospace
         com.kingzcheung.xime.settings.KeyFontStyle.SERIF -> FontFamily.Serif
         com.kingzcheung.xime.settings.KeyFontStyle.CURSIVE -> FontFamily.Cursive
+        com.kingzcheung.xime.settings.KeyFontStyle.CUSTOM ->
+            com.kingzcheung.xime.settings.CustomKeyFonts.family ?: _keyFontFamily ?: FontFamily.Default
     }
     /** 字根标签 FontFamily */
     val keyLabelFontFamily: FontFamily get() = _keyLabelFontFamily ?: chaiPuaFontFamily
