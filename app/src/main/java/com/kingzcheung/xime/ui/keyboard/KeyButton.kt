@@ -7,6 +7,7 @@ import com.kingzcheung.xime.ui.theme.keyCapMaterial
 import com.kingzcheung.xime.ui.theme.keyShape
 import com.kingzcheung.xime.ui.theme.isCapsule
 import com.kingzcheung.xime.ui.theme.specialKeyAccent
+import com.kingzcheung.xime.ui.theme.lookBuilderLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -247,6 +248,9 @@ fun KeyButton(
             .clip(keyClipShape)
             .pressableKeyFill(keyBackground, keyText, isHighlighted, directFill) { ownPressed || externalPressed }
             .keyCapMaterial(skin, keyCornerRadius, keyText, capsule = keyIsCapsule) { ownPressed || externalPressed }
+            .lookBuilderLayer(keyCornerRadius, keyIsCapsule,
+                com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,
+                keyText)
             .then(if (special) Modifier.specialKeyAccent(skin, keyCornerRadius,
                 com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,
                 capsule = keyIsCapsule) {
@@ -873,6 +877,10 @@ fun SwipeableKeyButton(
         skin, keyCornerRadius, if (frostedGlass.enabled) tintedTextColor else tintedText, capsule = keyIsCapsule) {
         shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
     }
+    val keyBuilderModifier = if (hexagonal) Modifier else Modifier.lookBuilderLayer(
+        keyCornerRadius, keyIsCapsule,
+        com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,
+        if (frostedGlass.enabled) tintedTextColor else tintedText)
     val specialAccentModifier = if (!special || hexagonal) Modifier else Modifier.specialKeyAccent(
         skin, keyCornerRadius,
         com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,
@@ -916,6 +924,7 @@ fun SwipeableKeyButton(
                 shiftHovered || slideHovered || (isPressed && !longPressShown && shiftTargets?.sliding != true)
             }
             .then(keyCapModifier)
+            .then(keyBuilderModifier)
             .then(specialAccentModifier),
                 // 键缝动效的长按进度：按这个键实际生效的那套手势算（角标长按、长按菜单、九键数字），没有长按就不画。
                 gapLightHoldMillis = effectiveActions.longPressDelayMillis(

@@ -37,6 +37,7 @@ internal fun KeycapStyleContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                     }
                 }
             }
+            item { LookBuilderSettings() }
             item {
                 val capsuleOutline = KeyboardSkins.current.outline == KeyCapOutline.CAPSULE
                 KeyShapePicker(KeyShapes.current, capsule = capsuleOutline,

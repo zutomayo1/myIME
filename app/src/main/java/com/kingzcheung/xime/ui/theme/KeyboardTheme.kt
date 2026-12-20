@@ -154,6 +154,7 @@ object KeyboardThemes {
         com.kingzcheung.xime.settings.KeyOverrides.load(context)
         com.kingzcheung.xime.settings.CustomKeyFonts.load(context)
         CustomColorTheme.load(context)
+        LookBuilder.load(context)
         configOverrides = KeysConfigHelper.loadColorSchemes(context).filterKeys {
             it != "858AdvanceColor"
         }
