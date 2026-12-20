@@ -29,12 +29,16 @@ import androidx.compose.ui.platform.LocalContext
  * Visual Style Builder：只在开启时叠一层可调的高光 / 边框 / 阴影 / 纹理，位于键帽底色/材质之上、文字之下。
  * 放在 .clip(keyClipShape) 之后调用，所以一切都在键帽轮廓内。
  */
-internal fun Modifier.lookBuilderLayer(radius: Dp, capsule: Boolean, accent: Color, foreground: Color): Modifier = composed {
+internal fun Modifier.lookBuilderLayer(radius: Dp, capsule: Boolean, accent: Color, foreground: Color,
+    allowKeyFill: Boolean = true, layersOverride: LookLayers? = null): Modifier = composed {
     val look = LookBuilder.current
-    if (!look.enabled) return@composed this
-    val layers = look.layers
+    val layers = layersOverride ?: run {
+        if (!look.enabled) return@composed this
+        look.layers
+    }
+    val wantedFill = if (allowKeyFill) layers.keyFill else LookKeyFill.NONE
     val context = LocalContext.current
-    val keyImage: ImageBitmap? = if (layers.keyFill == LookKeyFill.IMAGE && layers.hasKeyImage) {
+    val keyImage: ImageBitmap? = if (wantedFill == LookKeyFill.IMAGE && layers.hasKeyImage) {
         val file = LookBuilder.keyImageFile(context)
         remember(file.path, file.lastModified()) {
             if (file.isFile) runCatching { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }.getOrNull() else null
@@ -69,7 +73,7 @@ internal fun Modifier.lookBuilderLayer(radius: Dp, capsule: Boolean, accent: Col
         }
         val texture = layers.texture
         val textureColor = foreground.copy(alpha = layers.textureOpacity.coerceIn(0f, 0.5f))
-        val keyFill = layers.keyFill
+        val keyFill = wantedFill
         onDrawWithContent {
             clipPath(path) {
                 when (keyFill) {

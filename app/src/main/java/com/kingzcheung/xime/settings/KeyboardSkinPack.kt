@@ -88,7 +88,9 @@ data class SkinPackDocument(
  */
 object KeyboardSkinPack {
     const val FORMAT = "zuto-keyboard-skin"
-    const val VERSION = 1
+    /** v2 起带颜色主题 / 自定义字体 / 外观层；v1 旧包仍可读。 */
+    const val VERSION = 2
+    private const val LEGACY_VERSION = 1
     const val DEFAULT_NAME = "我的键帽皮肤"
     const val ENTRY_NAME = "skin.json"
     const val FONT_ENTRY = "keyfont.ttf"
@@ -105,7 +107,9 @@ object KeyboardSkinPack {
     fun decode(text: String): SkinPackDocument {
         val doc = json.decodeFromString(SkinPackDocument.serializer(), text)
         require(doc.format == FORMAT) { "不是 Zuto 键帽皮肤包（format=${doc.format}）" }
-        require(doc.version == VERSION) { "不支持这个皮肤包版本（v${doc.version}，需要 v$VERSION）" }
+        require(doc.version in LEGACY_VERSION..VERSION) {
+            "不支持这个皮肤包版本（v${doc.version}，支持 v$LEGACY_VERSION–v$VERSION）"
+        }
         require(doc.outline in KeyCapOutline.entries.map { it.id }) { "未知的键帽轮廓：${doc.outline}" }
         require(doc.material in KeyCapMaterial.entries.map { it.id }) { "未知的键帽材质：${doc.material}" }
         require(doc.visualStyle in VisualStyle.offered.map { it.id }) { "未知的视觉样式：${doc.visualStyle}" }

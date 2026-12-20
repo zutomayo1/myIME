@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +44,11 @@ import com.kingzcheung.xime.settings.KeyTint
 import com.kingzcheung.xime.settings.KeyTints
 import com.kingzcheung.xime.settings.PressEffectStyle
 import com.kingzcheung.xime.ui.i18n.Text
+import com.kingzcheung.xime.ui.keyboard.AppFonts
+import com.kingzcheung.xime.ui.keyboard.LocalKeyCornerRadius
+import com.kingzcheung.xime.ui.theme.KeyCapOutline
+import com.kingzcheung.xime.ui.theme.KeyboardSkins
+import com.kingzcheung.xime.ui.theme.LocalKeyboardPalette
 
 /**
  * 每键定制：一个 26 字母网格，点字母弹对话框单独改这个键的 轮廓 / 字体 / 按下动效 / 底色 / 贴纸；
@@ -127,6 +134,33 @@ private fun KeyPerKeyDialog(
         text = {
             Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // 实时预览：轮廓 / 字体 / 底色 / 贴纸的当前选择马上画在一颗样键上；按下动效仍需在键盘上按。
+                val previewDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+                val keyboard = LocalKeyboardPalette.current
+                val previewBase = tint?.background(previewDark) ?: keyboard?.key ?: MaterialTheme.colorScheme.surfaceContainerHigh
+                val previewInk = tint?.foreground(previewDark) ?: keyboard?.text ?: MaterialTheme.colorScheme.onSurface
+                val globalSkin = KeyboardSkins.current
+                val previewFont = AppFonts.keyFontFamilyFor(font ?: globalSkin.keyFont)
+                val previewSticker = sticker
+                val previewOverrideShape = shape
+                val globalRadius = LocalKeyCornerRadius.current
+                val previewShape = when (previewOverrideShape) {
+                    KeyOverrideShape.CAPSULE -> RoundedCornerShape(percent = 50)
+                    null -> if (globalSkin.outline == KeyCapOutline.CAPSULE) RoundedCornerShape(percent = 50)
+                        else RoundedCornerShape(globalRadius)
+                    else -> RoundedCornerShape(previewOverrideShape.shape!!.radius(globalRadius))
+                }
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(keyboard?.background ?: MaterialTheme.colorScheme.surface)
+                    .padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.width(76.dp).height(46.dp).clip(previewShape).background(previewBase),
+                        contentAlignment = Alignment.Center) {
+                        Text(letter.uppercase(), color = previewInk,
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = previewFont))
+                        if (previewSticker != null) Text(previewSticker.glyph, fontSize = 11.sp, lineHeight = 11.sp,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(2.dp))
+                    }
+                }
                 ChoiceGroup("轮廓", listOf<Pair<KeyOverrideShape?, String>>(null to "跟随") +
                     KeyOverrideShape.entries.map { it to it.title }, shape) { shape = it }
                 ChoiceGroup("字体", fontOptions, font) { font = it }

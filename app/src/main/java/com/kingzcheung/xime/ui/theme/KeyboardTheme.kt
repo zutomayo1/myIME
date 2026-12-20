@@ -132,10 +132,15 @@ object KeyboardThemes {
 
     /** 重新加载 xime.yaml/xime.custom.yaml 中的配色方案并更新缓存。 */
     fun reload(context: Context) {
-        VisualStyles.current = com.kingzcheung.xime.settings.SettingsPreferences.getVisualStyle(context)
+        LookBuilder.load(context)
+        // 优先级：外观层开启 → 它接管材质，原视觉样式/键帽材质让位（统一按原有外观 + 平面画）。
+        val layerOwnsMaterial = LookBuilder.current.enabled
+        VisualStyles.current = if (layerOwnsMaterial) VisualStyle.ORIGINAL
+            else com.kingzcheung.xime.settings.SettingsPreferences.getVisualStyle(context)
         KeyShapes.current = com.kingzcheung.xime.settings.SettingsPreferences.getKeyShape(context)
         // 材质和视觉样式是同一个「外观」选择（见 KEYBOARD_LOOKS）：视觉样式不是原有外观时，旧存的材质不叠加。
-        val keycapMaterial = if (VisualStyles.current == VisualStyle.ORIGINAL)
+        val keycapMaterial = if (layerOwnsMaterial) KeyCapMaterial.FLAT
+        else if (VisualStyles.current == VisualStyle.ORIGINAL)
             com.kingzcheung.xime.settings.SettingsPreferences.getKeyCapMaterial(context) else KeyCapMaterial.FLAT
         KeyboardSkins.apply(
             outline = com.kingzcheung.xime.settings.SettingsPreferences.getKeyCapOutline(context),
@@ -154,7 +159,6 @@ object KeyboardThemes {
         com.kingzcheung.xime.settings.KeyOverrides.load(context)
         com.kingzcheung.xime.settings.CustomKeyFonts.load(context)
         CustomColorTheme.load(context)
-        LookBuilder.load(context)
         configOverrides = KeysConfigHelper.loadColorSchemes(context).filterKeys {
             it != "858AdvanceColor"
         }

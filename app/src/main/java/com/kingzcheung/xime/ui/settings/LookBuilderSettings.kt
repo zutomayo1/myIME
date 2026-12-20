@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,7 +47,9 @@ import com.kingzcheung.xime.ui.theme.LookPresets
 import com.kingzcheung.xime.ui.theme.LookShadowDirection
 import com.kingzcheung.xime.ui.theme.LookTexture
 import com.kingzcheung.xime.ui.theme.KeyCapMaterial
+import com.kingzcheung.xime.ui.theme.LocalKeyboardPalette
 import com.kingzcheung.xime.ui.theme.VisualStyle
+import com.kingzcheung.xime.ui.theme.lookBuilderLayer
 import kotlin.math.roundToInt
 
 /**
@@ -63,12 +66,16 @@ internal fun LookBuilderSettings(onThemeChanged: () -> Unit = {}) {
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("叠在当前外观上", style = MaterialTheme.typography.bodyLarge)
-                    Text("可调高光 / 边框 / 阴影 / 纹理 / 键帽底",
+                    Text("开启后接管材质", style = MaterialTheme.typography.bodyLarge)
+                    Text("高光 / 边框 / 阴影 / 纹理 / 键帽底可调；原六种样式让位",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = look.enabled, onCheckedChange = { checked ->
                     LookBuilder.save(context, look.copy(enabled = checked))
+                    if (checked) changeAppearance(context, onThemeChanged) {
+                        SettingsPreferences.setVisualStyle(context, VisualStyle.ORIGINAL)
+                        SettingsPreferences.setKeyCapMaterial(context, KeyCapMaterial.FLAT)
+                    }
                 })
             }
             OutlinedButton(onClick = { showEditor = true }) { Text("编辑图层") }
@@ -108,6 +115,22 @@ private fun LookBuilderDialog(initial: BuiltLook, onThemeChanged: () -> Unit, on
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("启用", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Switch(checked = enabled, onCheckedChange = { enabled = it })
+                }
+                // 实时预览：三颗样键直接用这一版 draft layers 画；拖动滑块/换预设/换底色马上能看到。
+                val keyboard = LocalKeyboardPalette.current
+                val previewBg = keyboard?.background ?: MaterialTheme.colorScheme.surface
+                val previewKey = keyboard?.key ?: MaterialTheme.colorScheme.surfaceContainerHigh
+                val previewAccent = keyboard?.accent ?: MaterialTheme.colorScheme.primary
+                val previewInk = keyboard?.text ?: MaterialTheme.colorScheme.onSurface
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(previewBg).padding(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    listOf("A", "S", "D").forEach { label ->
+                        Box(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(10.dp)).background(previewKey)
+                            .lookBuilderLayer(10.dp, false, previewAccent, previewInk, allowKeyFill = true, layersOverride = layers),
+                            contentAlignment = Alignment.Center) {
+                            Text(label, color = previewInk, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
                 }
                 Text("配方预设", style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

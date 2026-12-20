@@ -34,6 +34,9 @@ internal fun KeycapStyleContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                     changeAppearance(context, onThemeChanged) {
                         SettingsPreferences.setKeyCapMaterial(context, material)
                         SettingsPreferences.setVisualStyle(context, style)
+                        // 六种原样式与自定义外观层互斥：选了原样式就关掉外观层。
+                        com.kingzcheung.xime.ui.theme.LookBuilder.save(context,
+                            com.kingzcheung.xime.ui.theme.LookBuilder.current.copy(enabled = false))
                     }
                 }
             }

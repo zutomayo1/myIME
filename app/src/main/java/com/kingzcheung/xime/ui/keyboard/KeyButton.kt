@@ -250,7 +250,7 @@ fun KeyButton(
             .keyCapMaterial(skin, keyCornerRadius, keyText, capsule = keyIsCapsule) { ownPressed || externalPressed }
             .lookBuilderLayer(keyCornerRadius, keyIsCapsule,
                 com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,
-                keyText)
+                keyText, allowKeyFill = keyTint == null)
             .then(if (special) Modifier.specialKeyAccent(skin, keyCornerRadius,
                 com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,
                 capsule = keyIsCapsule) {
@@ -880,7 +880,7 @@ fun SwipeableKeyButton(
     val keyBuilderModifier = if (hexagonal) Modifier else Modifier.lookBuilderLayer(
         keyCornerRadius, keyIsCapsule,
         com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,
-        if (frostedGlass.enabled) tintedTextColor else tintedText)
+        if (frostedGlass.enabled) tintedTextColor else tintedText, allowKeyFill = keyTint == null)
     val specialAccentModifier = if (!special || hexagonal) Modifier else Modifier.specialKeyAccent(
         skin, keyCornerRadius,
         com.kingzcheung.xime.ui.theme.LocalKeyboardPalette.current?.accent ?: MaterialTheme.colorScheme.primary,

@@ -54,6 +54,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -171,6 +173,7 @@ internal fun ColorThemeEditorContent(
         gradientDark = if (gradientMode == "gradient") gradientDark else emptyList(),
         backgroundOpacity = opacity,
     )
+    val previewScheme = CustomColorTheme.build(baseScheme, snapshot())
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -210,6 +213,7 @@ internal fun ColorThemeEditorContent(
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).settingsVerticalScroll().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ThemeDraftPreview(previewScheme, dark = mode == "dark")
             SettingsSection(title = "自定义配色") {
                 Column(Modifier.settingsSearchAnchor("自定义配色").fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -304,6 +308,65 @@ internal fun ColorThemeEditorContent(
                     gradientDark = list
                 }
                 pickedStop = null
+            }
+        }
+    }
+}
+
+/** 调色时即时反馈：背景（含渐变/不透明度）、候选栏、普通键、特殊键、强调键一眼就能看到。 */
+@Composable
+private fun ThemeDraftPreview(scheme: com.kingzcheung.xime.ui.theme.KeyboardColorScheme, dark: Boolean) {
+    val bg = if (dark) scheme.keyboardBgDark else scheme.keyboardBgLight
+    val key = if (dark) scheme.keyBgDark else scheme.keyBgLight
+    val ink = if (dark) scheme.keyTextColorDark else scheme.keyTextColorLight
+    val special = if (dark) scheme.specialKeyDark else scheme.specialKeyLight
+    val specialInk = if (dark) (scheme.specialKeyTextColorDark ?: scheme.accentDark)
+        else (scheme.specialKeyTextColorLight ?: scheme.accentLight)
+    val accent = if (dark) scheme.accentDark else scheme.accentLight
+    val candidateBg = if (dark) scheme.candidateBarBgDark else scheme.candidateBarBgLight
+    val candidateInk = if (dark) scheme.candidateTextColorDark else scheme.candidateTextColorLight
+    val selectedInk = if (dark) scheme.candidateSelectedTextColorDark else scheme.candidateSelectedTextColorLight
+
+    val bgConfig = scheme.keyboardBackground
+    val gradient = if (bgConfig?.type == "gradient")
+        (if (dark) bgConfig.colorsDark ?: bgConfig.colors else bgConfig.colors)?.map { Color(it.toInt()) }
+    else null
+    val brush: Brush = if (gradient != null && gradient.size >= 2) when (bgConfig?.angle ?: 0) {
+        0 -> Brush.horizontalGradient(gradient)
+        90 -> Brush.verticalGradient(gradient)
+        else -> Brush.linearGradient(gradient)
+    } else SolidColor(bg)
+
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(brush).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(candidateBg).padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("候选", color = candidateInk, style = MaterialTheme.typography.bodySmall)
+            Text("你好", color = selectedInk, style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.weight(1f))
+            Text("实时预览", color = candidateInk.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("A", "S", "D").forEach { label ->
+                Box(Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(8.dp)).background(key),
+                    contentAlignment = Alignment.Center) {
+                    Text(label, color = ink, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Box(Modifier.weight(1f).height(28.dp).clip(RoundedCornerShape(10.dp)).background(special),
+                contentAlignment = Alignment.Center) {
+                Text("123", color = specialInk, style = MaterialTheme.typography.labelMedium)
+            }
+            Box(Modifier.weight(1.5f).height(28.dp).clip(RoundedCornerShape(10.dp)).background(special),
+                contentAlignment = Alignment.Center) {
+                Text("拼音", color = specialInk, style = MaterialTheme.typography.labelMedium)
+            }
+            Box(Modifier.weight(1f).height(28.dp).clip(RoundedCornerShape(10.dp)).background(accent),
+                contentAlignment = Alignment.Center) {
+                Text("发送", color = if (accent.luminance() < 0.5f) Color.White else Color.Black,
+                    style = MaterialTheme.typography.labelMedium)
             }
         }
     }
