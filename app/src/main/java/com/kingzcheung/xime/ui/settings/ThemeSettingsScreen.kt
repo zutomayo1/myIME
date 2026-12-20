@@ -55,18 +55,36 @@ fun ThemeSettingsContent(
     onThemeChanged: () -> Unit = {},
     onOpenKeycap: () -> Unit = {},
     onOpenSkins: () -> Unit = {},
+    initialSubPage: String? = null,
 ) {
     var showIconSettings by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var showColorEditor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var showColorsBackground by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialSubPage == "colors_bg") }
+    var showDisplayText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialSubPage == "display_text") }
     val subPage = when {
         showIconSettings -> "icons"
         showColorEditor -> "colors"
+        showColorsBackground -> "colors_bg"
+        showDisplayText -> "display_text"
         else -> null
     }
-    SettingsSubPages(subPage, onBack = { showIconSettings = false; showColorEditor = false }) { shown ->
+    val closeSubPage: () -> Unit = {
+        if (showColorEditor && showColorsBackground) {
+            // 从「配色与背景」进的主题编辑器：返回时回到配色页，下一步才回主菜单。
+            showColorEditor = false
+        } else {
+            showIconSettings = false
+            showColorEditor = false
+            showColorsBackground = false
+            showDisplayText = false
+        }
+    }
+    SettingsSubPages(subPage, onBack = closeSubPage) { shown ->
         ThemeSettingsPage(shown, onBack, onThemeChanged, onOpenKeycap, onOpenSkins,
             openIcons = { showIconSettings = true }, openColors = { showColorEditor = true },
-            closeSubPage = { showIconSettings = false; showColorEditor = false })
+            openColorsBackground = { showColorsBackground = true },
+            openDisplayText = { showDisplayText = true },
+            closeSubPage = closeSubPage)
     }
 }
 
@@ -80,6 +98,8 @@ private fun ThemeSettingsPage(
     onOpenSkins: () -> Unit,
     openIcons: () -> Unit,
     openColors: () -> Unit,
+    openColorsBackground: () -> Unit,
+    openDisplayText: () -> Unit,
     closeSubPage: () -> Unit,
 ) {
     val viewModel: ThemeSettingsViewModel = viewModel()
@@ -127,7 +147,13 @@ private fun ThemeSettingsPage(
             viewModel.setColorTheme(com.kingzcheung.xime.ui.theme.CustomImageTheme.ID)
         } else viewModel.setColorTheme(theme.id)
     }
-    KeyboardSettingsScaffold("主题与外观", onBack, preview = previewTheme == null && !showGlassSettings) { modifier ->
+    val pageTitle = when (subPage) {
+        "colors_bg" -> "配色与背景"
+        "display_text" -> "键盘上显示的字"
+        else -> "主题与外观"
+    }
+    val pageBack: () -> Unit = if (subPage != null) closeSubPage else onBack
+    KeyboardSettingsScaffold(pageTitle, pageBack, preview = previewTheme == null && !showGlassSettings) { modifier ->
         val listState = rememberSettingsSearchListState()
         LazyColumn(
             state = listState,
@@ -136,6 +162,7 @@ private fun ThemeSettingsPage(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = keyboardPreviewContentPadding()
         ) {
+            if (subPage == null) {
             // 整套换皮放在页首：原来藏在「键帽外观」最底部，用户找不到。
             item {
                 SettingsSection(title = "整套外观") {
@@ -144,6 +171,15 @@ private fun ThemeSettingsPage(
                         onClick = onOpenSkins, showArrow = true)
                 }
             }
+            item {
+                SettingsSection(title = "配色与背景") {
+                    SettingsItem(icon = Icons.Outlined.BlurOn, title = "配色与背景",
+                        subtitle = "显示模式、配色方案、背景图片",
+                        onClick = openColorsBackground, showArrow = true)
+                }
+            }
+            }
+            if (subPage == "colors_bg") {
             item {
                 SettingsGroupTitle("显示模式")
             }
@@ -193,6 +229,8 @@ private fun ThemeSettingsPage(
                 }
             }
             
+            }
+            if (subPage == null) {
             item {
                 SettingsSection(title = "材质效果") {
                     // 开着玻璃却看不出模糊的两种情况直接写在这里（11-26 OPPO 用户：「玻璃效果不生效」）：
@@ -238,6 +276,8 @@ private fun ThemeSettingsPage(
                 }
             }
 
+            }
+            if (subPage == "colors_bg") {
             item {
                 SettingsGroupTitle(
                     "配色方案",
@@ -330,6 +370,8 @@ private fun ThemeSettingsPage(
                 })
             }
 
+            }
+            if (subPage == null) {
             // 键帽相关的材质、形状、字体、特殊键、贴纸和皮肤包收进「键帽外观」子页，本页只留一个入口。
             item {
                 SettingsSection(title = "键帽外观") {
@@ -338,7 +380,18 @@ private fun ThemeSettingsPage(
                         onClick = onOpenKeycap, showArrow = true)
                 }
             }
-            item { KeyboardAppearanceSettings() }
+            item {
+                SettingsSection(title = "键盘上显示的字") {
+                    SettingsItem(icon = Icons.Outlined.BlurOn, title = "字号与提示",
+                        subtitle = "按键字号、角标、点按气泡、底部圆角等",
+                        onClick = openDisplayText, showArrow = true)
+                }
+            }
+            }
+            if (subPage == "display_text") {
+                item { KeyboardAppearanceSettings() }
+            }
+            if (subPage == null) {
             item {
                 SettingsSection(title = "桌面图标") {
                     SettingsItem(icon = Icons.Outlined.Apps, title = "图标设置",
@@ -354,6 +407,7 @@ private fun ThemeSettingsPage(
                             onClick = { showResetDialog = true }, showArrow = true)
                     }
                 }
+            }
             }
         }
 

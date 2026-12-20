@@ -251,6 +251,24 @@ fun SettingsScreen(
                 onThemeChanged = onThemeChanged,
             )
         }
+        composable(SettingsRoutes.ThemeColors) {
+            ThemeSettingsContent(
+                onBack = { navController.popBackStack() },
+                onThemeChanged = onThemeChanged,
+                onOpenKeycap = { navController.navigate(SettingsRoutes.Keycap) },
+                onOpenSkins = { navController.navigate(SettingsRoutes.Skins) },
+                initialSubPage = "colors_bg",
+            )
+        }
+        composable(SettingsRoutes.ThemeDisplayText) {
+            ThemeSettingsContent(
+                onBack = { navController.popBackStack() },
+                onThemeChanged = onThemeChanged,
+                onOpenKeycap = { navController.navigate(SettingsRoutes.Keycap) },
+                onOpenSkins = { navController.navigate(SettingsRoutes.Skins) },
+                initialSubPage = "display_text",
+            )
+        }
         composable(SettingsRoutes.Skins) {
             SkinGalleryContent(
                 onBack = { navController.popBackStack() },

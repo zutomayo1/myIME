@@ -18,6 +18,8 @@ object SettingsRoutes {
     const val ModelMarketDetail = "model_market_detail/{modelId}"
     const val PluginDetail = "plugin_detail/{pluginId}"
     const val Theme = "theme"
+    const val ThemeColors = "theme_colors"
+    const val ThemeDisplayText = "theme_display_text"
     const val Keycap = "keycap_style"
     const val Skins = "skin_gallery"
     const val KeyEffect = "key_effect"
