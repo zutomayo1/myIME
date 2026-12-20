@@ -418,6 +418,8 @@ fun SwipeableKeyButton(
     ctrlShortcutLetter: Char? = null,
     isTypingKey: Boolean = letterGroup != null,
     special: Boolean = false,
+    /** 键帽位图只画背景、图标仍用原生矢量画（语言键的地球用它，避免被拉伸变形）。 */
+    showIconWithBitmap: Boolean = false,
 ) {
     val customLayout = LocalCustomLayout.current
     val letterGeometry = LocalLetterGeometry.current
@@ -990,7 +992,7 @@ fun SwipeableKeyButton(
             if (layoutMode == ButtonLayout.COMPACT) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     if (icon != null) {
-                        if (keyBitmap == null) {
+                        if (keyBitmap == null || showIconWithBitmap) {
                             Icon(
                                 painter = icon,
                                 contentDescription = text,
@@ -1065,7 +1067,7 @@ fun SwipeableKeyButton(
                 }
             } else {
                 if (icon != null) {
-                    if (keyBitmap == null) {
+                    if (keyBitmap == null || showIconWithBitmap) {
                         Icon(
                             painter = icon,
                             contentDescription = text,
