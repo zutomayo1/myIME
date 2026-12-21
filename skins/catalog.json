@@ -51,6 +51,27 @@
       ]
     },
     {
+      "id": "hand-doodle",
+      "name": "Hand Doodle",
+      "author": "我",
+      "version": "1.0",
+      "description": "手绘涂鸦：奶油纸张底、蜡笔配色、手绘墨线，带 9 个按键音。",
+      "size": 8520740,
+      "sha256": "bf92fe3774401d96909f8f152274b9c14e8e5944395660d9242c04344364ead0",
+      "chunks": [
+        "skins/packs/hand-doodle.part-00.bin",
+        "skins/packs/hand-doodle.part-01.bin",
+        "skins/packs/hand-doodle.part-02.bin",
+        "skins/packs/hand-doodle.part-03.bin",
+        "skins/packs/hand-doodle.part-04.bin",
+        "skins/packs/hand-doodle.part-05.bin",
+        "skins/packs/hand-doodle.part-06.bin",
+        "skins/packs/hand-doodle.part-07.bin",
+        "skins/packs/hand-doodle.part-08.bin",
+        "skins/packs/hand-doodle.part-09.bin"
+      ]
+    },
+    {
       "id": "orange-min",
       "name": "暖橘极简",
       "author": "我",

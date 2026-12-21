@@ -263,6 +263,7 @@ class FeedbackManager(private val context: Context) {
 
     private var keySoundStyle: String? = null
     private var soundCapturable = false
+    private var customStandardCursor = 0
 
     private fun readKeySoundStyle(): String? =
         SettingsPreferences.getPrefsPublic(context).getString(KEY_SOUND_STYLE, null)
@@ -363,9 +364,9 @@ class FeedbackManager(private val context: Context) {
             soundIds["qipao:delete"] = pool.load(context, R.raw.kb_qipao_delete, 1)
             soundIds["qipao:space"] = pool.load(context, R.raw.kb_qipao_space, 1)
             soundIds["qipao:enter"] = pool.load(context, R.raw.kb_qipao_enter, 1)
-            // 自定义音效包：用户导入到 files/key_sounds/custom/ 的四个 wav；缺的键位回退到经典 raw。
+            // 自定义音效包：基础四个 wav 必选，另可带普通键变体和 Shift/特殊/切语言音；缺的键位回退到同音色的 standard。
             val customDir = com.kingzcheung.xime.settings.CustomSoundPack.dir(context)
-            for (kind in listOf("standard", "delete", "space", "enter")) {
+            for (kind in com.kingzcheung.xime.settings.CustomSoundPack.ALL_KINDS) {
                 val f = java.io.File(customDir, "$kind.wav")
                 if (f.isFile) soundIds["custom:$kind"] = pool.load(f.absolutePath, 1)
             }
@@ -462,7 +463,15 @@ class FeedbackManager(private val context: Context) {
             if (soundIsStale(postedAt, android.os.SystemClock.uptimeMillis())) return@post
             if (capturable && runCatching { mutedForCapture(context, true) }.getOrDefault(false)) return@post
             val pool = soundPool ?: return@post
-            val soundId = soundIds["$style:$keyType"] ?: soundIds[keyType] ?: soundIds["standard"] ?: return@post
+            val soundId = soundIds["$style:$keyType"] ?: soundIds[keyType]
+                ?: soundIds["$style:standard"] ?: soundIds["standard"] ?: return@post
+            // 自定义音效支持 standard_2/standard_3：普通键按顺序轮换，避免连续敲击同一声。
+            val normalId = if (style == "custom" && keyType == "standard") {
+                val variants = listOf("custom:standard", "custom:standard_2", "custom:standard_3")
+                    .mapNotNull { soundIds[it] }
+                if (variants.size > 1) variants[customStandardCursor++ % variants.size] else null
+            } else null
+            val playId = normalId ?: soundId
             // 长按删除每 30 ms 连发一次：新的一下切断上一下删除音，避免多层叠成刺耳的嗡声。
             if (chokesPrevious(keyType)) lastDeleteStream.takeIf { it != 0 }?.let { pool.stop(it) }
             val rate: Float
@@ -482,7 +491,7 @@ class FeedbackManager(private val context: Context) {
                 rate = 1f
                 vol = volume
             }
-            val stream = pool.play(soundId, vol, vol, 1, 0, rate)
+            val stream = pool.play(playId, vol, vol, 1, 0, rate)
             if (chokesPrevious(keyType)) lastDeleteStream = stream
         }
     }

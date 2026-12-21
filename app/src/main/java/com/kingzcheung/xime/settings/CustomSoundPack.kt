@@ -20,6 +20,9 @@ object CustomSoundPack {
     const val VERSION_KEY = "key_sound_custom_version"
     const val NAME_KEY = "key_sound_custom_name"
     val KINDS = listOf("standard", "space", "enter", "delete")
+    // 皮肤音效可选的扩展：三个普通键变体 + Shift/特殊键/切换语言。旧的四文件音效包仍然有效。
+    val EXTRA_KINDS = listOf("standard_2", "standard_3", "shift", "special", "switch_lang")
+    val ALL_KINDS = KINDS + EXTRA_KINDS
 
     private const val MAX_FILE_BYTES = 1_500_000
     private const val MIN_MS = 20.0
@@ -51,13 +54,7 @@ object CustomSoundPack {
             while (entry != null) {
                 if (!entry.isDirectory) {
                     val base = entry.name.substringAfterLast('/').lowercase()
-                    val kind = when (base) {
-                        "standard.wav" -> "standard"
-                        "space.wav" -> "space"
-                        "enter.wav" -> "enter"
-                        "delete.wav" -> "delete"
-                        else -> null
-                    }
+                    val kind = ALL_KINDS.firstOrNull { "$it.wav" == base }
                     if (kind != null) {
                         val bytes = readLimited(zip, MAX_FILE_BYTES, base)
                         validatePcmWav(bytes, base)
@@ -74,7 +71,7 @@ object CustomSoundPack {
         val tmp = File(target.parentFile, "custom.tmp")
         tmp.deleteRecursively()
         require(tmp.mkdirs()) { "无法创建音效目录" }
-        KINDS.forEach { kind -> File(tmp, "$kind.wav").writeBytes(incoming.getValue(kind)) }
+        ALL_KINDS.forEach { kind -> incoming[kind]?.let { File(tmp, "$kind.wav").writeBytes(it) } }
         if (target.exists()) target.deleteRecursively()
         check(tmp.renameTo(target)) { "无法保存音效包" }
         SettingsPreferences.getPrefsPublic(context).edit()
@@ -100,7 +97,8 @@ object CustomSoundPack {
         dir.mkdirs()
         val out = File(dir, "$safe.zip")
         ZipOutputStream(out.outputStream().buffered()).use { zip ->
-            for (kind in KINDS) {
+            for (kind in ALL_KINDS) {
+                if (!file(context, kind).isFile) continue
                 zip.putNextEntry(java.util.zip.ZipEntry("$kind.wav"))
                 file(context, kind).inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
@@ -145,8 +143,10 @@ object CustomSoundPack {
     fun validateForSkin(files: Map<String, ByteArray>) {
         val missing = KINDS.filter { it !in files }
         require(missing.isEmpty()) { "缺少按键音效：${missing.joinToString("、") { "$it.wav" }}" }
-        KINDS.forEach { kind ->
-            val bytes = files.getValue(kind)
+        val unknown = files.keys.filter { it !in ALL_KINDS }
+        require(unknown.isEmpty()) { "未知按键音效：${unknown.joinToString("、")}" }
+        ALL_KINDS.forEach { kind ->
+            val bytes = files[kind] ?: return@forEach
             require(bytes.size <= MAX_FILE_BYTES) { "音效 $kind.wav 超过 1.5 MB" }
             validatePcmWav(bytes, "$kind.wav")
         }
@@ -159,7 +159,7 @@ object CustomSoundPack {
         val tmp = File(target.parentFile, "custom.tmp")
         tmp.deleteRecursively()
         require(tmp.mkdirs()) { "无法创建音效目录" }
-        KINDS.forEach { kind -> File(tmp, "$kind.wav").writeBytes(files.getValue(kind)) }
+        ALL_KINDS.forEach { kind -> files[kind]?.let { File(tmp, "$kind.wav").writeBytes(it) } }
         if (target.exists()) target.deleteRecursively()
         check(tmp.renameTo(target)) { "无法保存音效包" }
         SettingsPreferences.getPrefsPublic(context).edit()
@@ -171,7 +171,9 @@ object CustomSoundPack {
     /** 当前自定义音效的文件快照：导出当前皮肤、应用失败回滚用；没有完整包时 null。 */
     fun snapshot(context: Context): Pair<Map<String, ByteArray>, String>? {
         if (!exists(context)) return null
-        val files = KINDS.associateWith { kind -> file(context, kind).readBytes() }
+        val files = ALL_KINDS.mapNotNull { kind ->
+            file(context, kind).takeIf { it.isFile }?.let { kind to it.readBytes() }
+        }.toMap()
         return files to (name(context) ?: "自定义音效包")
     }
 }
