@@ -32,7 +32,9 @@ fun resolveKeyboardPalette(themeId: String, dark: Boolean): KeyboardPalette {
         accent = KeyboardThemes.getAccentColor(themeId, dark),
         function = resolvedSpecialKeyColor(KeyboardThemes.getRenderingScheme(themeId), dark,
             (if (dark) legacy.specialKeyBgColorDark else legacy.specialKeyBgColor)?.let(::color)),
-        functionText = if (dark) Color.White else KeyboardThemes.getSpecialKeyTextColor(themeId, false),
+        // 内置深色主题功能键沿用白字；带浅色皮肤的 custom_colors 则使用自己声明的深色字色。
+        functionText = if (dark && themeId != CustomColorTheme.ID) Color.White
+            else KeyboardThemes.getSpecialKeyTextColor(themeId, dark),
         enter = KeyboardThemes.getEnterKeyColor(themeId, dark),
         candidateText = KeyboardThemes.getCandidateTextColorOverride(themeId, dark)
             ?: color(if (dark) legacy.candidateTextColorDark else legacy.candidateTextColor),

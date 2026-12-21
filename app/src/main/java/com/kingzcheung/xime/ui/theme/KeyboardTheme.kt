@@ -599,7 +599,8 @@ object KeyboardThemes {
     private inline fun dynamicThemeColor(themeId: String, selector: (KeyboardColorScheme) -> Color): Color? {
         // 从状态化缓存查找以建立 Compose 订阅：缓存整体替换后 UI 自动重组
         val theme = themesCache.firstOrNull { it.id == themeId } ?: return null
-        if (!theme.isDynamic && !theme.useThemeColors) return null
+        // 自定义配色明确定义了浅/深两套颜色，但沿用旧 legacy 覆盖开关；它同样要读取自己的深色字色。
+        if (!theme.isDynamic && !theme.useThemeColors && themeId != CustomColorTheme.ID) return null
         return selector(theme)
     }
 
