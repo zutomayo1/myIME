@@ -314,6 +314,10 @@ object SkinPackages {
             }
             applyDoc(context, skin.doc, skin.fontBytes, skin.keyImageBytes, skin.manifest.assets, skin.assetBytes,
                 sounds = soundFiles, soundPackName = skin.manifest.name + " 音效")
+            // 新版本皮肤去掉了音效：清掉旧版随皮肤装上的那个自定义音效包，别让它继续留在音色列表里。
+            if (soundFiles.isEmpty() && CustomSoundPack.name(context) == skin.manifest.name + " 音效") {
+                CustomSoundPack.delete(context)
+            }
             skin.manifest.name
         } catch (e: Throwable) {
             runCatching {
