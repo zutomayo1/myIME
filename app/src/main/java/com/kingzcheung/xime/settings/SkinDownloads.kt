@@ -31,6 +31,12 @@ object SkinDownloads {
         "https://fastly.jsdelivr.net/gh/$REPO@$REF/",
         "https://api.github.com/repos/$REPO/contents/",
     )
+    // 目录很小、更新要快：优先 GitHub API（不被 CDN 缓存），失败再走 jsDelivr。
+    private val CATALOG_MIRRORS = listOf(
+        "https://api.github.com/repos/$REPO/contents/",
+        "https://testingcf.jsdelivr.net/gh/$REPO@$REF/",
+        "https://fastly.jsdelivr.net/gh/$REPO@$REF/",
+    )
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -43,7 +49,7 @@ object SkinDownloads {
 
     fun fetchCatalog(force: Boolean = false): List<RemoteSkin> {
         if (!force) cachedCatalog?.let { return it }
-        val root = JSONObject(String(fetchFile("skins/catalog.json"), Charsets.UTF_8))
+        val root = JSONObject(String(fetchFile("skins/catalog.json", CATALOG_MIRRORS), Charsets.UTF_8))
         val array = root.getJSONArray("skins")
         val result = ArrayList<RemoteSkin>(array.length())
         for (i in 0 until array.length()) {
@@ -79,9 +85,9 @@ object SkinDownloads {
         return bytes
     }
 
-    private fun fetchFile(path: String): ByteArray {
+    private fun fetchFile(path: String, mirrors: List<String> = MIRRORS): ByteArray {
         var lastError: Exception? = null
-        for (mirror in MIRRORS) {
+        for (mirror in mirrors) {
             val url = if (mirror.contains("api.github.com")) "${mirror}${path}?ref=$REF" else mirror + path
             val request = Request.Builder()
                 .url(url)
