@@ -1,0 +1,25 @@
+{
+  "format": "zuto-rime-enhance",
+  "version": 1,
+  "id": "rime-enhance",
+  "name": "增强词库",
+  "description": "扩展词库 + 腾讯词向量，装好后中文候选更全，首次部署稍慢。",
+  "size": 8704560,
+  "sha256": "547f3a68c065826664ea6f928a73e19c8f1d2dbf07a4f8bc406c1e61f0792343",
+  "chunks": [
+    "extras/rime-enhance/part-00.bin",
+    "extras/rime-enhance/part-01.bin",
+    "extras/rime-enhance/part-02.bin",
+    "extras/rime-enhance/part-03.bin",
+    "extras/rime-enhance/part-04.bin",
+    "extras/rime-enhance/part-05.bin",
+    "extras/rime-enhance/part-06.bin",
+    "extras/rime-enhance/part-07.bin",
+    "extras/rime-enhance/part-08.bin",
+    "extras/rime-enhance/part-09.bin"
+  ],
+  "files": [
+    "cn_dicts/ext.dict.yaml",
+    "cn_dicts/tencent.dict.yaml"
+  ]
+}

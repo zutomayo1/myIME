@@ -162,6 +162,7 @@ fun CellDictionarySettingsPanel(
                     }
                 }
             }
+            item(key = "rime-enhancement") { RimeEnhancementCard() }
             state.message?.let { message -> item(key = "message") {
                 Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
                     if (state.busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())

@@ -458,6 +458,8 @@ object RimeConfigHelper {
         ) { context.assets.open(it) }
         // 进共享日志：升级后第一次弹键盘慢时，看内置资源核对、替换用了多久。
         if (bundledChanged) FileLogger.w(TAG, "Bundled assets updated in ${android.os.SystemClock.elapsedRealtime() - bundledStartedAt}ms")
+        // 增强词库（扩展+腾讯）是可选下载：新包覆盖 rime_ice.dict.yaml 后，把用户启用过的 import 补回去。
+        com.kingzcheung.xime.settings.RimeEnhancement.reapplyIfEnabled(context)
         // 扩展汉字由设备的实际字体决定。只在系统或字表更新后重建，索引失败不能挡住输入法。
         try {
             val paint by lazy { android.graphics.Paint() }

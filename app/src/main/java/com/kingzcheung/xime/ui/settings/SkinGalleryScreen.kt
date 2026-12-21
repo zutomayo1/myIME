@@ -67,9 +67,9 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
     var remoteReload by remember { mutableIntStateOf(0) }
     val downloading = remember { mutableStateMapOf<String, String>() }
     LaunchedEffect(remoteReload) {
-        if (remoteSkins != null) return@LaunchedEffect
         remoteError = null
-        withContext(Dispatchers.IO) { runCatching { SkinDownloads.fetchCatalog() } }
+        val force = remoteReload > 0
+        withContext(Dispatchers.IO) { runCatching { SkinDownloads.fetchCatalog(context, force) } }
             .onSuccess { remoteSkins = it }
             .onFailure { remoteError = it.message ?: "网络错误" }
     }
@@ -142,7 +142,12 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                 Text("应用前会先验证全部字段与资源，失败会回滚原外观。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            item { GallerySectionTitle("在线下载") }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { GallerySectionTitle("在线下载") }
+                    TextButton(onClick = { remoteReload++ }) { Text("刷新列表") }
+                }
+            }
             val remote = remoteSkins
             if (remote == null) {
                 item {
@@ -183,11 +188,18 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                         TextButton(
                             enabled = state == null && !upToDate,
                             onClick = {
-                                downloading[skin.id] = "下载中…"
+                                downloading[skin.id] = "下载中 0%"
                                 scope.launch {
+                                    var lastPercent = -1
                                     val result = withContext(Dispatchers.IO) {
                                         runCatching {
-                                            val bytes = SkinDownloads.download(skin)
+                                            val bytes = SkinDownloads.download(skin) { done, total ->
+                                                val percent = if (total <= 0) 0 else (done * 100L / total).toInt()
+                                                if (percent != lastPercent) {
+                                                    lastPercent = percent
+                                                    scope.launch { downloading[skin.id] = "下载中 $percent%" }
+                                                }
+                                            }
                                             val parsed = SkinPackages.parse(context, bytes).getOrThrow()
                                             require(parsed.manifest.id == skin.id) { "皮肤目录与文件不一致" }
                                             SkinLibrary.save(context, parsed)
@@ -199,7 +211,7 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                                         reload++
                                         Toast.makeText(context, "已下载：${skin.name}", Toast.LENGTH_SHORT).show()
                                     }.onFailure {
-                                        Toast.makeText(context, "下载失败：${it.message ?: "请重试"}", Toast.LENGTH_LONG).show()
+                                        Toast.makeText(context, "下载失败：${it.message ?: "请重试"}，可再点一次重试", Toast.LENGTH_LONG).show()
                                     }
                                 }
                             },

@@ -118,8 +118,8 @@ android {
         // 按发布批次定号：兼容修复升 PATCH，兼容功能升 MINOR 并归零 PATCH。
         // 不兼容变更升 MAJOR；日常编辑不逐次升号。完整规则见 docs/packaging.md。
         // versionCode 是独立递增的交付序号；同批普通版与内置版共用。
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
 
         // Isolated Compose rendering on a local x86 emulator; ordinary device tests keep the full app.
@@ -250,6 +250,8 @@ android {
     // 九键长句重排已停用（t9_pinyin.schema.yaml），两种包都不再带这个模型；源文件只留给电脑回放对照。
     // Keep vocabulary and licenses; both editions offer the large grammar separately.
     androidResources.ignoreAssetsPatterns.add("t9_sentence.onnx")
+    // 增强词库（扩展 + 腾讯）走在线下载，不打进 APK；rime_ice.dict.yaml 里的 import 已在生成后去掉。
+    androidResources.ignoreAssetsPatterns.addAll(listOf("ext.dict.yaml", "tencent.dict.yaml"))
     // 拍照识别模型（约 21 MB）：轻量版用到时再下载（模型目录 ocr-ppocr-v5，国内魔搭、海外 GitHub）；
     // 带模型的完整版、老人包、朋友包照旧内置，不联网也能识别。
     if (providers.gradleProperty("bundleModels").orNull != "true")
@@ -316,6 +318,27 @@ android {
 }
 
 // 关于 › 更新内容：只打当前交付版本这一份 docs/<x.y.z>.md（与 release-notes 资源目录同名）。
+// 可选「增强词库」：雾凇扩展词库 + 腾讯词向量不再内置（约少 10 MB），由「词库 → 导入的词库」里按需下载。
+// 生成 rime_ice 后把这两行 import 去掉，基础词库仍随包；下载装好后由 RimeEnhancement 写回 import。
+val normalizeRimeEnhance by tasks.registering {
+    dependsOn("prepareChineseDictionaries")
+    // 每次都跑：源目录里的原版文件可能刚被 prepareChineseDictionaries 重新生成。
+    outputs.upToDateWhen { false }
+    doLast {
+        val root = layout.buildDirectory.dir("generated/chinese-assets/rime_ice").get().asFile
+        val dict = File(root, "rime_ice.dict.yaml")
+        if (dict.isFile) {
+            val text = dict.readText()
+            val filtered = text.lines().filterNot {
+                val t = it.trim()
+                t.startsWith("- cn_dicts/ext") || t.startsWith("- cn_dicts/tencent")
+            }.joinToString("\n")
+            if (filtered != text) dict.writeText(filtered)
+        }
+    }
+}
+tasks.matching { it.name == "prepareRimeManifest" }.configureEach { dependsOn(normalizeRimeEnhance) }
+
 val releaseNotesVersion = providers.gradleProperty("versionName").orNull
     ?.takeIf { it.matches(Regex("""\d+\.\d+\.\d+""")) }
     ?: android.defaultConfig.versionName

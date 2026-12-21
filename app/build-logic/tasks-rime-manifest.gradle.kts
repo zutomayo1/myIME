@@ -25,6 +25,8 @@ val prepareRimeManifest by tasks.registering {
             if (relative.endsWith(".md") || relative.startsWith("LICENSE") || relative.endsWith(".custom.yaml")) return@forEach
             // Optional layouts are installed only when missing; a user's edited schema stays theirs.
             if (assetRoot == "rime_ice" && relative in setOf("pinyin_qwjrtk.schema.yaml", "pinyin_cyletix10.schema.yaml", "pinyin_colemak.schema.yaml", "pinyin_typewise.schema.yaml")) return@forEach
+            // 可选增强词库：不打进 APK，由 RimeEnhancement 按需下载装进 rime 目录，不归 BundledRimeSync 管。
+            if (assetRoot == "rime_ice" && relative in setOf("cn_dicts/ext.dict.yaml", "cn_dicts/tencent.dict.yaml")) return@forEach
             val target = if (assetRoot == "rime_japanese" && relative.endsWith(".lua")) "lua/$relative" else relative
             val digest = MessageDigest.getInstance("SHA-256")
             source.inputStream().use { input ->
