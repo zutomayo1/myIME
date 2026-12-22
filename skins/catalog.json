@@ -3,6 +3,19 @@
   "version": 1,
   "skins": [
     {
+      "id": "astral-rose",
+      "name": "Astral Rose",
+      "author": "我",
+      "version": "1.0",
+      "description": "星穹花窗：深夜彩窗、金线卷草、四芒星与月牙，天体星图般的装饰键帽。",
+      "size": 1503267,
+      "sha256": "fef8b24803b8b31f497cf570401e30192234717c1bc6f7be8fc31f178d91ae87",
+      "chunks": [
+        "skins/packs/astral-rose.part-00.bin",
+        "skins/packs/astral-rose.part-01.bin"
+      ]
+    },
+    {
       "id": "brushed-metal",
       "name": "Brushed Metal",
       "author": "我",
