@@ -3,6 +3,26 @@
   "version": 1,
   "skins": [
     {
+      "id": "brushed-metal",
+      "name": "Brushed Metal",
+      "author": "我",
+      "version": "1.0",
+      "description": "拟物金属：银色拉丝键帽、深色金属底板与阳极蓝功能键。",
+      "size": 7529218,
+      "sha256": "e56eb65abc739100ba20ac058a86bbe8fded19bd9f34a5cf592952abe2d50a5b",
+      "chunks": [
+        "skins/packs/brushed-metal.part-00.bin",
+        "skins/packs/brushed-metal.part-01.bin",
+        "skins/packs/brushed-metal.part-02.bin",
+        "skins/packs/brushed-metal.part-03.bin",
+        "skins/packs/brushed-metal.part-04.bin",
+        "skins/packs/brushed-metal.part-05.bin",
+        "skins/packs/brushed-metal.part-06.bin",
+        "skins/packs/brushed-metal.part-07.bin",
+        "skins/packs/brushed-metal.part-08.bin"
+      ]
+    },
+    {
       "id": "chenwu-white",
       "name": "晨雾白",
       "author": "我",
@@ -128,6 +148,35 @@
         "skins/packs/qingci-tingyu.part-09.bin",
         "skins/packs/qingci-tingyu.part-10.bin",
         "skins/packs/qingci-tingyu.part-11.bin"
+      ]
+    },
+    {
+      "id": "retro-lcd",
+      "name": "Retro LCD",
+      "author": "我",
+      "version": "1.0",
+      "description": "复古液晶：灰绿四阶、像素点阵与硬边键帽，掌机液晶屏质感。",
+      "size": 203050,
+      "sha256": "3ba855d113497af7bb6986052696e4d8fac18e147884825e2b3715e698c27b06",
+      "chunks": [
+        "skins/packs/retro-lcd.part-00.bin"
+      ]
+    },
+    {
+      "id": "washi-ink",
+      "name": "Washi Ink",
+      "author": "我",
+      "version": "1.0",
+      "description": "和纸国风：宣纸质感键帽、毛笔墨线、朱红与靛青点缀，青海波纹底板。",
+      "size": 5108399,
+      "sha256": "bb6d4626089c55e7d04ef53db9c6e2b2a829c02ba502b75e60195742aa7c499e",
+      "chunks": [
+        "skins/packs/washi-ink.part-00.bin",
+        "skins/packs/washi-ink.part-01.bin",
+        "skins/packs/washi-ink.part-02.bin",
+        "skins/packs/washi-ink.part-03.bin",
+        "skins/packs/washi-ink.part-04.bin",
+        "skins/packs/washi-ink.part-05.bin"
       ]
     },
     {
