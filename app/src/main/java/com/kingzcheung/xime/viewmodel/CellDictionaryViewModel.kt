@@ -35,6 +35,10 @@ class CellDictionaryViewModel(application: Application) : AndroidViewModel(appli
     private val state = MutableStateFlow(CellDictionaryUiState())
     val uiState = state.asStateFlow()
 
+    /** 开关的保存排队写，下载、导入、应用等等它们写完再读，读到的一定是最后拨的样子。 */
+    // 必须写在 init 前面：Kotlin 按声明顺序初始化，init 里的 work() 首帧就要用 writes。
+    private val writes = Mutex()
+
     init {
         state.update { it.copy(autoUpdate = CellWordAutoUpdate.isEnabled(context)) }
         work("读取词库…", initially = true) { null }
@@ -48,9 +52,6 @@ class CellDictionaryViewModel(application: Application) : AndroidViewModel(appli
         CellWordAutoUpdate.setEnabled(context, enabled)
         state.update { it.copy(autoUpdate = enabled) }
     }
-
-    /** 开关的保存排队写，下载、导入、应用等等它们写完再读，读到的一定是最后拨的样子。 */
-    private val writes = Mutex()
 
     private fun work(message: String, initially: Boolean = false, action: suspend () -> String?) {
         if (state.value.busy && !initially) return
