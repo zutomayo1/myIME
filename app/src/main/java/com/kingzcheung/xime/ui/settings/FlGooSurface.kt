@@ -350,6 +350,8 @@ internal fun FlGooSegmented(
     modifier: Modifier = Modifier,
     style: FlGooStyle = FlGooStyle.Glass,
     enabled: Boolean = true,
+    enabledAt: (Int) -> Boolean = { true },
+    slotModifier: (Int) -> Modifier = { Modifier },
 ) {
     if (options.isEmpty()) return
     val count = options.size
@@ -414,9 +416,10 @@ internal fun FlGooSegmented(
         Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             options.forEachIndexed { index, label ->
                 val on = index == safeSelected
+                val itemEnabled = enabled && enabledAt(index)
                 val interaction = remember(index) { MutableInteractionSource() }
                 val labelColor = when {
-                    !enabled -> tokens.onSurfaceVariant.copy(alpha = 0.45f)
+                    !itemEnabled -> tokens.onSurfaceVariant.copy(alpha = 0.45f)
                     style == FlGooStyle.Tint && on -> tokens.onPrimary
                     on -> tokens.primary
                     else -> tokens.onSurfaceVariant
@@ -427,12 +430,13 @@ internal fun FlGooSegmented(
                         .fillMaxHeight()
                         .selectable(
                             selected = on,
-                            enabled = enabled,
+                            enabled = itemEnabled,
                             role = Role.Tab,
                             interactionSource = interaction,
                             indication = null,
                             onClick = { if (!on) onSelect(index) },
-                        ),
+                        )
+                        .then(slotModifier(index)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

@@ -466,7 +466,9 @@ internal fun FlGlassDock(
         ) {
             // 1) Backdrop 玻璃底栏（静态材质）
             Box(
-                modifier = Modifier.matchParentSize().backdropGlass(
+                modifier = Modifier.matchParentSize()
+                    .flGlassOptics(FlGlassOpticalSpec(dark = tokens.dark, energy = 0.74f, cornerRadius = 31.dp))
+                    .backdropGlass(
                     fill = tokens.nav,
                     dark = tokens.dark,
                     kind = BackdropGlassKind.Capsule,

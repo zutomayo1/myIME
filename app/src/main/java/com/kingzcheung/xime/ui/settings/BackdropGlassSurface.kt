@@ -159,13 +159,15 @@ internal fun Modifier.backdropGlass(
     configOverride: State<BackdropGlassConfig>? = null,
     floating: Boolean = false,
     tintAlphaBoost: Float = 1f,
+    backdropOverride: com.kyant.backdrop.Backdrop? = null,
 ): Modifier {
     val configState = configOverride ?: LocalBackdropGlassConfigState.current
     val config = configState.value.sanitized()
     val tokens = LocalSettingsTokens.current
     val intensity = tokens.glassIntensity.coerceIn(0.25f, 1.2f)
     val recipe = recipeOf(kind, dark)
-    val backdrop = rememberGlassBackdrop(dark, kind, intensity)
+    val generatedBackdrop = rememberGlassBackdrop(dark, kind, intensity)
+    val backdrop = backdropOverride ?: generatedBackdrop
     val shape: () -> Shape = remember(topStart, topEnd, bottomStart, bottomEnd) {
         {
             RoundedCornerShape(

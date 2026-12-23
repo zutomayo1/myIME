@@ -77,27 +77,16 @@ internal fun <T> SettingsSegmented(
     onSelect: (T) -> Unit,
 ) {
     if (options.isEmpty()) return
-    val colors = MaterialTheme.colorScheme
     val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
-    BackdropGlassTabs(
-        count = options.size,
+    // 正式分段控件改用 GooSurface：选中胶囊滑行时以粘液颈部拖尾，替代固定底色宝珠。
+    FlGooSegmented(
+        options = options.map(label),
         selected = selectedIndex,
-        onSelect = { index -> if (options[index] != selected) onSelect(options[index]) },
-        enabled = { enabled },
+        onSelect = { index -> if (options.getOrNull(index) != selected) onSelect(options[index]) },
         modifier = modifier.fillMaxWidth().height(46.dp).testTag(tag),
         slotModifier = { index -> Modifier.testTag("$tag:${key(options[index])}") },
-    ) { index ->
-        val on = options[index] == selected
-        Box(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-            Text(label(options[index]), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp,
-                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                color = when {
-                    !enabled -> colors.onSurface.copy(alpha = .38f)
-                    on -> colors.onSecondaryContainer
-                    else -> colors.onSurfaceVariant
-                })
-        }
-    }
+        enabled = enabled,
+    )
 }
 
 /**

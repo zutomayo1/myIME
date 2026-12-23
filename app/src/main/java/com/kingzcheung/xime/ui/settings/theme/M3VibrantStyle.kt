@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.ui.i18n.Text
 import com.kingzcheung.xime.ui.settings.BackdropGlassKind
 import com.kingzcheung.xime.ui.settings.backdropGlass
+import com.kingzcheung.xime.ui.settings.flGlassOptics
 
 /**
  * Material 3 Vibrant 色板：seed #2F7CF6，由 material-color-utilities 生成
@@ -210,6 +211,7 @@ internal class M3VibrantStyle : M3StyleBase() {
                             gradient.map { it.copy(alpha = if (tokens.dark) 0.26f else 0.16f) },
                         )
                     )
+                    .flGlassOptics(com.kingzcheung.xime.ui.settings.FlGlassOpticalSpec(dark = tokens.dark, energy = 0.72f, cornerRadius = 28.dp).tunedFor(100, tokens.glassIntensity))
                     .backdropGlass(fill = tokens.card, dark = tokens.dark, kind = BackdropGlassKind.Surface, corner = 28.dp)
                     .clip(shape)
                     .border(1.dp, tokens.cardBorder, shape)
@@ -290,6 +292,7 @@ internal class M3VibrantStyle : M3StyleBase() {
         val shape = RoundedCornerShape(tokens.cardCorner)
         Column(
             modifier = modifier
+                .flGlassOptics(com.kingzcheung.xime.ui.settings.FlGlassOpticalSpec(dark = tokens.dark, energy = 0.62f, cornerRadius = tokens.cardCorner).tunedFor(100, tokens.glassIntensity))
                 .backdropGlass(fill = tokens.card, dark = tokens.dark, kind = BackdropGlassKind.Surface, corner = tokens.cardCorner)
                 .clip(shape)
                 .border(1.dp, tokens.cardBorder, shape),
