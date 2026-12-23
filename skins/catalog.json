@@ -258,6 +258,76 @@
       ]
     },
     {
+      "id": "frosted-mist",
+      "name": "霜玻璃 · 雾蓝",
+      "author": "我",
+      "version": "1.0",
+      "description": "磨砂玻璃拟态雾蓝：冷雾渐变、边缘冷蓝内发光与底部柔影，中心柔光轻薄通透。",
+      "size": 9475966,
+      "sha256": "48286b70bdf1045a03ba6d0c197440ed56bdfa8dff1c0fe1aaa17e8fcf557680",
+      "chunks": [
+        "skins/packs/frosted-mist.part-00.bin",
+        "skins/packs/frosted-mist.part-01.bin",
+        "skins/packs/frosted-mist.part-02.bin",
+        "skins/packs/frosted-mist.part-03.bin",
+        "skins/packs/frosted-mist.part-04.bin",
+        "skins/packs/frosted-mist.part-05.bin",
+        "skins/packs/frosted-mist.part-06.bin",
+        "skins/packs/frosted-mist.part-07.bin",
+        "skins/packs/frosted-mist.part-08.bin",
+        "skins/packs/frosted-mist.part-09.bin",
+        "skins/packs/frosted-mist.part-10.bin"
+      ],
+      "preview": "skins/previews/frosted-mist.webp",
+      "tagline": "把清晨的冷雾玻璃覆在指尖：雾蓝铺底，柔光只在边缘若隐若现。",
+      "story": [
+        "整套键帽像用同一种磨砂玻璃压制：雾白里带着冷调，表面没有纹样，只有从左上斜落的柔光、停在中心的一小片反光，以及底部极轻的内阴影。字母键分别采用空白冷雾、左上柔光与中心微光几种光影版本，T9 键面也各有横向反光与中心柔光，于是光像沿着同一个方向掠过一整排微凉的玻璃。",
+        "底板是冷雾蓝，叠了一层起伏不到两个灰阶的细周期纹理，像雾在窗上均匀地呼吸。功能键换成更深的雾青，边缘透出一圈冷蓝内发光、底部压一点柔影，所以键帽更像嵌在冰凉的玻璃里而不是贴在表面；右下角的回车用雾蓝灰收住，白色折线在霜面上显得干净而轻。"
+      ],
+      "keywords": [
+        "磨砂玻璃",
+        "冷雾蓝",
+        "冷蓝内发光",
+        "轻薄通透"
+      ],
+      "highlights": [
+        {
+          "title": "只有光的磨砂键面",
+          "note": "斜向柔光、中心反光与极轻的底部内阴影，没有纹样；白色被雾化后仍保留玻璃的深浅。"
+        },
+        {
+          "title": "冷雾蓝底托起雾青键",
+          "note": "底板是低起伏的冷雾蓝细纹；功能键沉一档成雾青，靠边缘冷蓝内发光与底部柔影显出玻璃厚度。"
+        },
+        {
+          "title": "雾蓝回车收尾",
+          "note": "雾蓝灰键面搭配白色回车折线，在整片冷白里给视线一个轻而清晰的落点；深蓝灰字色让键字在柔光上依然清楚。"
+        }
+      ],
+      "palette": [
+        {
+          "hex": "#DDE5EC",
+          "name": "冷雾蓝底"
+        },
+        {
+          "hex": "#EEF0F4",
+          "name": "磨砂白键面"
+        },
+        {
+          "hex": "#C2D0DC",
+          "name": "雾青功能键"
+        },
+        {
+          "hex": "#A8BCCB",
+          "name": "雾蓝回车"
+        },
+        {
+          "hex": "#172D3D",
+          "name": "深蓝灰字"
+        }
+      ]
+    },
+    {
       "id": "graphite-mono",
       "name": "Graphite Mono",
       "author": "我",
@@ -700,6 +770,67 @@
         {
           "hex": "#262E24",
           "name": "墨绿像素线"
+        }
+      ]
+    },
+    {
+      "id": "terrazzo-ivory",
+      "name": "水磨石 · 米白",
+      "author": "我",
+      "version": "1.0",
+      "description": "全哑光暖白水磨石：灰蓝、燕麦、浅陶土与暖白石屑散落在键帽上，陶土色回车收尾，温润安静。",
+      "size": 1177581,
+      "sha256": "c327cae11cbf2ce0813da53806bc27e13ea85ea0c4037a916209dd9749f13a4b",
+      "chunks": [
+        "skins/packs/terrazzo-ivory.part-00.bin",
+        "skins/packs/terrazzo-ivory.part-01.bin"
+      ],
+      "preview": "skins/previews/terrazzo-ivory.webp",
+      "tagline": "把一块温润的水磨石磨成米白，让细碎的石屑在指尖下安静下来。",
+      "story": [
+        "米白并不等于空白。每枚键帽先铺一层从暖白浅入、再缓缓沉到暖灰的哑光渐变，然后把灰蓝、燕麦、浅陶土与暖白四色石屑嵌进去：有的像一小片云母，有的只是极细的砂点，大小不一、半透明叠色。三排字母键取自不同的随机分布，于是每一枚都像从同一块水磨石上切下，却没有两枚完全相同的纹路。",
+        "键与键之间是一整片均匀的暖灰米底，零星石屑像台面上散落的碎粒，让密集的颗粒有了呼吸的空隙。特殊键统一压暗一档，像同材质的磨砂边角；唯一鲜明的是陶土色回车，像在米白石材里嵌进一枚烧过的陶片，给安静的盘面留一个温热的落点。"
+      ],
+      "keywords": [
+        "哑光水磨石",
+        "四色石屑",
+        "陶土回车",
+        "温润米白"
+      ],
+      "highlights": [
+        {
+          "title": "细石屑键面",
+          "note": "灰蓝、燕麦、浅陶土与暖白四色石屑随机散落在米白柔渐变上，半透明叠色让颗粒细看有层次。"
+        },
+        {
+          "title": "全哑光暖灰底",
+          "note": "整盘以均匀的哑光暖灰米为底，只点缀稀疏细砂；特殊键再压暗一档，把上方带石屑的米白键帽安静地托出来。"
+        },
+        {
+          "title": "陶土回车点缀",
+          "note": "陶土色键面配白色回车折线，是整盘最暖也最醒目的一枚；低饱和的灰蓝字色则在每枚键上保持清晰。"
+        }
+      ],
+      "palette": [
+        {
+          "hex": "#F7F3EC",
+          "name": "米白键面"
+        },
+        {
+          "hex": "#D6A389",
+          "name": "陶土回车"
+        },
+        {
+          "hex": "#A6B8C6",
+          "name": "灰蓝石屑"
+        },
+        {
+          "hex": "#D6C9B1",
+          "name": "燕麦石屑"
+        },
+        {
+          "hex": "#C7A48E",
+          "name": "浅陶土屑"
         }
       ]
     },
