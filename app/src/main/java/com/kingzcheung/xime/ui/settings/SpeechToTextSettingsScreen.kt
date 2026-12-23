@@ -335,7 +335,7 @@ internal fun OnlineTextCorrectionSection(
                         else api.presets.firstOrNull { it.url == baseUrl }?.name ?: "自定义接口"
                     )
                 }
-                androidx.compose.material3.DropdownMenu(
+                DropdownMenu(
                     expanded = menu,
                     onDismissRequest = { menu = false },
                 ) {
@@ -492,7 +492,7 @@ internal fun OnlineSpeechApiSection(onUseLocalChanged: (Boolean) -> Unit = {}) {
                 androidx.compose.material3.OutlinedButton(onClick = { menu = true }, enabled = !testing) {
                     Text(if (custom) "自定义接口" else api.presets.firstOrNull { it.url == baseUrl }?.name ?: "自定义接口")
                 }
-                androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     api.presets.forEach { preset ->
                         androidx.compose.material3.DropdownMenuItem(text = { Text(preset.name) }, onClick = {
                             if (baseUrl != preset.url) { apiKey = ""; appId = "" }

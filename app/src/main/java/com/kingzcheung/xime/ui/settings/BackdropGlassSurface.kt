@@ -239,7 +239,7 @@ internal fun Modifier.backdropGlass(
                 }
             }
         },
-        shadow = if (floating && kind == BackdropGlassKind.Capsule) {
+        shadow = if (floating && (kind == BackdropGlassKind.Capsule || kind == BackdropGlassKind.Surface)) {
             {
                 Shadow(
                     radius = 20.dp,
