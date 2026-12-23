@@ -55,15 +55,21 @@ object SkinDownloads {
     private const val USER_AGENT = "ZutoIME/0.1.0"
     private const val CATALOG_TTL_MS = 10 * 60_000L
 
-    // jsDelivr CDN 在国内通常比 raw.githubusercontent 可达；两个节点互为备份，最后退回 GitHub contents API。
+    // jsDelivr CDN 在国内通常比 raw.githubusercontent 可达；两个 jsDelivr 节点、gcore、GitHub raw 互为备份，
+    // 最后退回 GitHub contents API。新上架皮肤的预览与分块都是新路径，不会命中分支上的旧缓存。
     private val MIRRORS = listOf(
         "https://testingcf.jsdelivr.net/gh/$REPO@$REF/",
         "https://fastly.jsdelivr.net/gh/$REPO@$REF/",
+        "https://gcore.jsdelivr.net/gh/$REPO@$REF/",
+        "https://raw.githubusercontent.com/$REPO/$REF/",
         "https://api.github.com/repos/$REPO/contents/",
     )
-    // 目录很小、更新要快：优先 GitHub API（不被 CDN 缓存），失败再走 jsDelivr。
+    // 目录很小、更新要快：优先 GitHub API（不被 CDN 缓存），失败再走 GitHub raw 与 gcore。
+    // testingcf / fastly 的 @branch 地址可能还缓存着上一次目录；它们只作最后兜底，放在能立即拿到新提交的源之后。
     private val CATALOG_MIRRORS = listOf(
         "https://api.github.com/repos/$REPO/contents/",
+        "https://raw.githubusercontent.com/$REPO/$REF/",
+        "https://gcore.jsdelivr.net/gh/$REPO@$REF/",
         "https://testingcf.jsdelivr.net/gh/$REPO@$REF/",
         "https://fastly.jsdelivr.net/gh/$REPO@$REF/",
     )
