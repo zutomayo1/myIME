@@ -2,6 +2,7 @@ package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,13 +37,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsStyle
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
-import com.qyin.liquidglass.compose.GlassTabs
 
 data class DockTabItem(val label: String, val icon: ImageVector)
 
 /**
  * 设置中心底部导航栏入口：读取当前风格并交给 [SettingsStyle.Dock] 绘制，
- * 具体材质（青音玻璃 / Miuix / Material / iOS）由风格实现提供。
+ * 具体材质（Backdrop 玻璃 / Miuix / Material / iOS）由风格实现提供。
  * 保留路由行为、测试标签与无障碍语义。
  */
 @Composable
@@ -63,7 +64,7 @@ internal fun LiquidGlassDock(
     )
 }
 
-/** 青音液态玻璃底栏（bar 62dp、左右 21dp、最大 360dp、图标 + 文字）。 */
+/** Backdrop 液态玻璃底栏（bar 62dp、左右 21dp、最大 360dp、图标 + 文字）。 */
 @Composable
 internal fun GlassDock(
     selected: Int,
@@ -74,48 +75,57 @@ internal fun GlassDock(
 ) {
     val tokens = LocalSettingsTokens.current
     val bottomMargin = maxOf(21.dp, bottomInset)
-    val style = rememberQyinStyle(accent = tokens.primary, foreground = tokens.onSurface)
     val shape = RoundedCornerShape(31.dp)
     Box(
         modifier = modifier.fillMaxWidth().padding(start = 21.dp, end = 21.dp, bottom = bottomMargin),
         contentAlignment = Alignment.Center,
     ) {
-        GlassTabs(
-            count = items.size,
-            selected = selected,
-            onSelect = onSelect,
+        Row(
             modifier = Modifier
                 .widthIn(max = 360.dp)
                 .fillMaxWidth()
                 .height(62.dp)
-                .shadow(
-                    elevation = 10.dp,
-                    shape = shape,
-                    clip = false,
-                    ambientColor = Color.Black.copy(alpha = if (tokens.dark) 0.42f else 0.14f),
-                    spotColor = Color.Black.copy(alpha = if (tokens.dark) 0.52f else 0.2f),
+                .backdropGlass(
+                    fill = tokens.nav,
+                    dark = tokens.dark,
+                    kind = BackdropGlassKind.Capsule,
+                    corner = 31.dp,
+                    floating = true,
+                    tintAlphaBoost = 1.08f,
                 )
+                .clip(shape)
+                .padding(4.dp)
                 .testTag("settings-dock"),
-            style = style,
-            backdrop = rememberQyinBackdrop(tokens.pageBackground),
-        ) { index ->
-            val item = items[index]
-            val on = index == selected
-            val color = if (on) tokens.primary else tokens.onSurfaceVariant
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.height(1.dp))
-                Text(
-                    item.label,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    color = color,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEachIndexed { index, item ->
+                val on = index == selected
+                val color = if (on) tokens.primary else tokens.onSurfaceVariant
+                val pill by animateColorAsState(
+                    targetValue = if (on) tokens.primary.copy(alpha = if (tokens.dark) 0.24f else 0.12f) else Color.Transparent,
+                    label = "backdrop-dock-selected",
                 )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(27.dp))
+                        .background(pill)
+                        .selectable(selected = on, onClick = { onSelect(index) }, role = Role.Tab),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        item.label,
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        color = color,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

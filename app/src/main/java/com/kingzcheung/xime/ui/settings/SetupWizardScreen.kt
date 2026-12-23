@@ -400,7 +400,7 @@ internal fun SetupWizardContent(
 @Composable
 private fun WizardButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
     val tokens = LocalSettingsTokens.current
-    QyinCapsuleButton(
+    BackdropCapsuleButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 46.dp),
@@ -416,7 +416,7 @@ private fun WizardButton(text: String, onClick: () -> Unit, enabled: Boolean = t
 @Composable
 private fun WizardOutlinedButton(text: String, onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
     val tokens = LocalSettingsTokens.current
-    QyinCapsuleButton(
+    BackdropCapsuleButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 46.dp),
@@ -480,8 +480,8 @@ private fun SetupCard(number: Int, title: String, complete: Boolean, state: Stri
                 val tileFill = if (complete) tokens.primaryContainer else tokens.secondaryContainer
                 Box(Modifier.size(38.dp)
                     .then(
-                        if (tokens.glassSurfaces) Modifier.qyinGlass(
-                            fill = tileFill, dark = tokens.dark, kind = QyinGlassKind.Tile, corner = tokens.tileCorner,
+                        if (tokens.glassSurfaces) Modifier.backdropGlass(
+                            fill = tileFill, dark = tokens.dark, kind = BackdropGlassKind.Tile, corner = tokens.tileCorner,
                         ) else Modifier.background(tileFill)
                     )
                     .clip(RoundedCornerShape(tokens.tileCorner)),
@@ -495,8 +495,8 @@ private fun SetupCard(number: Int, title: String, complete: Boolean, state: Stri
                 val statusFill = if (complete) tokens.primaryContainer else tokens.field
                 Box(Modifier
                     .then(
-                        if (tokens.glassSurfaces) Modifier.qyinGlass(
-                            fill = statusFill, dark = tokens.dark, kind = QyinGlassKind.Capsule, corner = tokens.fieldCorner,
+                        if (tokens.glassSurfaces) Modifier.backdropGlass(
+                            fill = statusFill, dark = tokens.dark, kind = BackdropGlassKind.Capsule, corner = tokens.fieldCorner,
                         ) else Modifier.background(statusFill)
                     )
                     .clip(RoundedCornerShape(tokens.fieldCorner))

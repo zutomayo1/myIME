@@ -55,7 +55,7 @@ SettingsComponents.kt     公共设置组件（分组、分隔线、行、开关
 | `HomeTopBar(listState, title)` | 首页顶栏（浮在内容上，不随滚动） | 不画 |
 | `TopBar(title, navigationIcon, actions, colors, scrollBehavior)` | 子页面顶栏 | Material3 `TopAppBar` |
 | `PageShell(title, onBack, actions, content)` | 顶栏 + 内容区 | Material3 Scaffold + `TopBar` |
-| `Switch(checked, onCheckedChange, modifier, enabled, colors)` | 开关 | 青音玻璃开关 |
+| `Switch(checked, onCheckedChange, modifier, enabled, colors)` | 开关 | Backdrop 玻璃开关 |
 | `Divider(modifier)` | 行间分隔线 | 内缩 64dp 发丝线 |
 | `GroupSurface(modifier, content)` | 一组设置项的容器 | `Surface(Card)` |
 | `SectionHeader(title, modifier)` | 分组标题 | 灰色小标题 |
@@ -93,19 +93,19 @@ SettingsComponents.kt     公共设置组件（分组、分隔线、行、开关
 
 ## 4. 玻璃材质的取舍（重要）
 
-- **真折射**（青音 AGSL RuntimeShader）只用在形状允许的地方：开关（`GlassSwitch`）与液态玻璃底栏
-  （`GlassTabs`）。这两处是真实折射。
-- **大面积表面**（卡片、搜索胶囊、图标砖、列表行）用 `qyinGlass` 轻量玻璃：半透明底色 + 方向性高光 +
-  斜向反光 + 亮边描边，背景按页面纯色近似，**不逐帧采样背后内容**。
-  原因：真折射需要逐帧采样背后的真实内容，而设置中心是纯色底 + 列表，视觉上几乎看不出差别，
-  代价却是每帧重采样（青音 `GlassLens` 对大面积还要按 1.65 倍放大采样）。
-  大卡片是当初定成「轻量玻璃」的**有意取舍**，不是没做完。
-- 青音 `GlassLens` 只能画圆角 = min(宽,高)/2 的胶囊/圆形，圆形以外的形状用不了真折射。
-- 玻璃参数（反光/透明度/磨砂/厚度/折射）由「液态玻璃效果」页调整，
-  走 `LocalQyinGlassConfigState`（正式）与 `LocalQyinGlassPreviewConfigState`（预览），
+- 设置中心的液态玻璃已统一换成 **Kyant Backdrop 1.0.6**（Apache-2.0，见 `docs/backdrop-liquid-glass.md`）。
+  键盘侧 `ui/theme/LiquidGlass.kt` 是另一套实现，不受设置风格影响。
+- **小面积交互件**（开关、胶囊按钮、分段、滑条、底栏、图标砖）用 `Modifier.backdropGlass(Capsule/Tile)`：
+  Backdrop 的 `colorControls → blur → lens`，色散固定关闭；透镜仅 Android 13+，低版本自动跳过。
+- **大面积表面**（卡片、弹层、列表行）用 `backdropGlass(Surface/Row)`：只做色彩校正、模糊、表面覆色与
+  Backdrop `Highlight`，不跑透镜。列表行用横向渐变，逐行衔接不出现斜纹。
+- 每块玻璃的底图是 `rememberCanvasBackdrop` 提供的受控冰蓝/淡紫柔光渐变，**不抓屏、不跨窗口**；
+  深色用低饱和石墨蓝/靛灰，避免整页发蓝发紫。这是为了跨子页一致与洁净度的取舍，不是实时模糊背后文字。
+- 玻璃参数（反光类型/高光/透明度/模糊/折射）由「液态玻璃效果」页调整，
+  走 `LocalBackdropGlassConfigState`（正式）与 `LocalBackdropGlassPreviewConfigState`（预览），
   拖动时只重绘预览区，松手才提交写偏好。
 
-许可：青音组件源码保留 MIT 头与版权声明（`app/src/main/java/com/qyin/liquidglass/`）。
+许可：Backdrop 以 Maven 依赖引入，Apache-2.0 全文与归属声明在 `app/src/main/assets/licenses/backdrop/`。
 
 ## 5. 性能规矩
 

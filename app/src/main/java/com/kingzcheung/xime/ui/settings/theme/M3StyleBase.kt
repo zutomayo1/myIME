@@ -11,8 +11,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import com.kingzcheung.xime.ui.settings.DockTabItem
 import com.kingzcheung.xime.ui.settings.GlassDock
-import com.kingzcheung.xime.ui.settings.QyinGlassKind
-import com.kingzcheung.xime.ui.settings.qyinGlass
+import com.kingzcheung.xime.ui.settings.BackdropGlassKind
+import com.kingzcheung.xime.ui.settings.backdropGlass
 
 /**
  * Material 3 系设置风格的公共基类：表面绘制统一按语义层级用 token 画，
@@ -47,7 +47,7 @@ internal abstract class M3StyleBase : SettingsStyle {
                     modifier = modifier.then(
                         if (t.glassSurfaces) {
                             Modifier
-                                .qyinGlass(fill = t.card, dark = t.dark, kind = QyinGlassKind.Surface, corner = t.cardCorner)
+                                .backdropGlass(fill = t.card, dark = t.dark, kind = BackdropGlassKind.Surface, corner = t.cardCorner)
                                 .clip(shape)
                         } else {
                             Modifier.clip(shape).background(t.card)
@@ -58,13 +58,13 @@ internal abstract class M3StyleBase : SettingsStyle {
             }
             SettingsSurfaceLevel.Field -> Box(
                 modifier = modifier
-                    .qyinGlass(fill = t.field, dark = t.dark, kind = QyinGlassKind.Capsule, corner = t.fieldCorner)
+                    .backdropGlass(fill = t.field, dark = t.dark, kind = BackdropGlassKind.Capsule, corner = t.fieldCorner)
                     .clip(RoundedCornerShape(t.fieldCorner)),
                 content = content,
             )
             SettingsSurfaceLevel.Inset -> Box(
                 modifier = modifier
-                    .qyinGlass(fill = t.inset, dark = t.dark, kind = QyinGlassKind.Tile, corner = t.tileCorner)
+                    .backdropGlass(fill = t.inset, dark = t.dark, kind = BackdropGlassKind.Tile, corner = t.tileCorner)
                     .clip(RoundedCornerShape(t.tileCorner)),
                 content = content,
             )
@@ -72,7 +72,7 @@ internal abstract class M3StyleBase : SettingsStyle {
                 val shape = RoundedCornerShape(t.navCorner)
                 Box(
                     modifier = modifier
-                        .qyinGlass(fill = t.nav, dark = t.dark, kind = QyinGlassKind.Surface, corner = t.navCorner)
+                        .backdropGlass(fill = t.nav, dark = t.dark, kind = BackdropGlassKind.Surface, corner = t.navCorner)
                         .clip(shape),
                     content = content,
                 )

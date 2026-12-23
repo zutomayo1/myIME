@@ -10,7 +10,7 @@ import com.kingzcheung.xime.ui.settings.theme.LocalSettingsStyle
 /**
  * 设置页里所有开关的统一入口：外观由当前风格决定
  * （见 [com.kingzcheung.xime.ui.settings.theme.SettingsStyle.Switch]）——
- * iOS 用绿色开关、Miuix 用蓝色胶囊、Material 用表达性开关，流光与素雅用青音玻璃开关。
+ * iOS 用绿色开关、Miuix 用蓝色胶囊、Material 用表达性开关，流光与素雅用 Backdrop 玻璃开关。
  *
  * [onCheckedChange] 为 null 表示只读开关；[colors] 只在风格没有自定义配色时生效。
  */

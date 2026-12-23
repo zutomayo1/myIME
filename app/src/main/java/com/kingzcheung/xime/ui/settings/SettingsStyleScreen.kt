@@ -159,9 +159,9 @@ private fun StylePreview(style: SettingsStyle, dark: Boolean, modifier: Modifier
                                 Box(
                                     Modifier
                                         .size(22.dp)
-                                        .qyinGlass(
+                                        .backdropGlass(
                                             fill = tokens.secondaryContainer, dark = tokens.dark,
-                                            kind = QyinGlassKind.Tile, corner = tokens.tileCorner.coerceAtMost(8.dp),
+                                            kind = BackdropGlassKind.Tile, corner = tokens.tileCorner.coerceAtMost(8.dp),
                                         )
                                         .clip(RoundedCornerShape(tokens.tileCorner.coerceAtMost(8.dp)))
                                 )
@@ -194,7 +194,7 @@ private fun StylePreview(style: SettingsStyle, dark: Boolean, modifier: Modifier
                                 Box(
                                     Modifier
                                         .size(12.dp)
-                                        .qyinGlass(fill = tokens.secondaryContainer, dark = tokens.dark, kind = QyinGlassKind.Tile, corner = 4.dp)
+                                        .backdropGlass(fill = tokens.secondaryContainer, dark = tokens.dark, kind = BackdropGlassKind.Tile, corner = 4.dp)
                                         .clip(RoundedCornerShape(4.dp))
                                 )
                             } else {

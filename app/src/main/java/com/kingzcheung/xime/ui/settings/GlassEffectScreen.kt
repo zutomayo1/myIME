@@ -25,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text as M3Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,18 +39,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kingzcheung.xime.settings.QyinGlassConfig
+import com.kingzcheung.xime.settings.BackdropGlassConfig
 import com.kingzcheung.xime.ui.i18n.Text
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
-import com.qyin.liquidglass.compose.GlassSlider
 import kotlin.math.roundToInt
 
-/** 设置中心「液态玻璃效果」：反光类型、透明度、磨砂、厚度、折射与按压手感，拖动即时预览、松手保存。 */
+/** 设置中心「液态玻璃效果」：Kyant Backdrop 的反光、通透、模糊、折射，拖动即时预览、松手保存。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassEffectContent(onBack: () -> Unit) {
-    val previewState = LocalQyinGlassPreviewConfigState.current
-    val applyGlass = LocalQyinGlassApply.current
+    val previewState = LocalBackdropGlassPreviewConfigState.current
+    val applyGlass = LocalBackdropGlassApply.current
     // 拖动中只改预览状态、不落盘；离开页面时把当前值保存一次，避免拖到一半返回丢值。
     DisposableEffect(previewState) { onDispose { applyGlass(previewState.value, true) } }
     Scaffold(
@@ -88,113 +86,61 @@ fun GlassEffectContent(onBack: () -> Unit) {
                 GlassFieldSlider(
                     configState = previewState,
                     apply = applyGlass,
-                    title = "透明度",
-                    detail = "越高越通透；100% 为标准覆盖，越低越接近实色",
-                    range = QyinGlassConfig.TRANSPARENCY_RANGE,
+                    title = "高光",
+                    detail = "边缘受光的强度；越高越亮，越低越克制",
+                    range = BackdropGlassConfig.HIGHLIGHT_RANGE,
                     default = 100,
-                    tag = "qyin-transparency",
+                    tag = "backdrop-highlight",
+                    searchKey = "高光",
+                    field = { it.highlightPercent },
+                    update = { config, value -> config.copy(highlightPercent = value) },
+                )
+                SettingsRowDivider()
+                GlassFieldSlider(
+                    configState = previewState,
+                    apply = applyGlass,
+                    title = "透明度",
+                    detail = "越高越通透，冰蓝与淡紫的柔光更明显；越低越接近实色",
+                    range = BackdropGlassConfig.TRANSPARENCY_RANGE,
+                    default = 100,
+                    tag = "backdrop-transparency",
                     searchKey = "透明度",
                     field = { it.transparencyPercent },
                     update = { config, value -> config.copy(transparencyPercent = value) },
                 )
-                SettingsRowDivider()
+            })
+            SettingsSection(title = "模糊与折射", searchKey = "液态玻璃模糊与折射", content = {
                 GlassFieldSlider(
                     configState = previewState,
                     apply = applyGlass,
-                    title = "磨砂",
-                    detail = "越高越朦胧、反光更散；越低越清脆，100% 为标准磨砂",
-                    range = QyinGlassConfig.FROST_RANGE,
+                    title = "模糊",
+                    detail = "越高越朦胧、底色越柔和；0% 不模糊，只保留清透的色调与高光",
+                    range = BackdropGlassConfig.BLUR_RANGE,
                     default = 100,
-                    tag = "qyin-frost",
-                    searchKey = "磨砂",
-                    field = { it.frostPercent },
-                    update = { config, value -> config.copy(frostPercent = value) },
-                )
-                SettingsRowDivider()
-                GlassFieldSlider(
-                    configState = previewState,
-                    apply = applyGlass,
-                    title = "厚度",
-                    detail = "玻璃边缘的弯曲与纵深；100% 为标准厚度",
-                    range = QyinGlassConfig.THICKNESS_RANGE,
-                    default = 100,
-                    tag = "qyin-thickness",
-                    searchKey = "厚度",
-                    field = { it.thicknessPercent },
-                    update = { config, value -> config.copy(thicknessPercent = value) },
+                    tag = "backdrop-blur",
+                    searchKey = "模糊",
+                    field = { it.blurPercent },
+                    update = { config, value -> config.copy(blurPercent = value) },
                 )
                 SettingsRowDivider()
                 GlassFieldSlider(
                     configState = previewState,
                     apply = applyGlass,
                     title = "折射",
-                    detail = "高光与斜向反光带的强度；100% 为标准折射",
-                    range = QyinGlassConfig.REFRACTION_RANGE,
-                    default = 100,
-                    tag = "qyin-refraction",
+                    detail = "作用于胶囊、按钮、开关与图标砖；卡片和列表行只用模糊与高光",
+                    range = BackdropGlassConfig.REFRACTION_RANGE,
+                    default = 60,
+                    tag = "backdrop-refraction",
                     searchKey = "折射",
                     field = { it.refractionPercent },
                     update = { config, value -> config.copy(refractionPercent = value) },
                 )
             })
-            SettingsSection(title = "按压手感", searchKey = "液态玻璃按压手感", content = {
-                GlassFieldSlider(
-                    configState = previewState,
-                    apply = applyGlass,
-                    title = "弹性",
-                    detail = "按钮回弹的 Q 弹程度，100% 为标准值",
-                    range = QyinGlassConfig.FEEL_RANGE,
-                    default = 100,
-                    tag = "qyin-elasticity",
-                    searchKey = "弹性",
-                    field = { it.elasticityPercent },
-                    update = { config, value -> config.copy(elasticityPercent = value) },
-                )
-                SettingsRowDivider()
-                GlassFieldSlider(
-                    configState = previewState,
-                    apply = applyGlass,
-                    title = "拉伸",
-                    detail = "拖动时的形变幅度，100% 为标准值",
-                    range = QyinGlassConfig.FEEL_RANGE,
-                    default = 100,
-                    tag = "qyin-stretch",
-                    searchKey = "拉伸",
-                    field = { it.stretchPercent },
-                    update = { config, value -> config.copy(stretchPercent = value) },
-                )
-                SettingsRowDivider()
-                GlassFieldSlider(
-                    configState = previewState,
-                    apply = applyGlass,
-                    title = "跟随",
-                    detail = "按钮跟随手指的紧密程度，100% 为标准值",
-                    range = QyinGlassConfig.FEEL_RANGE,
-                    default = 100,
-                    tag = "qyin-follow",
-                    searchKey = "跟随",
-                    field = { it.followPercent },
-                    update = { config, value -> config.copy(followPercent = value) },
-                )
-                SettingsRowDivider()
-                GlassFieldSlider(
-                    configState = previewState,
-                    apply = applyGlass,
-                    title = "回弹",
-                    detail = "松手后回正的速度，越大越慢，100% 为标准值",
-                    range = QyinGlassConfig.FEEL_RANGE,
-                    default = 100,
-                    tag = "qyin-release",
-                    searchKey = "回弹",
-                    field = { it.releasePercent },
-                    update = { config, value -> config.copy(releasePercent = value) },
-                )
-            })
             SettingsSection(title = "重置", searchKey = "液态玻璃恢复默认", content = {
                 Box(Modifier.fillMaxWidth().padding(16.dp)) {
-                    QyinCapsuleButton(
-                        onClick = { applyGlass(QyinGlassConfig(), true) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("qyin-glass-reset"),
+                    BackdropCapsuleButton(
+                        onClick = { applyGlass(BackdropGlassConfig(), true) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("backdrop-glass-reset"),
                         accent = MaterialTheme.colorScheme.primary,
                         foreground = MaterialTheme.colorScheme.onSurface,
                         backdropColor = LocalSettingsTokens.current.card,
@@ -203,14 +149,14 @@ fun GlassEffectContent(onBack: () -> Unit) {
                     }
                 }
             })
-            SettingsNote("只改设置中心的液态玻璃效果，键盘皮肤在「主题与外观」里设置。拖动即时预览，松手保存；「按压手感」影响底栏、开关、分段和按钮。")
+            SettingsNote("只改设置中心的液态玻璃效果（Kyant Backdrop），键盘皮肤仍在「主题与外观」里设置。拖动即时预览，松手保存；色散固定关闭，避免彩色毛边。折射透镜需 Android 13 及以上，较低版本自动使用模糊与高光。")
         }
     }
 }
 
 @Composable
 private fun GlassEffectPreview(
-    previewState: State<QyinGlassConfig>,
+    previewState: State<BackdropGlassConfig>,
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalSettingsTokens.current
@@ -229,7 +175,13 @@ private fun GlassEffectPreview(
                 Modifier
                     .fillMaxWidth()
                     .height(44.dp)
-                    .qyinGlass(fill = tokens.inset, dark = tokens.dark, kind = QyinGlassKind.Capsule, corner = 22.dp, configOverride = previewState)
+                    .backdropGlass(
+                        fill = tokens.inset,
+                        dark = tokens.dark,
+                        kind = BackdropGlassKind.Capsule,
+                        corner = 22.dp,
+                        configOverride = previewState,
+                    )
                     .clip(RoundedCornerShape(22.dp))
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -250,7 +202,13 @@ private fun GlassEffectPreview(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .qyinGlass(fill = tokens.card, dark = tokens.dark, kind = QyinGlassKind.Surface, corner = tokens.cardCorner, configOverride = previewState)
+                    .backdropGlass(
+                        fill = tokens.card,
+                        dark = tokens.dark,
+                        kind = BackdropGlassKind.Surface,
+                        corner = tokens.cardCorner,
+                        configOverride = previewState,
+                    )
                     .clip(RoundedCornerShape(tokens.cardCorner))
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -258,10 +216,10 @@ private fun GlassEffectPreview(
                 Box(
                     modifier = Modifier
                         .size(tokens.iconTileSize)
-                        .qyinGlass(
+                        .backdropGlass(
                             fill = tokens.secondaryContainer,
                             dark = tokens.dark,
-                            kind = QyinGlassKind.Tile,
+                            kind = BackdropGlassKind.Tile,
                             corner = tokens.tileCorner,
                             configOverride = previewState,
                         )
@@ -289,14 +247,19 @@ private fun GlassEffectPreview(
                     )
                 }
             }
+            BackdropGlassSwitch(
+                checked = true,
+                onCheckedChange = {},
+                colors = settingsSwitchColors(),
+            )
         }
     }
 }
 
 @Composable
 private fun ReflectionSettingsRow(
-    configState: State<QyinGlassConfig>,
-    apply: (QyinGlassConfig, Boolean) -> Unit,
+    configState: State<BackdropGlassConfig>,
+    apply: (BackdropGlassConfig, Boolean) -> Unit,
 ) {
     val reflection by remember(configState) { derivedStateOf { configState.value.reflection } }
     SettingsChoiceRow(
@@ -305,10 +268,10 @@ private fun ReflectionSettingsRow(
         searchKey = "反光类型",
     ) {
         SettingsSegmented(
-            options = QyinGlassConfig.REFLECTIONS,
+            options = BackdropGlassConfig.REFLECTIONS,
             selected = reflection,
             label = ::reflectionLabel,
-            tag = "qyin-reflection",
+            tag = "backdrop-reflection",
             key = { it },
         ) { next -> apply(configState.value.copy(reflection = next), true) }
     }
@@ -316,16 +279,16 @@ private fun ReflectionSettingsRow(
 
 @Composable
 private fun GlassFieldSlider(
-    configState: State<QyinGlassConfig>,
-    apply: (QyinGlassConfig, Boolean) -> Unit,
+    configState: State<BackdropGlassConfig>,
+    apply: (BackdropGlassConfig, Boolean) -> Unit,
     title: String,
     detail: String,
     range: IntRange,
     default: Int,
     tag: String,
     searchKey: String,
-    field: (QyinGlassConfig) -> Int,
-    update: (QyinGlassConfig, Int) -> QyinGlassConfig,
+    field: (BackdropGlassConfig) -> Int,
+    update: (BackdropGlassConfig, Int) -> BackdropGlassConfig,
 ) {
     val value by remember(configState, field) { derivedStateOf { field(configState.value) } }
     Column(
@@ -356,7 +319,7 @@ private fun GlassFieldSlider(
                 modifier = Modifier.testTag("$tag:value"),
             )
         }
-        GlassQyinSlider(
+        BackdropGlassSlider(
             value = value.toFloat().coerceIn(range.first.toFloat(), range.last.toFloat()),
             onValueChange = { raw ->
                 val next = raw.roundToInt().coerceIn(range.first, range.last)
@@ -367,43 +330,19 @@ private fun GlassFieldSlider(
                 apply(update(configState.value, next), true)
             },
             valueRange = range.first.toFloat()..range.last.toFloat(),
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            tag = tag,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag(tag),
         )
     }
 }
 
-@Composable
-private fun GlassQyinSlider(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    onCommit: (Float) -> Unit,
-    valueRange: ClosedFloatingPointRange<Float>,
-    modifier: Modifier,
-    tag: String,
-) {
-    val tokens = LocalSettingsTokens.current
-    val style = rememberQyinStyle(accent = MaterialTheme.colorScheme.primary, foreground = MaterialTheme.colorScheme.onSurface)
-    val backdrop = rememberQyinBackdrop(tokens.card)
-    GlassSlider(
-        value = value,
-        onValueChange = onValueChange,
-        onCommit = onCommit,
-        valueRange = valueRange,
-        modifier = modifier.testTag(tag),
-        style = style,
-        backdrop = backdrop,
-    )
-}
-
 private fun reflectionLabel(id: String): String = when (id) {
-    QyinGlassConfig.REFLECTION_SOFT -> "柔和"
-    QyinGlassConfig.REFLECTION_SUBTLE -> "微光"
-    else -> "晶莹"
+    BackdropGlassConfig.REFLECTION_CRYSTAL -> "通透"
+    BackdropGlassConfig.REFLECTION_SUBTLE -> "微光"
+    else -> "柔光"
 }
 
 private fun reflectionDetail(id: String): String = when (id) {
-    QyinGlassConfig.REFLECTION_SOFT -> "亮边弱化、略带环境色，日常最耐看"
-    QyinGlassConfig.REFLECTION_SUBTLE -> "暗部少泛白，只留一圈细光，适合深色"
-    else -> "明亮方向性高光，玻璃更通透醒目"
+    BackdropGlassConfig.REFLECTION_CRYSTAL -> "方向性高光更明亮，玻璃层次更鲜明"
+    BackdropGlassConfig.REFLECTION_SUBTLE -> "只留极细一圈亮边，深色下更克制"
+    else -> "环境柔光，边缘过渡均匀，默认最耐看"
 }

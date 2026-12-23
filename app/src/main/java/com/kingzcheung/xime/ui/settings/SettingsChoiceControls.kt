@@ -36,9 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.ui.i18n.Text
-import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
-import com.qyin.liquidglass.compose.GlassSlider
-import com.qyin.liquidglass.compose.GlassTabs
 import kotlin.math.roundToInt
 
 /**
@@ -81,17 +78,13 @@ internal fun <T> SettingsSegmented(
 ) {
     if (options.isEmpty()) return
     val colors = MaterialTheme.colorScheme
-    val tokens = LocalSettingsTokens.current
     val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
-    val style = rememberQyinStyle(accent = colors.primary, foreground = colors.onSurface)
-    GlassTabs(
+    BackdropGlassTabs(
         count = options.size,
         selected = selectedIndex,
         onSelect = { index -> if (options[index] != selected) onSelect(options[index]) },
         enabled = { enabled },
         modifier = modifier.fillMaxWidth().height(46.dp).testTag(tag),
-        style = style,
-        backdrop = rememberQyinBackdrop(tokens.card),
         slotModifier = { index -> Modifier.testTag("$tag:${key(options[index])}") },
     ) { index ->
         val on = options[index] == selected
@@ -129,14 +122,10 @@ internal fun <T> SettingsStepSlider(
     val currentOptions by rememberUpdatedState(options)
     val currentOnChange by rememberUpdatedState(onChange)
     val currentOnCommit by rememberUpdatedState(onCommit)
-    val colors = MaterialTheme.colorScheme
-    val tokens = LocalSettingsTokens.current
-    val style = rememberQyinStyle(accent = colors.primary, foreground = colors.onSurface)
-    val backdrop = rememberQyinBackdrop(tokens.card)
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             start()
-            GlassSlider(
+            BackdropGlassSlider(
                 value = index.toFloat(),
                 onValueChange = { raw ->
                     if (currentOptions.isNotEmpty()) {
@@ -153,8 +142,6 @@ internal fun <T> SettingsStepSlider(
                 valueRange = 0f..last.toFloat(),
                 steps = (options.size - 2).coerceAtLeast(0),
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp).testTag(tag),
-                style = style,
-                backdrop = backdrop,
             )
             end()
         }

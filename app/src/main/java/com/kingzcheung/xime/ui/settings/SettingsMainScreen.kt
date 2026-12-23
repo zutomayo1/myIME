@@ -539,7 +539,7 @@ fun SettingsMainTabsContent(
                             SettingsHomeEntry(
                                 icon = Icons.Outlined.BlurOn,
                                 title = "液态玻璃效果",
-                                subtitle = "反光、透明度、磨砂、厚度手感",
+                                subtitle = "反光、高光、模糊与折射",
                                 onClick = { onNavigateToRoute(SettingsRoutes.GlassEffect) },
                                 showArrow = true,
                                 searchKey = "液态玻璃效果",

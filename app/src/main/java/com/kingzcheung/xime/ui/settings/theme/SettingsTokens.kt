@@ -78,7 +78,7 @@ data class SettingsTokens(
     val rowSubtitleWeight: FontWeight = FontWeight.Normal,
     val valueWeight: FontWeight = FontWeight.Medium,
 
-    // 组件外观（默认沿用青音玻璃套装，新风格按需覆盖）
+    // 组件外观（默认沿用 Backdrop 玻璃套装，新风格按需覆盖）
     val glassSurfaces: Boolean = true,
     val iconTile: Boolean = true,
     val searchFieldTextSize: Float = 15f,

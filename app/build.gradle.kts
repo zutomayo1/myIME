@@ -118,8 +118,8 @@ android {
         // 按发布批次定号：兼容修复升 PATCH，兼容功能升 MINOR 并归零 PATCH。
         // 不兼容变更升 MAJOR；日常编辑不逐次升号。完整规则见 docs/packaging.md。
         // versionCode 是独立递增的交付序号；同批普通版与内置版共用。
-        versionCode = 5
-        versionName = "0.4.1"
+versionCode = 6
+versionName = "0.4.2"
 
 
         // Isolated Compose rendering on a local x86 emulator; ordinary device tests keep the full app.
@@ -411,6 +411,10 @@ dependencies {
 
     // Coil (Image Loading)
     implementation(libs.coil)
+    // 设置中心液态玻璃：Kyant Backdrop（Apache-2.0），只用于设置页的 Compose 表面，键盘侧 LiquidGlass 不变。
+    // 固定在 1.0.6：2.0.x 的 AAR 要求 compileSdk 37，而当前 AGP 9.1 最高配 compileSdk 36；
+    // 1.0.6 直接面向 AndroidX Compose 1.10.3（本工程解析到 1.11.4），不会引入 JetBrains Compose 平行发行线。
+    implementation("io.github.kyant0:backdrop:1.0.6")
 
     // OkHttp for WebSocket and model download
     implementation("com.squareup.okhttp3:okhttp:5.4.0")

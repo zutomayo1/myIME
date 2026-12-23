@@ -113,8 +113,8 @@ internal fun SettingsGroupRow(index: Int, count: Int, modifier: Modifier = Modif
         modifier.fillMaxWidth().then(
             if (tokens.glassSurfaces) {
                 Modifier
-                    .qyinGlass(
-                        fill = tokens.card, dark = tokens.dark, kind = QyinGlassKind.Row,
+                    .backdropGlass(
+                        fill = tokens.card, dark = tokens.dark, kind = BackdropGlassKind.Row,
                         topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom,
                         topEdge = index == 0, bottomEdge = index >= count - 1,
                     )
@@ -200,7 +200,7 @@ fun SettingsItem(
                     .size(tokens.iconTileSize)
                     .then(
                         if (tokens.glassSurfaces) {
-                            Modifier.qyinGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = QyinGlassKind.Tile, corner = tokens.tileCorner)
+                            Modifier.backdropGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = BackdropGlassKind.Tile, corner = tokens.tileCorner)
                         } else {
                             Modifier.background(accent?.container ?: tokens.secondaryContainer)
                         }
@@ -313,7 +313,7 @@ fun SettingsToggleItem(
                     .size(tokens.iconTileSize)
                     .then(
                         if (tokens.glassSurfaces) {
-                            Modifier.qyinGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = QyinGlassKind.Tile, corner = tokens.tileCorner)
+                            Modifier.backdropGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = BackdropGlassKind.Tile, corner = tokens.tileCorner)
                         } else {
                             Modifier.background(accent?.container ?: tokens.secondaryContainer)
                         }

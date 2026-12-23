@@ -202,7 +202,7 @@ private fun DailyCard(stats: TypingStatsData, today: Int) {
 @Composable
 private fun Pill(text: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    QyinCapsuleButton(
+    BackdropCapsuleButton(
         onClick = onClick,
         modifier = Modifier.height(30.dp),
         accent = colors.primary,

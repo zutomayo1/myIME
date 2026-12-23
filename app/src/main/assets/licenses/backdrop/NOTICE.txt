@@ -1,0 +1,6 @@
+﻿Backdrop (AndroidLiquidGlass)
+Copyright Kyant0 and contributors
+https://github.com/Kyant0/AndroidLiquidGlass
+Licensed under the Apache License, Version 2.0 (see APACHE-2.0.txt).
+
+Used by Zuto settings center only (io.github.kyant0:backdrop:1.0.6).

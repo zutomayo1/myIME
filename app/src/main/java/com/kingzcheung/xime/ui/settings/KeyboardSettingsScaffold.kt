@@ -228,7 +228,7 @@ internal fun KeyboardSettingsScaffold(
                 }
               }
               if (floatingButton) {
-                QyinCapsuleButton(
+                BackdropCapsuleButton(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = SHOW_KEYBOARD_BUTTON_MARGIN)
                         .fillMaxWidth(0.54f).widthIn(max = 280.dp).heightIn(min = 48.dp).testTag("show-keyboard-button"),
                     accent = MaterialTheme.colorScheme.primary,

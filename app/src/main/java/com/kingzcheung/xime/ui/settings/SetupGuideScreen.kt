@@ -293,7 +293,7 @@ internal fun SetupGuideContent(
                         subtitle = "需下载 ${SetupGuidePlanner.mbText(plan.downloadBytes)}。关闭后将在连接 Wi-Fi 时自动下载。",
                         checked = allowMetered, tag = "setup-metered", onCheckedChange = onAllowMetered)
                 }
-                QyinCapsuleButton(onClick = onApply, enabled = !applying,
+                BackdropCapsuleButton(onClick = onApply, enabled = !applying,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-guide-apply"),
                     accent = MaterialTheme.colorScheme.primary, foreground = MaterialTheme.colorScheme.onSurface) {
                     if (applying) {
@@ -399,8 +399,8 @@ private fun GuideOption(selected: Boolean, title: String, subtitle: String, tag:
     Box(
         Modifier.fillMaxWidth().heightIn(min = 76.dp).testTag(tag)
             .then(
-                if (tokens.glassSurfaces) Modifier.qyinGlass(
-                    fill = container, dark = tokens.dark, kind = QyinGlassKind.Surface, corner = tokens.cardCorner,
+                if (tokens.glassSurfaces) Modifier.backdropGlass(
+                    fill = container, dark = tokens.dark, kind = BackdropGlassKind.Surface, corner = tokens.cardCorner,
                 ) else Modifier.background(container)
             )
             .clip(shape)
@@ -706,7 +706,7 @@ private fun ResultSection(result: SetupGuide.Result, onDone: () -> Unit, onOpenM
         }
     }
     onOpenMore?.let { MoreEntry(it) }
-    QyinCapsuleButton(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+    BackdropCapsuleButton(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         accent = MaterialTheme.colorScheme.primary, foreground = MaterialTheme.colorScheme.onSurface) {
         Text("完成", style = GuideText.optionTitle(), color = MaterialTheme.colorScheme.primary)
     }
@@ -784,7 +784,7 @@ internal fun SetupMoreContent(
                         result.forEach { Text(it, color = MaterialTheme.colorScheme.onPrimaryContainer, style = GuideText.body()) }
                     }
                 }
-                QyinCapsuleButton(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-more-done"),
+                BackdropCapsuleButton(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-more-done"),
                     accent = MaterialTheme.colorScheme.primary, foreground = MaterialTheme.colorScheme.onSurface) {
                     Text("完成", style = GuideText.optionTitle(), color = MaterialTheme.colorScheme.primary)
                 }
@@ -817,7 +817,7 @@ internal fun SetupMoreContent(
                     }
                 }
                 val changed = facts.current != answers
-                QyinCapsuleButton(onClick = onApply, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-more-apply"),
+                BackdropCapsuleButton(onClick = onApply, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("setup-more-apply"),
                     accent = MaterialTheme.colorScheme.primary, foreground = MaterialTheme.colorScheme.onSurface) {
                     Text(if (changed) "完成" else "跳过", style = GuideText.optionTitle(), color = MaterialTheme.colorScheme.primary)
                 }

@@ -59,8 +59,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.ui.i18n.Text
-import com.kingzcheung.xime.ui.settings.QyinGlassKind
-import com.kingzcheung.xime.ui.settings.qyinGlass
+import com.kingzcheung.xime.ui.settings.BackdropGlassKind
+import com.kingzcheung.xime.ui.settings.backdropGlass
 
 /**
  * Material 3 Vibrant 色板：seed #2F7CF6，由 material-color-utilities 生成
@@ -210,7 +210,7 @@ internal class M3VibrantStyle : M3StyleBase() {
                             gradient.map { it.copy(alpha = if (tokens.dark) 0.26f else 0.16f) },
                         )
                     )
-                    .qyinGlass(fill = tokens.card, dark = tokens.dark, kind = QyinGlassKind.Surface, corner = 28.dp)
+                    .backdropGlass(fill = tokens.card, dark = tokens.dark, kind = BackdropGlassKind.Surface, corner = 28.dp)
                     .clip(shape)
                     .border(1.dp, tokens.cardBorder, shape)
                     .padding(18.dp),
@@ -251,7 +251,7 @@ internal class M3VibrantStyle : M3StyleBase() {
             modifier = Modifier
                 .fillMaxWidth()
                 .background(tokens.card.copy(alpha = 0.86f * progress))
-                .qyinGlass(fill = tokens.card, dark = tokens.dark, kind = QyinGlassKind.Surface, corner = 0.dp)
+                .backdropGlass(fill = tokens.card, dark = tokens.dark, kind = BackdropGlassKind.Surface, corner = 0.dp)
                 .drawBehind {
                     drawLine(
                         color = tokens.cardBorder.copy(alpha = 0.9f * progress),
@@ -290,7 +290,7 @@ internal class M3VibrantStyle : M3StyleBase() {
         val shape = RoundedCornerShape(tokens.cardCorner)
         Column(
             modifier = modifier
-                .qyinGlass(fill = tokens.card, dark = tokens.dark, kind = QyinGlassKind.Surface, corner = tokens.cardCorner)
+                .backdropGlass(fill = tokens.card, dark = tokens.dark, kind = BackdropGlassKind.Surface, corner = tokens.cardCorner)
                 .clip(shape)
                 .border(1.dp, tokens.cardBorder, shape),
             content = content,
@@ -318,7 +318,7 @@ internal class M3VibrantStyle : M3StyleBase() {
                         listOf(tokens.card.copy(alpha = 0.96f), tokens.card.copy(alpha = 0.72f)),
                     )
                 )
-                .qyinGlass(fill = tokens.card, dark = tokens.dark, kind = QyinGlassKind.Surface, corner = 0.dp)
+                .backdropGlass(fill = tokens.card, dark = tokens.dark, kind = BackdropGlassKind.Surface, corner = 0.dp)
                 .border(0.5.dp, tokens.cardBorder, edge),
         ) {
             TopAppBar(
@@ -377,17 +377,17 @@ fun SettingsStyleHost(
     val tokens = style.tokens(dark)
     val scheme = remember(style.id, dark) { style.colorScheme(dark) }
     // 只持有状态对象、不在这里读取具体值：拖动玻璃参数时只有预览区重绘，松手提交后再刷新正式控件。
-    val qyinGlassState = remember {
-        mutableStateOf(com.kingzcheung.xime.settings.QyinGlassPreferences.read(context))
+    val backdropGlassState = remember {
+        mutableStateOf(com.kingzcheung.xime.settings.BackdropGlassPreferences.read(context))
     }
-    val qyinGlassPreviewState = remember { mutableStateOf(qyinGlassState.value) }
-    val applyQyinGlass = remember(context, qyinGlassState, qyinGlassPreviewState) {
-        { next: com.kingzcheung.xime.settings.QyinGlassConfig, persist: Boolean ->
+    val backdropGlassPreviewState = remember { mutableStateOf(backdropGlassState.value) }
+    val applyBackdropGlass = remember(context, backdropGlassState, backdropGlassPreviewState) {
+        { next: com.kingzcheung.xime.settings.BackdropGlassConfig, persist: Boolean ->
             val safe = next.sanitized()
-            qyinGlassPreviewState.value = safe
+            backdropGlassPreviewState.value = safe
             if (persist) {
-                if (qyinGlassState.value != safe) qyinGlassState.value = safe
-                com.kingzcheung.xime.settings.QyinGlassPreferences.write(context, safe)
+                if (backdropGlassState.value != safe) backdropGlassState.value = safe
+                com.kingzcheung.xime.settings.BackdropGlassPreferences.write(context, safe)
             }
         }
     }
@@ -398,9 +398,9 @@ fun SettingsStyleHost(
             com.kingzcheung.xime.settings.SettingsPreferences.setSettingsStyle(context, id.id)
             selected = id
         },
-        com.kingzcheung.xime.ui.settings.LocalQyinGlassConfigState provides qyinGlassState,
-        com.kingzcheung.xime.ui.settings.LocalQyinGlassPreviewConfigState provides qyinGlassPreviewState,
-        com.kingzcheung.xime.ui.settings.LocalQyinGlassApply provides applyQyinGlass,
+        com.kingzcheung.xime.ui.settings.LocalBackdropGlassConfigState provides backdropGlassState,
+        com.kingzcheung.xime.ui.settings.LocalBackdropGlassPreviewConfigState provides backdropGlassPreviewState,
+        com.kingzcheung.xime.ui.settings.LocalBackdropGlassApply provides applyBackdropGlass,
     ) {
         MaterialTheme(colorScheme = scheme) {
             style.Root {

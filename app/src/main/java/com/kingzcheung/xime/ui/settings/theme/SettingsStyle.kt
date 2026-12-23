@@ -145,7 +145,7 @@ interface SettingsStyle {
     }
 
     /**
-     * 开关组件插槽。默认沿用青音玻璃开关与通用开关配色；
+     * 开关组件插槽。默认沿用 Backdrop 玻璃开关与通用开关配色；
      * 风格可以换成自己的开关（iOS 绿 / Miuix 蓝 / Material 表达性开关）。
      *
      * [onCheckedChange] 为 null 表示只读开关（按不可拨的样子画）。
@@ -159,7 +159,7 @@ interface SettingsStyle {
         enabled: Boolean = true,
         colors: SwitchColors? = null,
     ) {
-        com.kingzcheung.xime.ui.settings.GlassSwitch(
+        com.kingzcheung.xime.ui.settings.BackdropGlassSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             modifier = modifier,
