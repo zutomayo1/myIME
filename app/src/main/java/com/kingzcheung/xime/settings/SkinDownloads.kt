@@ -9,9 +9,20 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/** 在线皮肤目录里的一项。zip 被切成多个小于 GitHub contents API 1 MB 限制的块，下载后拼接并校验。 */
+/** 详情页里的一条设计看点。 */
+data class SkinHighlight(val title: String, val note: String)
+
+/** 详情页配色灵感里的一枚色卡；[hex] 形如 #RRGGBB。 */
+data class SkinSwatch(val hex: String, val name: String)
+
+/**
+ * 在线皮肤目录里的一项。zip 被切成多个小于 GitHub contents API 1 MB 限制的块，下载后拼接并校验。
+ * [preview]、[tagline]、[story] 等是目录里后加的可选展示字段：老目录没有它们时页面仍能正常显示，
+ * 新上架的皮肤不用发版就能自带缩略图和图文详情。
+ */
 data class RemoteSkin(
     val id: String,
     val name: String,
@@ -21,6 +32,12 @@ data class RemoteSkin(
     val size: Int,
     val sha256: String,
     val chunks: List<String>,
+    val preview: String = "",
+    val tagline: String = "",
+    val story: List<String> = emptyList(),
+    val keywords: List<String> = emptyList(),
+    val highlights: List<SkinHighlight> = emptyList(),
+    val palette: List<SkinSwatch> = emptyList(),
 )
 
 /**
@@ -62,6 +79,9 @@ object SkinDownloads {
     @Volatile
     private var memoryCatalog: CatalogSnapshot? = null
 
+    /** 本次进程里已经取到的预览图（WebP/图片字节），避免列表滚回去又读盘。 */
+    private val previewMemory = ConcurrentHashMap<String, ByteArray>()
+
     private fun cacheFile(context: Context): File = File(context.filesDir, "skin-catalog-cache.json")
     private fun metaFile(context: Context): File = File(context.filesDir, "skin-catalog-cache.meta")
 
@@ -74,6 +94,33 @@ object SkinDownloads {
             val chunks = item.getJSONArray("chunks")
             val list = ArrayList<String>(chunks.length())
             for (j in 0 until chunks.length()) list.add(chunks.getString(j))
+            val story = ArrayList<String>()
+            item.optJSONArray("story")?.let { array ->
+                for (i in 0 until array.length()) array.optString(i).takeIf { it.isNotBlank() }?.let(story::add)
+            }
+            val keywords = ArrayList<String>()
+            item.optJSONArray("keywords")?.let { array ->
+                for (i in 0 until array.length()) array.optString(i).takeIf { it.isNotBlank() }?.let(keywords::add)
+            }
+            val highlights = ArrayList<SkinHighlight>()
+            item.optJSONArray("highlights")?.let { array ->
+                for (i in 0 until array.length()) {
+                    val row = array.optJSONObject(i) ?: continue
+                    val title = row.optString("title").trim()
+                    val note = row.optString("note").trim()
+                    if (title.isNotEmpty() || note.isNotEmpty()) highlights.add(SkinHighlight(title, note))
+                }
+            }
+            val palette = ArrayList<SkinSwatch>()
+            item.optJSONArray("palette")?.let { array ->
+                for (i in 0 until array.length()) {
+                    val row = array.optJSONObject(i) ?: continue
+                    val hex = row.optString("hex").trim().uppercase()
+                    if (Regex("^#[0-9A-F]{6}$").matches(hex)) {
+                        palette.add(SkinSwatch(hex, row.optString("name").trim()))
+                    }
+                }
+            }
             result.add(
                 RemoteSkin(
                     id = item.getString("id"),
@@ -84,6 +131,12 @@ object SkinDownloads {
                     size = item.getInt("size"),
                     sha256 = item.getString("sha256"),
                     chunks = list,
+                    preview = item.optString("preview", "").trim(),
+                    tagline = item.optString("tagline", "").trim(),
+                    story = story,
+                    keywords = keywords,
+                    highlights = highlights,
+                    palette = palette,
                 )
             )
         }
@@ -219,6 +272,49 @@ object SkinDownloads {
         if (!digest.equals(skin.sha256, ignoreCase = true)) throw IOException("皮肤包校验失败")
         return result
     }
+
+    private fun previewCacheFile(context: Context, id: String): File {
+        val safe = id.replace(Regex("[^A-Za-z0-9_-]"), "_").take(64).ifBlank { "skin" }
+        val dir = File(context.filesDir, "skin-previews").apply { mkdirs() }
+        return File(dir, "$safe.webp")
+    }
+
+    /** 只读本地/内存里已有的预览，不发起网络请求。 */
+    fun cachedPreview(context: Context, id: String, previewPath: String): ByteArray? {
+        if (previewPath.isBlank()) return null
+        previewMemory[id]?.let { return it }
+        val file = previewCacheFile(context, id)
+        if (!file.isFile) return null
+        val bytes = runCatching { file.readBytes() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
+        previewMemory[id] = bytes
+        return bytes
+    }
+
+    fun cachedPreview(context: Context, skin: RemoteSkin): ByteArray? = cachedPreview(context, skin.id, skin.preview)
+
+    /**
+     * 取一套在线皮肤的预览图：先内存、再磁盘缓存，都没有才按与皮肤包相同的镜像顺序下载并落盘。
+     * 返回 null 或抛异常都由界面决定占位图，不影响目录与下载功能。
+     */
+    fun fetchPreview(context: Context, id: String, previewPath: String): ByteArray? {
+        cachedPreview(context, id, previewPath)?.let { return it }
+        if (previewPath.isBlank()) return null
+        val bytes = fetchFile(previewPath)
+        if (bytes.isEmpty() || bytes.size > 1_500_000) throw IOException("预览图无效")
+        previewMemory[id] = bytes
+        runCatching {
+            val file = previewCacheFile(context, id)
+            val tmp = File(file.parentFile, "${file.name}.${Thread.currentThread().id}.tmp")
+            tmp.writeBytes(bytes)
+            if (!tmp.renameTo(file)) {
+                file.writeBytes(bytes)
+                tmp.delete()
+            }
+        }
+        return bytes
+    }
+
+    fun fetchPreview(context: Context, skin: RemoteSkin): ByteArray? = fetchPreview(context, skin.id, skin.preview)
 
     private fun fetchFile(path: String, mirrors: List<String> = MIRRORS): ByteArray {
         var lastError: Exception? = null
