@@ -60,16 +60,16 @@ private data class BackdropRecipe(
 
 private fun recipeOf(kind: BackdropGlassKind, dark: Boolean): BackdropRecipe = when (kind) {
     BackdropGlassKind.Surface ->
-        if (dark) BackdropRecipe(0.46f, 16f, 1.06f, 1.02f, 0.0f)
+        if (dark) BackdropRecipe(0.36f, 16f, 1.10f, 1.02f, 0.055f)
         else BackdropRecipe(0.54f, 16f, 1.18f, 1.02f, 0.01f)
     BackdropGlassKind.Capsule ->
-        if (dark) BackdropRecipe(0.40f, 13f, 1.08f, 1.02f, 0.0f)
+        if (dark) BackdropRecipe(0.32f, 13f, 1.12f, 1.02f, 0.05f)
         else BackdropRecipe(0.48f, 13f, 1.22f, 1.03f, 0.015f)
     BackdropGlassKind.Tile ->
-        if (dark) BackdropRecipe(0.40f, 12f, 1.08f, 1.02f, 0.0f)
+        if (dark) BackdropRecipe(0.32f, 12f, 1.12f, 1.02f, 0.07f)
         else BackdropRecipe(0.46f, 12f, 1.22f, 1.03f, 0.015f)
     BackdropGlassKind.Row ->
-        if (dark) BackdropRecipe(0.46f, 14f, 1.05f, 1.02f, 0.0f)
+        if (dark) BackdropRecipe(0.38f, 14f, 1.09f, 1.02f, 0.045f)
         else BackdropRecipe(0.55f, 14f, 1.16f, 1.02f, 0.01f)
 }
 
@@ -231,25 +231,52 @@ internal fun Modifier.backdropGlass(
                         style = HighlightStyle.Plain(color = Color.White.copy(alpha = if (dark) 0.34f else 0.48f)),
                     )
                     else -> Highlight(
+                        // 柔光改为左上来光的方向性高光：只提亮迎光上沿，不再整圈描边像凹槽。
                         width = 1.05.dp,
                         blurRadius = 0.55.dp,
-                        alpha = highlightAlpha,
-                        style = HighlightStyle.Ambient(intensity = if (dark) 0.46f else 0.52f),
+                        alpha = highlightAlpha * if (dark) 0.90f else 0.82f,
+                        style = HighlightStyle.Default(color = Color.White, angle = 45f, falloff = 0.92f),
                     )
                 }
             }
         },
-        shadow = if (floating && (kind == BackdropGlassKind.Capsule || kind == BackdropGlassKind.Surface)) {
+        // 凸面层次：卡片始终带很轻的下落阴影；悬浮胶囊保留更明显投影。
+        shadow = if (kind == BackdropGlassKind.Surface || kind == BackdropGlassKind.Capsule ||
+            (floating && kind == BackdropGlassKind.Tile)) {
             {
                 Shadow(
-                    radius = 18.dp,
-                    offset = DpOffset(0.dp, 6.dp),
-                    color = Color.Black.copy(alpha = if (dark) 0.26f else 0.10f),
+                    radius = if (floating) 18.dp else 12.dp,
+                    offset = DpOffset(0.dp, if (floating) 6.dp else 3.dp),
+                    color = Color.Black.copy(alpha = if (dark) { if (floating) 0.26f else 0.24f } else { if (floating) 0.10f else 0.075f }),
                 )
             }
         } else null,
         // 内阴影保持关闭：只靠 Backdrop 的外沿高光和覆色，避免底部冷色阴影让浅色玻璃显脏。
         innerShadow = null,
-        onDrawSurface = { drawRect(fill.copy(alpha = tintAlpha)) },
+        onDrawSurface = {
+            drawRect(fill.copy(alpha = tintAlpha))
+            // 上亮下收的柔和照明，画在玻璃自身、文字之下：上沿有受光，底部略收暗，读作凸起。
+            drawRect(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = if (dark) 0.075f else 0.16f),
+                        Color.White.copy(alpha = if (dark) 0.018f else 0.035f),
+                        Color.Transparent,
+                    ),
+                    startY = 0f,
+                    endY = size.height.coerceAtLeast(1f),
+                )
+            )
+            drawRect(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.Black.copy(alpha = if (dark) 0.075f else 0.025f),
+                    ),
+                    startY = size.height * 0.55f,
+                    endY = size.height.coerceAtLeast(1f),
+                )
+            )
+        },
     )
 }
