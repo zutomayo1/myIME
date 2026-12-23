@@ -298,7 +298,7 @@ internal fun ClipboardExportSetting() {
         subtitle = message ?: if (busy) "正在导出…" else "存成 TXT、Markdown 或 JSON 文件，不含图片",
         onClick = { if (!busy) choosing = true },
     )
-    if (choosing) androidx.compose.material3.AlertDialog(
+    if (choosing) AlertDialog(
         onDismissRequest = { choosing = false },
         title = { Text("导出剪贴板") },
         text = {

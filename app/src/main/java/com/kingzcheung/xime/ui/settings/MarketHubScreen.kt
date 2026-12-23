@@ -1736,7 +1736,7 @@ fun PluginDetailContent(
     val plugin = remember(pluginId) { PluginManager.getAllInstallPlugins().find { it.id == pluginId } }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var confirmUninstall by remember { mutableStateOf(false) }
-    if (confirmUninstall && plugin != null) androidx.compose.material3.AlertDialog(
+    if (confirmUninstall && plugin != null) AlertDialog(
         onDismissRequest = { confirmUninstall = false },
         title = { Text("卸载插件") },
         text = { Text("确定要卸载「${plugin.name.ifEmpty { plugin.id }}」吗？插件文件和配置会删掉。") },

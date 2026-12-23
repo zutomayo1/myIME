@@ -20,7 +20,6 @@ import androidx.compose.material.icons.outlined.Opacity
 import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import com.kingzcheung.xime.ui.i18n.Text
@@ -437,7 +436,7 @@ private fun ThemeSettingsPage(
             )
         }
         if (showResetDialog) {
-            androidx.compose.material3.AlertDialog(
+            AlertDialog(
                 onDismissRequest = { showResetDialog = false },
                 title = { Text("恢复默认外观") },
                 text = { Text("会把配色主题、自定义颜色、外观层、每键覆盖、字体和皮肤样式都清回初始；其它设置不动。") },

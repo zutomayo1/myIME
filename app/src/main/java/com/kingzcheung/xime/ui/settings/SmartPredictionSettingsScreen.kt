@@ -78,7 +78,7 @@ fun SmartPredictionSettingsContent(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
     ) { uri -> pendingImport = uri }
     pendingImport?.let { uri ->
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { pendingImport = null },
             title = { Text("导入学习文件或文字") },
             text = { Text("新增：保留已学的，加入文件里的内容。\n替换：用文件内容替换已学的。\n也可以选普通文字文件，当作打过一遍来学。") },
