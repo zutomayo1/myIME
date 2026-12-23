@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -406,9 +407,47 @@ fun SettingsStyleHost(
         com.kingzcheung.xime.ui.settings.LocalBackdropGlassApply provides applyBackdropGlass,
     ) {
         MaterialTheme(colorScheme = scheme) {
+            val capture = com.kingzcheung.xime.ui.settings.rememberFlGlassContentBackdrop()
             style.Root {
-                Box(Modifier.fillMaxSize().background(tokens.pageBackground)) {
-                    content()
+                Box(Modifier.fillMaxSize()) {
+                    if (tokens.glassSurfaces) {
+                        // 真正被捕获的页面环境底图：玻璃从这张实时 GraphicsLayer 采样，
+                        // 而不是各自伪造一块完全相同的渐变。内容列表仍是其上的兄弟节点。
+                        Box(
+                            modifier = Modifier.matchParentSize()
+                                .then(capture.sourceModifier)
+                                .drawBehind {
+                                    drawRect(tokens.pageBackground)
+                                    val first = tokens.brandGradient.getOrNull(0) ?: tokens.primary
+                                    val second = tokens.brandGradient.getOrNull(1) ?: tokens.primary
+                                    val a = if (tokens.dark) 0.30f else 0.22f
+                                    drawCircle(
+                                        brush = Brush.radialGradient(
+                                            listOf(first.copy(alpha = a), Color.Transparent),
+                                            center = Offset(0f, size.height * 0.08f),
+                                            radius = size.width * 0.72f,
+                                        ),
+                                        radius = size.width * 0.72f,
+                                        center = Offset(0f, size.height * 0.08f),
+                                    )
+                                    drawCircle(
+                                        brush = Brush.radialGradient(
+                                            listOf(second.copy(alpha = a * 0.9f), Color.Transparent),
+                                            center = Offset(size.width, size.height * 0.88f),
+                                            radius = size.width * 0.68f,
+                                        ),
+                                        radius = size.width * 0.68f,
+                                        center = Offset(size.width, size.height * 0.88f),
+                                    )
+                                },
+                        )
+                    }
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.kingzcheung.xime.ui.settings.LocalFlGlassBackdrop provides
+                            if (tokens.glassSurfaces) capture.backdrop else null,
+                    ) {
+                        Box(Modifier.fillMaxSize()) { content() }
+                    }
                 }
             }
         }

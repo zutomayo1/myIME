@@ -167,7 +167,7 @@ internal fun Modifier.backdropGlass(
     val intensity = tokens.glassIntensity.coerceIn(0.25f, 1.2f)
     val recipe = recipeOf(kind, dark)
     val generatedBackdrop = rememberGlassBackdrop(dark, kind, intensity)
-    val backdrop = backdropOverride ?: generatedBackdrop
+    val backdrop = backdropOverride ?: LocalFlGlassBackdrop.current ?: generatedBackdrop
     val shape: () -> Shape = remember(topStart, topEnd, bottomStart, bottomEnd) {
         {
             RoundedCornerShape(

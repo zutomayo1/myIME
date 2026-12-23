@@ -35,6 +35,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
@@ -69,6 +70,9 @@ import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
 import com.kyant.backdrop.Backdrop
 import kotlin.math.PI
 import kotlin.math.sin
+
+/** 设置页实际绘制的环境底图捕获；仅在宿主提供有效捕获时覆盖各玻璃的默认合成底图。 */
+internal val LocalFlGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 // ---------------------------------------------------------------------------------------------
 // 1) 真实内容捕获
