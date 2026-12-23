@@ -2,8 +2,11 @@ package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -57,6 +60,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -809,34 +819,113 @@ internal fun SettingsSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+    focusRequester: FocusRequester? = null,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
     val english = com.kingzcheung.xime.ui.i18n.LocalUiTranslations.current
     // 外面改了搜索词（点清除、返回时恢复）才同步回输入框；拼音还在拼时 query 不变，不打断输入法。
     val tokens = LocalSettingsTokens.current
+    val motion = rememberSettingsMotionEnabled()
+    val glass = tokens.glassSurfaces
+    val internalFocus = remember { FocusRequester() }
+    // 调用方没给 FocusRequester 时（预览等）也能清空后把焦点留在输入框。
+    val textFocus = focusRequester ?: internalFocus
+    var focused by remember { mutableStateOf(false) }
     LaunchedEffect(query) {
         if (searchTextFor(field.text, field.composition, english) != query) field = TextFieldValue(query, TextRange(query.length))
     }
+    // 搜索态 = 输入框有焦点或已有文字。清空后只要还聚焦就保持展开，可以接着输入，不弹回短胶囊。
+    val active = glass && (focused || field.text.isNotEmpty())
+    val expand = remember { Animatable(0f) }
+    LaunchedEffect(active, motion) {
+        val target = if (active) 1f else 0f
+        if (!motion) {
+            expand.snapTo(target)
+        } else {
+            // 略带回弹的展开：高度、轻微放大和光晕都由同一个进度驱动，节奏一致。
+            expand.animateTo(target, spring(dampingRatio = 0.72f, stiffness = 360f))
+        }
+    }
+    val shape = RoundedCornerShape(24.dp)
     val containerModifier = if (tokens.glassSurfaces) {
         Modifier
             .backdropGlass(fill = tokens.inset, dark = tokens.dark, kind = BackdropGlassKind.Capsule, corner = 24.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(shape)
     } else {
         Modifier
             .heightIn(min = tokens.searchFieldMinHeight)
             .clip(RoundedCornerShape(tokens.fieldCorner))
             .background(tokens.field)
     }
+    // 只在玻璃风格上加聚焦过渡：外层 graphicsLayer 缩放整颗胶囊，draw 阶段读进度画柔光与亮边，不逐帧重组。
+    val focusMotion = if (glass) {
+        Modifier
+            .graphicsLayer {
+                val e = expand.value.coerceIn(0f, 1.08f)
+                val s = 1f + 0.016f * e
+                scaleX = s
+                scaleY = s
+            }
+            .drawWithContent {
+                val e = expand.value.coerceIn(0f, 1f)
+                val accent = tokens.primary
+                if (e > 0.001f) {
+                    // 外圈柔光：几层同色圆角矩形从胶囊向外变大变淡，叠出聚焦时的主题色光晕。
+                    val w = size.width
+                    val h = size.height
+                    val cornerPx = 24.dp.toPx()
+                    val halo = 10.dp.toPx() * e
+                    val layers = 4
+                    val layerAlpha = (if (tokens.dark) 0.060f else 0.050f) * e
+                    val glowColor = if (tokens.dark) accent else lerp(accent, Color.White, 0.25f)
+                    for (i in layers downTo 1) {
+                        val grow = halo * i / layers
+                        drawRoundRect(
+                            color = glowColor.copy(alpha = layerAlpha),
+                            topLeft = Offset(-grow, -grow),
+                            size = Size(w + grow * 2f, h + grow * 2f),
+                            cornerRadius = CornerRadius(cornerPx + grow),
+                        )
+                    }
+                }
+                drawContent()
+                if (e > 0.001f) {
+                    // 聚焦亮边：主题色从左上往右下淡出，和 Backdrop 的静态高光叠出“亮起来”的观感。
+                    val stroke = 1.dp.toPx()
+                    val rimColor = lerp(accent, Color.White, if (tokens.dark) 0.12f else 0.28f)
+                    drawRoundRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                rimColor.copy(alpha = (if (tokens.dark) 0.76f else 0.64f) * e),
+                                Color.White.copy(alpha = (if (tokens.dark) 0.42f else 0.54f) * e),
+                                rimColor.copy(alpha = 0.16f * e),
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(size.width, size.height),
+                        ),
+                        topLeft = Offset(stroke / 2f, stroke / 2f),
+                        size = Size(size.width - stroke, size.height - stroke),
+                        cornerRadius = CornerRadius((24.dp.toPx() - stroke / 2f).coerceAtLeast(0f)),
+                        style = Stroke(width = stroke),
+                    )
+                }
+            }
+    } else {
+        Modifier
+    }
+    // 展开时玻璃胶囊长高 8dp（上下内边距 12dp → 16dp）；圆角保持 24dp，避免每帧重建 Backdrop 的形状与效果。
+    val verticalPadding = if (glass) (12f + 4f * expand.value.coerceIn(0f, 1f)).dp else 12.dp
     Row(
-        modifier.fillMaxWidth()
+        modifier
+            .fillMaxWidth()
+            .then(focusMotion)
             .then(containerModifier)
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.Search, null, tint = tokens.onSurfaceVariant, modifier = Modifier.size(tokens.iconSize))
         Spacer(Modifier.width(10.dp))
-        Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
+        Box(Modifier.weight(1f).padding(vertical = verticalPadding)) {
             BasicTextField(value = field, onValueChange = {
                     field = it
                     val next = searchTextFor(it.text, it.composition, english)
@@ -845,12 +934,18 @@ internal fun SettingsSearchField(
                 textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.searchFieldTextSize.sp, color = tokens.onSurface),
                 cursorBrush = SolidColor(tokens.primary),
                 modifier = Modifier.fillMaxWidth()
-                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                    .focusRequester(textFocus)
+                    .onFocusChanged { focused = it.isFocused }
                     .testTag("settings-search"))
             if (field.text.isEmpty()) Text("搜索设置，如“拂动”", style = MaterialTheme.typography.bodyLarge.copy(fontSize = tokens.searchFieldTextSize.sp),
                 color = tokens.onSurfaceVariant.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (field.text.isNotEmpty()) IconButton(onClick = { field = TextFieldValue(""); onQueryChange("") }) {
+        if (field.text.isNotEmpty()) IconButton(onClick = {
+            field = TextFieldValue("")
+            onQueryChange("")
+            // 清空不收起键盘：若清空前在输入，点击清除后把焦点还给输入框；展开态由 focused 保持。
+            if (focused) runCatching { textFocus.requestFocus() }
+        }) {
             Icon(Icons.Outlined.Close, "清除搜索", tint = tokens.onSurfaceVariant)
         }
         else Spacer(Modifier.size(48.dp))
@@ -861,6 +956,7 @@ internal fun SettingsSearchField(
 internal fun SettingsSearchResults(query: String, onOpen: (SettingsSearchEntry) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val english = com.kingzcheung.xime.ui.i18n.LocalUiTranslations.current
+    val glass = LocalSettingsTokens.current.glassSurfaces
     val results = withJapaneseState(withCaptionPluginState(searchSettings(query, english = english),
         com.kingzcheung.xime.ui.caption.CaptionPlugin.isActive(context)),
         com.kingzcheung.xime.settings.LanguagePreferences.japaneseOn(context))
@@ -872,7 +968,13 @@ internal fun SettingsSearchResults(query: String, onOpen: (SettingsSearchEntry) 
     SettingsSection(title = "搜索结果", content = {
         results.take(30).forEachIndexed { index, entry ->
             if (index > 0) SettingsRowDivider()
-            Column(Modifier.fillMaxWidth().clickable { SettingsSearchFocus.open(entry); onOpen(entry) }.testTag("settings-search-result:${entry.title}")
+            val pressSource = remember(entry) { MutableInteractionSource() }
+            Column(Modifier.fillMaxWidth()
+                .flGlassPressFeedback(enabled = glass, interactionSource = pressSource, style = FlGlassPressStyle.Row)
+                .clickable(interactionSource = pressSource, indication = LocalIndication.current) {
+                    SettingsSearchFocus.open(entry); onOpen(entry)
+                }
+                .testTag("settings-search-result:${entry.title}")
                 .padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(entry.title, style = MaterialTheme.typography.bodyLarge)
                 Text(entry.path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -9,9 +9,18 @@
  *   越过底栏边缘时按 _rubberBand 拉伸整条底栏，松手按目的地就近提交；
  * - 按下时底栏以 _pressSpring 膨胀，并从指尖点亮一圈在松手后扩散淡出的柔光。
  * 玻璃表面本身仍由 Kyant Backdrop 的 blur/colorControls/Highlight 绘制，不包含 Flutter 代码。
+ *
+ * fidelity 补齐（仍只在本文件内实现）：
+ * - 甩动松手：按最近档位 + 指针速度 × 100ms 投影，最多再越一格且不越界；
+ * - hover：_HoverHighlight/_hoverMagnet/_hoverParallax/_hoverSwell/_hoverSpring 的 Compose 版，
+ *   触控笔与鼠标生效、触摸完全忽略，只移动透镜静止位置/高亮，不改 selected；
+ * - 放大镜：rememberGraphicsLayer 捕获图标行，透镜外画原图、透镜内另画 1.16× 副本，
+ *   后者以透镜胶囊路径裁剪，避免半透明叠影；无 lift 时直接绘制，零额外图层；
+ * - 深度：透镜外沿的模糊投影，随 lift 增强，裁在透镜轮廓之外，不脏污玻璃内部。
  */
 package com.kingzcheung.xime.ui.settings
 
+import android.graphics.BlurMaskFilter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -35,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,10 +64,18 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -74,9 +92,155 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** 底栏宽度未测量前（首帧）用于初始透镜定位。 */
 private const val DOCK_FALLBACK_WIDTH = 360f
+
+/** 松手后的速度投影时长（上游 _flingProjection = 100ms）。 */
+private const val FLING_PROJECTION_SECONDS = 0.1f
+
+/** hover 高亮最多向光标偏 20%；图标视差再乘 0.5（上游 _hoverMagnet/_hoverParallax）。 */
+private const val HOVER_MAGNET = 0.2f
+private const val HOVER_PARALLAX = 0.5f
+private const val HOVER_SWELL = 0.4f
+private const val HOVER_ALPHA = 0.08f
+
+/**
+ * 上游 _hoverSpring(260ms, bounce .18)、_fadeSpring(200ms, bounce 0)、
+ * _settleSpring(500ms, bounce .32) 换算成的质量 1 弹簧参数。
+ */
+private const val HOVER_STIFFNESS = 584f
+private const val HOVER_RATIO = 0.82f
+private const val HOVER_FADE_STIFFNESS = 987f
+private const val HOVER_FADE_RATIO = 1f
+private const val HOVER_SETTLE_STIFFNESS = 158f
+private const val HOVER_SETTLE_RATIO = 0.68f
+
+/** 透镜胶囊几何，底栏坐标（px）。投影、填充与图标副本裁剪共用同一份结果。 */
+private data class DockLensGeometry(
+    val left: Float,
+    val top: Float,
+    val width: Float,
+    val height: Float,
+)
+
+/**
+ * 与上游 _DockLayout.lensRect 同构：静止宽 = 格宽 + 10dp，抬起时宽高各 +16dp，
+ * 速度/制动差转成果冻拉伸（宽 +24%、高 -20% 上限，按 _jellyAspect 1.4 收窄）。
+ */
+private fun dockLensGeometry(
+    barWidth: Float,
+    barHeight: Float,
+    position: Float,
+    target: Float,
+    lift: Float,
+    cellPx: Float,
+    padPx: Float,
+    density: Float,
+    lastIndex: Int,
+): DockLensGeometry {
+    val jelly = ((target - position) * 0.24f).coerceIn(-0.15f, 0.20f)
+    val growth = 8f * density * 2f * lift.coerceIn(0f, 1.2f)
+    val restWidth = cellPx + 10f * density
+    val baseHeight = 54f * density
+    val width = (restWidth + growth) * (1f + jelly)
+    val height = (baseHeight + growth) * (1f - jelly * 1.4f)
+    val centerX = padPx + cellPx * (position.coerceIn(-0.25f, lastIndex + 0.25f) + 0.5f)
+    return DockLensGeometry(centerX - width / 2f, (barHeight - height) / 2f, width, height)
+}
+
+/**
+ * 半隐式欧拉积分的一阶弹簧，按 ≤1/120s 子步保证刚度为 987 时仍稳定。
+ * 仅 hover 的连续指针追随使用；其余既有 Animatable 弹簧保持原样。
+ */
+private fun advanceDockSpring(
+    value: Float,
+    velocity: Float,
+    target: Float,
+    stiffness: Float,
+    ratio: Float,
+    dt: Float,
+    out: FloatArray,
+) {
+    val damping = 2f * ratio * sqrt(stiffness)
+    var x = value
+    var v = velocity
+    var remaining = dt
+    while (remaining > 0f) {
+        val step = minOf(remaining, 1f / 120f)
+        v += (stiffness * (target - x) - damping * v) * step
+        x += v * step
+        remaining -= step
+    }
+    out[0] = x
+    out[1] = v
+}
+
+/**
+ * hover 的连续弹簧状态：只在绘制层读取，逐帧写入不触发整个底栏重组。
+ * position 为夹在底栏内的目的地坐标；highlight 为高亮胶囊的倾斜位置。
+ */
+private class DockHover {
+    var active by mutableStateOf(false)
+    var cursorX by mutableFloatStateOf(0f)
+    var position by mutableFloatStateOf(0f)
+    var show by mutableFloatStateOf(0f)
+    var highlight by mutableFloatStateOf(0f)
+    var lean by mutableFloatStateOf(0f)
+    var swell by mutableFloatStateOf(0f)
+    var showVelocity = 0f
+    var highlightVelocity = 0f
+    var leanVelocity = 0f
+    var swellVelocity = 0f
+}
+
+/**
+ * 轻量速度估计：最近 90ms 的指针样本求平均速度（px/s）。
+ * 自己保存 uptimeMillis/位置，避免不同 Compose 版本 VelocityTracker 重载差异。
+ */
+private class DockVelocityTracker(private val capacity: Int = 8) {
+    private val times = LongArray(capacity)
+    private val xs = FloatArray(capacity)
+    private var size = 0
+    private var head = 0
+
+    fun reset(timeMillis: Long, x: Float) {
+        size = 0
+        head = 0
+        add(timeMillis, x)
+    }
+
+    fun add(timeMillis: Long, x: Float) {
+        if (size > 0) {
+            val last = (head - 1 + capacity) % capacity
+            if (timeMillis <= times[last]) {
+                xs[last] = x
+                return
+            }
+        }
+        times[head] = timeMillis
+        xs[head] = x
+        head = (head + 1) % capacity
+        if (size < capacity) size++
+    }
+
+    fun velocityX(nowMillis: Long): Float {
+        if (size < 2) return 0f
+        val newest = (head - 1 + capacity) % capacity
+        // 长按后松手不应把早已停止的拖动当成甩动。
+        if (nowMillis - times[newest] > 50L) return 0f
+        var oldest = newest
+        for (offset in 1 until size) {
+            val index = (newest - offset + capacity) % capacity
+            if (times[newest] - times[index] > 90L) break
+            oldest = index
+        }
+        val dt = times[newest] - times[oldest]
+        if (dt <= 0L) return 0f
+        return (xs[newest] - xs[oldest]) / dt * 1000f
+    }
+}
 
 @Composable
 internal fun FlGlassDock(

@@ -1,11 +1,11 @@
 /* 设置中心里基于 Kyant Backdrop 的交互控件：开关、胶囊按钮、分段选择、步进滑条。
  * Backdrop 负责静态玻璃质感；弹性按压、滑块过冲/抬起透镜、分段胶囊滑行等运动参数
  * 从 FlClash 的 prism_ui（GPL-3.0，见 FlGlassMotion.kt）原生移植为 Compose 弹簧。
+ * 开关与滑条的具体实现分别在 FlGlassSwitch.kt / FlGlassSlider.kt，本文件保留对外签名与其余控件。
  * 全部保留 Material 的读屏语义、键盘/触摸可操作性与禁用态。
  */
 package com.kingzcheung.xime.ui.settings
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,37 +13,29 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,21 +48,20 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
  * 默认风格（流光/素雅）的玻璃开关。
- * 按下时轨道轻轻膨胀，滑块抬起、变得通透并带明亮边缘；切换时由带回弹的弹簧滑过去，
- * 松手后保留约 200 ms 的透镜状态再落回（对应 FlClash 开关的 lift/release 节奏）。
+ * 实现见 [FlGlassSwitch]：支持水平拖动切换、点击/键盘/读屏切换；按下时滑块膨胀抬起，
+ * 抬起后成为采样轨道的独立 Backdrop 透镜，松手约 200 ms 后落回。
  */
 @Composable
 internal fun BackdropGlassSwitch(
@@ -82,99 +73,22 @@ internal fun BackdropGlassSwitch(
     colors: SwitchColors = SwitchDefaults.colors(),
     interactionSource: MutableInteractionSource? = null,
 ) {
-    val active = enabled && onCheckedChange != null
-    val motion = rememberSettingsMotionEnabled()
-    val tokens = LocalSettingsTokens.current
-    val accent = colors.checkedTrackColor.takeUnless { it == Color.Unspecified } ?: MaterialTheme.colorScheme.primary
-    val checkedThumb = colors.checkedThumbColor.takeUnless { it == Color.Unspecified } ?: MaterialTheme.colorScheme.onPrimary
-    val uncheckedThumb = colors.uncheckedThumbColor.takeUnless { it == Color.Unspecified } ?: tokens.onSurfaceVariant
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val progress = remember { Animatable(if (checked) 1f else 0f) }
-    val lift = remember { Animatable(0f) }
-    val target = if (checked) 1f else 0f
-    LaunchedEffect(checked, motion) {
-        if (motion) progress.animateTo(target, FlGlassMotion.switchSlide) else progress.snapTo(target)
-    }
-    LaunchedEffect(pressed, checked, motion) {
-        if (!motion) {
-            lift.snapTo(0f)
-        } else if (pressed) {
-            lift.animateTo(1f, FlGlassMotion.lift)
-        } else {
-            delay(200)
-            lift.animateTo(0f, FlGlassMotion.press)
-        }
-    }
-    val solidThumb by animateColorAsState(
-        targetValue = if (checked) checkedThumb else uncheckedThumb,
-        label = "backdrop-switch-thumb-color",
+    FlGlassSwitch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        thumbContent = thumbContent,
+        enabled = enabled,
+        colors = colors,
+        interactionSource = interactionSource,
     )
-    val liftedLens = Color.White.copy(alpha = if (tokens.dark) 0.88f else 0.94f)
-    val liftNow = lift.value.coerceIn(0f, 1f)
-    val thumbPaint = lerp(solidThumb, liftedLens, liftNow)
-    val x = (2f + 20f * progress.value).coerceIn(0.8f, 23.2f).dp
-    val trackFill = if (checked) accent else tokens.outlineVariant
-    Box(
-        modifier = modifier
-            .size(width = 52.dp, height = 32.dp)
-            .alpha(if (active) 1f else 0.42f)
-            .graphicsLayer {
-                val s = 1f + 0.045f * lift.value
-                scaleX = s
-                scaleY = s
-            }
-            .toggleable(
-                value = checked,
-                enabled = active,
-                role = Role.Switch,
-                interactionSource = source,
-                onValueChange = { onCheckedChange?.invoke(it) },
-            )
-            .backdropGlass(
-                fill = trackFill,
-                dark = tokens.dark,
-                kind = BackdropGlassKind.Capsule,
-                corner = 16.dp,
-                tintAlphaBoost = if (checked) 1.28f else 1.1f,
-            ),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = x)
-                .size(28.dp)
-                .graphicsLayer {
-                    val l = lift.value.coerceIn(0f, 1f)
-                    val lag = abs(progress.value - target)
-                    scaleX = 1f + 0.11f * l + 0.17f * lag * (0.4f + 0.6f * l)
-                    scaleY = 1f + 0.09f * l - 0.055f * lag
-                    translationY = -1.6.dp.toPx() * l
-                }
-                .shadow(
-                    elevation = (1.5f + 3.2f * liftNow).dp,
-                    shape = CircleShape,
-                    clip = false,
-                    ambientColor = Color.Black.copy(alpha = 0.22f),
-                    spotColor = Color.Black.copy(alpha = 0.26f),
-                )
-                .background(thumbPaint, CircleShape)
-                .then(
-                    if (liftNow > 0.02f) {
-                        Modifier.border(0.8.dp, Color.White.copy(alpha = 0.82f * liftNow), CircleShape)
-                    } else Modifier
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (thumbContent != null) thumbContent()
-        }
-    }
 }
 
 /**
  * 设置中心主操作胶囊。按下时整颗玻璃按 FlClash `ElasticPress.growthOf` 膨胀：
  * 长边最多 +1/8、总增长最多 16dp；拖动时位移和反向拉伸带橡皮筋上限（最短边 × 7/32、拉伸系数 0.5），
  * 松手后即使轻点也先升到 97.5% 再弹回，避免“点一下没反应”。同时从指尖点亮一团扩散柔光。
+ * 手势取消（多指按下、组件禁用/移出组合）都会收束回弹光晕，不留卡住的按压态。
  */
 @Composable
 internal fun BackdropCapsuleButton(
@@ -301,7 +215,7 @@ internal fun BackdropCapsuleButton(
                     }
                 }
             }
-            .observeGlassPress(enabled = enabled, onDown = ::pressAt, onMove = ::moveTo, onRelease = { releaseAt() })
+            .observeCapsulePress(enabled = enabled, onDown = ::pressAt, onMove = ::moveTo, onRelease = { releaseAt() })
             .then(
                 if (onLongClick != null) {
                     Modifier.combinedClickableCompat(
@@ -352,7 +266,46 @@ private fun Modifier.combinedClickableCompat(
 )
 
 /**
+ * 胶囊按钮的按下/拖动观察器：只观察不消费（点击仍交给 clickable）。
+ * 相比 FlGlassMotion.observeGlassPress 增加 finally 收束与多指中断：
+ * 指针被系统取消、组件禁用/移出组合或第二根手指按下时都会调用 onRelease 回弹。
+ */
+private fun Modifier.observeCapsulePress(
+    enabled: Boolean,
+    onDown: (Offset) -> Unit,
+    onMove: (Offset) -> Unit,
+    onRelease: () -> Unit,
+): Modifier = pointerInput(enabled) {
+    if (!enabled) return@pointerInput
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        onDown(down.position)
+        var finished = false
+        try {
+            var last = down.position
+            while (true) {
+                val event = awaitPointerEvent()
+                // 多指：第二根手指按下时终止本次按压，避免两指拉扯或重复回调。
+                if (event.changes.any { it.id != down.id && it.pressed }) break
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                if (change.position != last) {
+                    last = change.position
+                    onMove(change.position)
+                }
+            }
+        } finally {
+            if (!finished) {
+                finished = true
+                onRelease()
+            }
+        }
+    }
+}
+
+/**
  * Backdrop 分段按钮：选中格不再是静态换底色，而是一枚带回弹的胶囊弹簧滑到新档位；
+ * 按下任意一格时选中胶囊膨胀、果冻拉伸并随滑行方向摆动，被按的格内内容也轻微鼓起。
  * 底层仍是 Backdrop 玻璃轨道，每格保留 selectable(role = Tab) 与 `slotModifier` 测试定位。
  */
 @Composable
@@ -371,13 +324,20 @@ internal fun BackdropGlassTabs(
     val motion = rememberSettingsMotionEnabled()
     val outerCorner = RoundedCornerShape(23.dp)
     val innerCorner = RoundedCornerShape(20.dp)
-    val selectedFill = colors.primary.copy(alpha = if (tokens.dark) 0.25f else 0.13f)
-    val selectedBorder = colors.primary.copy(alpha = if (tokens.dark) 0.46f else 0.32f)
+    val fillBase = colors.primary.copy(alpha = if (tokens.dark) 0.25f else 0.13f)
+    val borderBase = colors.primary.copy(alpha = if (tokens.dark) 0.46f else 0.32f)
+    val targetFraction = selected.coerceIn(0, count - 1).toFloat()
     val fraction by animateFloatAsState(
-        targetValue = selected.coerceIn(0, count - 1).toFloat(),
+        targetValue = targetFraction,
         animationSpec = if (motion) FlGlassMotion.segment else snapSpring(),
         label = "backdrop-tabs-slide",
     )
+    var pressedIndex by remember { mutableStateOf(-1) }
+    val pressAmount = remember { Animatable(0f) }
+    LaunchedEffect(pressedIndex, motion) {
+        val target = if (pressedIndex >= 0) 1f else 0f
+        if (motion) pressAmount.animateTo(target, FlGlassMotion.press) else pressAmount.snapTo(target)
+    }
     BoxWithConstraints(
         modifier = modifier
             .backdropGlass(
@@ -392,14 +352,38 @@ internal fun BackdropGlassTabs(
             .selectableGroup(),
     ) {
         val cell = maxWidth / count
+        val pressNow = pressAmount.value.coerceIn(0f, 1f)
+        // 滑行滞后量：目标在右滞后为正，胶囊沿运动方向拉长并压扁；弹簧过冲时反向摆动形成果冻。
+        val lag = (targetFraction - fraction).coerceIn(-0.35f, 0.35f)
+        val stretch = abs(lag)
+        val indicatorWidth = cell * (1f + 0.10f * pressNow + 0.24f * stretch)
+        val indicatorHeightScale = (1f + 0.07f * pressNow - 0.11f * stretch).coerceAtLeast(0.75f)
+        val indicatorX = cell * fraction + (cell - indicatorWidth) / 2f
         Box(
             modifier = Modifier
-                .offset(x = cell * fraction.coerceIn(-0.12f, (count - 1 + 0.12f)))
-                .width(cell)
+                .offset(x = indicatorX)
+                .width(indicatorWidth)
                 .fillMaxHeight()
+                .graphicsLayer {
+                    scaleY = indicatorHeightScale
+                    translationX = lag * cell.toPx() * 0.10f
+                }
                 .clip(innerCorner)
-                .background(selectedFill)
-                .border(0.75.dp, selectedBorder, innerCorner),
+                .background(fillBase.copy(alpha = (fillBase.alpha * (1f + 0.55f * pressNow)).coerceAtMost(0.9f)))
+                .border(0.75.dp, borderBase.copy(alpha = (borderBase.alpha * (1f + 0.35f * pressNow)).coerceAtMost(1f)), innerCorner)
+                .drawWithContent {
+                    drawContent()
+                    // 选中胶囊顶部的薄薄高光，按压时略提亮，像一小片被顶起的玻璃。
+                    drawRect(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = (0.12f + 0.16f * pressNow).coerceIn(0f, 1f)),
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.035f),
+                            ),
+                        ),
+                    )
+                },
         )
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             for (index in 0 until count) {
@@ -410,6 +394,31 @@ internal fun BackdropGlassTabs(
                         .weight(1f)
                         .fillMaxHeight()
                         .alpha(if (active) 1f else 0.45f)
+                        .graphicsLayer {
+                            val a = if (pressedIndex == index) pressAmount.value.coerceIn(0f, 1f) else 0f
+                            val s = 1f + 0.055f * a
+                            scaleX = s
+                            scaleY = s
+                        }
+                        // 只观察按压不消费事件，点击与选择仍由内层 selectable 完成。
+                        .pointerInput(active, index) {
+                            if (!active) return@pointerInput
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                pressedIndex = index
+                                try {
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        // 多指或当前指针抬起/消失时收束，避免按压态卡住。
+                                        if (event.changes.any { it.id != down.id && it.pressed }) break
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) break
+                                    }
+                                } finally {
+                                    if (pressedIndex == index) pressedIndex = -1
+                                }
+                            }
+                        }
                         .selectable(
                             selected = on,
                             enabled = active,
@@ -427,8 +436,8 @@ internal fun BackdropGlassTabs(
 }
 
 /**
- * Backdrop 步进滑条：玻璃胶囊底 + Material3 Slider 的拖拽、键盘、读屏语义；
- * 按下/拖动时滑条底轻微膨胀并追随指尖光晕，松手才触发一次 onCommit。
+ * Backdrop 步进滑条。实现见 [FlGlassSlider]：自绘液态轨道与独立 Backdrop 玻璃滑块，
+ * 保留拖拽、点按、方向键与读屏 SetProgress；松手才触发一次 onCommit。
  */
 @Composable
 internal fun BackdropGlassSlider(
@@ -440,66 +449,13 @@ internal fun BackdropGlassSlider(
     steps: Int = 0,
     enabled: Boolean = true,
 ) {
-    val tokens = LocalSettingsTokens.current
-    val colors = MaterialTheme.colorScheme
-    val motion = rememberSettingsMotionEnabled()
-    val currentOnChange by rememberUpdatedState(onValueChange)
-    val currentOnCommit by rememberUpdatedState(onCommit)
-    var lastRaw by remember(valueRange) { mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive)) }
-    val lift = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
-    var job by remember { mutableStateOf<Job?>(null) }
-    val shape = RoundedCornerShape(22.dp)
-    Box(
-        modifier = modifier
-            .height(44.dp)
-            .graphicsLayer {
-                val s = 1f + 0.025f * lift.value
-                scaleX = s
-                scaleY = s
-            }
-            .backdropGlass(
-                fill = tokens.field,
-                dark = tokens.dark,
-                kind = BackdropGlassKind.Capsule,
-                corner = 22.dp,
-                tintAlphaBoost = 0.88f,
-            )
-            .clip(shape)
-            .observeGlassPress(
-                enabled = enabled,
-                onDown = {
-                    job?.cancel()
-                    job = scope.launch { lift.animateTo(1f, if (motion) FlGlassMotion.press else snapSpring()) }
-                },
-                onMove = {},
-                onRelease = {
-                    job?.cancel()
-                    job = scope.launch { lift.animateTo(0f, if (motion) FlGlassMotion.press else snapSpring()) }
-                },
-            )
-            .padding(horizontal = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Slider(
-            value = value.coerceIn(valueRange.start, valueRange.endInclusive),
-            onValueChange = { raw ->
-                lastRaw = raw
-                currentOnChange(raw)
-            },
-            onValueChangeFinished = { currentOnCommit(lastRaw) },
-            valueRange = valueRange,
-            steps = steps.coerceAtLeast(0),
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-            colors = SliderDefaults.colors(
-                thumbColor = colors.primary,
-                activeTrackColor = colors.primary,
-                inactiveTrackColor = colors.onSurface.copy(alpha = if (tokens.dark) 0.24f else 0.16f),
-                disabledThumbColor = colors.onSurface.copy(alpha = 0.38f),
-                disabledActiveTrackColor = colors.onSurface.copy(alpha = 0.28f),
-                disabledInactiveTrackColor = colors.onSurface.copy(alpha = 0.12f),
-            ),
-        )
-    }
+    FlGlassSlider(
+        value = value,
+        onValueChange = onValueChange,
+        onCommit = onCommit,
+        valueRange = valueRange,
+        modifier = modifier,
+        steps = steps,
+        enabled = enabled,
+    )
 }

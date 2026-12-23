@@ -6,7 +6,9 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +45,7 @@ import com.kingzcheung.xime.ui.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -185,12 +188,23 @@ fun SettingsItem(
 ) {
     val tokens = LocalSettingsTokens.current
     val accent = LocalSettingsAccent.current
+    // 行与图标砖共用同一个交互源：按下整行时两者一起响应，静态装饰不订阅。
+    val pressSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .then(if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier)
             .fillMaxWidth()
             .heightIn(min = tokens.rowMinHeight)
-            .clickable(onClick = onClick)
+            .flGlassPressFeedback(
+                enabled = tokens.glassSurfaces,
+                interactionSource = pressSource,
+                style = FlGlassPressStyle.Row,
+            )
+            .clickable(
+                interactionSource = pressSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            )
             .padding(horizontal = tokens.rowPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -198,6 +212,12 @@ fun SettingsItem(
             Box(
                 modifier = Modifier
                     .size(tokens.iconTileSize)
+                    .flGlassPressFeedback(
+                        enabled = tokens.glassSurfaces,
+                        interactionSource = pressSource,
+                        style = FlGlassPressStyle.Tile,
+                        corner = tokens.tileCorner,
+                    )
                     .then(
                         if (tokens.glassSurfaces) {
                             Modifier.backdropGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = BackdropGlassKind.Tile, corner = tokens.tileCorner)
@@ -294,15 +314,28 @@ fun SettingsToggleItem(
     val tokens = LocalSettingsTokens.current
     val accent = LocalSettingsAccent.current
     val locked = lockMessage != null || !enabled
+    val pressSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .then(if (LocalSettingsSearchAnchors.current) Modifier.settingsSearchAnchor(searchKey) else Modifier)
             .fillMaxWidth()
             .heightIn(min = tokens.rowMinHeight)
+            .flGlassPressFeedback(
+                enabled = !locked && tokens.glassSurfaces,
+                interactionSource = pressSource,
+                style = FlGlassPressStyle.Row,
+            )
             .then(
                 if (locked) Modifier
-                else if (onClick != null) Modifier.clickable(onClick = onClick)
-                else Modifier.clickable { onCheckedChange(!checked) }
+                else if (onClick != null) Modifier.clickable(
+                    interactionSource = pressSource,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                )
+                else Modifier.clickable(
+                    interactionSource = pressSource,
+                    indication = LocalIndication.current,
+                ) { onCheckedChange(!checked) }
             )
             .padding(horizontal = tokens.rowPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -311,6 +344,12 @@ fun SettingsToggleItem(
             Box(
                 modifier = Modifier
                     .size(tokens.iconTileSize)
+                    .flGlassPressFeedback(
+                        enabled = !locked && tokens.glassSurfaces,
+                        interactionSource = pressSource,
+                        style = FlGlassPressStyle.Tile,
+                        corner = tokens.tileCorner,
+                    )
                     .then(
                         if (tokens.glassSurfaces) {
                             Modifier.backdropGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = BackdropGlassKind.Tile, corner = tokens.tileCorner)
