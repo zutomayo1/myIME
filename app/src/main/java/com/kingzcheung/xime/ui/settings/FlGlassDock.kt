@@ -1,0 +1,450 @@
+/* 设置中心底栏：Backdrop 静态玻璃 + 从 FlClash/prism_ui 原生移植的液态透镜动效。
+ *
+ * 移植自 chen08209/prism_ui pinned c661c8040033daac613f12e8bedae0f4d061e69f
+ * lib/navigation_dock.dart（GPL-3.0，Zuto 同为 GPL-3.0）：
+ * - _travelSpring（约 400 ms、bounce .15）驱动选中透镜在目的地之间滑行；
+ * - 按住时透镜抬起（_liftSpring 250 ms），宽高各 +16dp，内部图标/文字放大至 116%；
+ * - 透镜速度/制动折算为缓慢回弹的果冻形变（_jellyStretch .2 / _jellySquash .15 / _jellyAspect 1.4）；
+ * - 拖动超过触摸阈值后透镜紧跟手指（_followSpring stiffness 1024 ratio .9），
+ *   越过底栏边缘时按 _rubberBand 拉伸整条底栏，松手按目的地就近提交；
+ * - 按下时底栏以 _pressSpring 膨胀，并从指尖点亮一圈在松手后扩散淡出的柔光。
+ * 玻璃表面本身仍由 Kyant Backdrop 的 blur/colorControls/Highlight 绘制，不包含 Flutter 代码。
+ */
+package com.kingzcheung.xime.ui.settings
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** 底栏宽度未测量前（首帧）用于初始透镜定位。 */
+private const val DOCK_FALLBACK_WIDTH = 360f
+
+@Composable
+internal fun FlGlassDock(
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    items: List<DockTabItem>,
+    bottomInset: Dp,
+    modifier: Modifier = Modifier,
+) {
+    if (items.isEmpty()) return
+    val count = items.size
+    val lastIndex = count - 1
+    val safeSelected = selected.coerceIn(0, lastIndex)
+    val tokens = LocalSettingsTokens.current
+    val colors = MaterialTheme.colorScheme
+    val motion = rememberSettingsMotionEnabled()
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val bottomMargin = maxOf(21.dp, bottomInset)
+    val shape = RoundedCornerShape(31.dp)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val currentSelected by rememberUpdatedState(safeSelected)
+    var barWidth by remember { mutableIntStateOf(0) }
+    var barHeight by remember { mutableIntStateOf(0) }
+    val lens = remember { Animatable(safeSelected.toFloat()) }
+    val lensTarget = remember { mutableStateOf(safeSelected.toFloat()) }
+    val lift = remember { Animatable(0f) }
+    val swell = remember { Animatable(0f) }
+    val stretch = remember { Animatable(0f) }
+    val glow = remember { Animatable(0f) }
+    val spread = remember { Animatable(0f) }
+    val glowAt = remember { mutableStateOf(Offset.Zero) }
+    var dragging by remember { mutableStateOf(false) }
+    val gesture = remember { DockGesture() }
+    val jobs = remember { arrayOfNulls<Job>(5) }
+
+    fun padPx(): Float = with(density) { 4.dp.toPx() }
+    fun innerWidthPx(): Float = if (barWidth > 0) barWidth.toFloat() else with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() } - padPx() * 2f
+    fun cellPx(): Float = innerWidthPx() / count
+    fun centerOf(position: Float): Float = padPx() + cellPx() * (position + 0.5f)
+    fun positionAt(x: Float): Float = (x - padPx() - cellPx() / 2f) / cellPx().coerceAtLeast(1f)
+    fun indexAt(x: Float): Int = positionAt(x).roundToInt().coerceIn(0, lastIndex)
+
+    fun moveLens(target: Float, spec: androidx.compose.animation.core.AnimationSpec<Float>) {
+        lensTarget.value = target
+        jobs[0]?.cancel()
+        jobs[0] = scope.launch { lens.animateTo(target, spec) }
+    }
+
+    fun pressAt(x: Float) {
+        val idx = indexAt(x)
+        gesture.pressX = x
+        gesture.dragging = false
+        gesture.pressedIndex = idx
+        dragging = false
+        glowAt.value = Offset(x, barHeight.coerceAtLeast(1) * 0.5f)
+        moveLens(idx.toFloat(), if (motion) FlGlassMotion.travel else snapSpring())
+        jobs[1]?.cancel()
+        jobs[1] = scope.launch { swell.animateTo(1f, if (motion) FlGlassMotion.press else snapSpring()) }
+        jobs[2]?.cancel()
+        jobs[2] = scope.launch {
+            if (motion) {
+                spread.snapTo(0f)
+                glow.animateTo(1f, FlGlassMotion.glowIn)
+            } else {
+                glow.snapTo(1f)
+            }
+        }
+        jobs[3]?.cancel()
+        jobs[3] = scope.launch { lift.animateTo(1f, if (motion) FlGlassMotion.lift else snapSpring()) }
+    }
+
+    fun dragTo(x: Float) {
+        val raw = positionAt(x)
+        val position = when {
+            raw < 0f -> FlGlassMotion.rubberBand(raw, 0.35f)
+            raw > lastIndex -> lastIndex + FlGlassMotion.rubberBand(raw - lastIndex, 0.35f)
+            else -> raw
+        }
+        // 指针可能每帧都来：不能每帧 cancel/重启 Animatable（首帧无位移会饿死）。
+        // 用一阶跟随逼近高刚度 _followSpring，保留少量滞后形成果冻拉伸，松手再交给旅行弹簧。
+        val current = lens.value
+        val next = current + (position - current) * (if (motion) 0.46f else 1f)
+        lensTarget.value = position
+        jobs[0]?.cancel()
+        jobs[0] = scope.launch { lens.snapTo(next) }
+        glowAt.value = Offset(x.coerceIn(0f, barWidth.coerceAtLeast(1).toFloat()), barHeight.coerceAtLeast(1) * 0.5f)
+        val overshoot = x - x.coerceIn(0f, barWidth.coerceAtLeast(1).toFloat())
+        val limit = minOf(barWidth.coerceAtLeast(1), barHeight.coerceAtLeast(1)) * (7f / 32f)
+        val targetStretch = FlGlassMotion.rubberBand(overshoot, limit)
+        val currentStretch = stretch.value
+        val nextStretch = currentStretch + (targetStretch - currentStretch) * (if (motion) 0.5f else 1f)
+        jobs[4]?.cancel()
+        jobs[4] = scope.launch { stretch.snapTo(nextStretch) }
+    }
+
+    fun release(wasDragging: Boolean) {
+        val targetIndex = if (wasDragging) indexAt(centerOf(lens.value)) else gesture.pressedIndex
+        dragging = false
+        gesture.dragging = false
+        moveLens(targetIndex.toFloat(), if (motion) FlGlassMotion.travel else snapSpring())
+        if (targetIndex != currentSelected) currentOnSelect(targetIndex)
+        jobs[1]?.cancel()
+        jobs[1] = scope.launch { swell.animateTo(0f, if (motion) FlGlassMotion.press else snapSpring()) }
+        jobs[4]?.cancel()
+        jobs[4] = scope.launch { stretch.animateTo(0f, if (motion) FlGlassMotion.press else snapSpring()) }
+        jobs[2]?.cancel()
+        jobs[2] = scope.launch {
+            if (motion) {
+                launch { glow.animateTo(0f, FlGlassMotion.glowOut) }
+                launch { spread.animateTo(1f, FlGlassMotion.glowOut) }
+            } else {
+                glow.snapTo(0f)
+            }
+        }
+        jobs[3]?.cancel()
+        jobs[3] = scope.launch {
+            if (!motion) {
+                lift.snapTo(0f)
+                return@launch
+            }
+            if (lift.value < 0.975f) lift.animateTo(1f, FlGlassMotion.lift)
+            // FlClash：透镜完全抬起并滑到目的地后才放下，轻点也会先弹起来再落回。
+            while (lift.value < 0.975f || abs(lens.value - lensTarget.value) > 0.04f) delay(16)
+            lift.animateTo(0f, FlGlassMotion.lift)
+        }
+    }
+
+    LaunchedEffect(safeSelected) {
+        if (!dragging) {
+            val target = safeSelected.toFloat()
+            if (abs(lensTarget.value - target) > 0.001f || abs(lens.value - target) > 0.001f) {
+                moveLens(target, if (motion) FlGlassMotion.travel else snapSpring())
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier.fillMaxWidth().padding(start = 21.dp, end = 21.dp, bottom = bottomMargin),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 360.dp)
+                .fillMaxWidth()
+                .height(62.dp)
+                .onSizeChanged {
+                    barWidth = it.width
+                    barHeight = it.height
+                }
+                .graphicsLayer {
+                    val width = barWidth.coerceAtLeast(1).toFloat()
+                    val height = barHeight.coerceAtLeast(1).toFloat()
+                    val sideDp = maxOf(width, height) / density.density
+                    val s = 1f + swell.value * FlGlassMotion.growthOf(sideDp)
+                    val pull = stretch.value
+                    scaleX = s * (1f + abs(pull) / width * 0.5f)
+                    scaleY = s
+                    translationX = pull
+                }
+                .pointerInput(count, motion) {
+                    if (count <= 0) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val startX = down.position.x
+                        pressAt(startX)
+                        gesture.lastReportedIndex = gesture.pressedIndex
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                if (gesture.dragging) change.consume()
+                                release(gesture.dragging)
+                                break
+                            }
+                            val x = change.position.x
+                            if (!gesture.dragging && abs(x - startX) > viewConfiguration.touchSlop) {
+                                gesture.dragging = true
+                                dragging = true
+                            }
+                            if (gesture.dragging) {
+                                change.consume()
+                                val hoverIndex = indexAt(x)
+                                if (hoverIndex != gesture.lastReportedIndex) {
+                                    gesture.lastReportedIndex = hoverIndex
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                dragTo(x)
+                            }
+                        }
+                    }
+                }
+                .drawWithContent {
+                    drawContent()
+                    val g = glow.value
+                    if (g > 0.001f) {
+                        val strength = 0.06f * g * g
+                        val reach = 28.dp.toPx() * (1f + 3f * spread.value)
+                        val clip = Path().apply {
+                            addRoundRect(RoundRect(Rect(0f, 0f, size.width, size.height), CornerRadius(31.dp.toPx())))
+                        }
+                        clipPath(clip) {
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = strength.coerceIn(0f, 1f)),
+                                        Color.White.copy(alpha = (strength * 0.30f).coerceIn(0f, 1f)),
+                                        Color.Transparent,
+                                    ),
+                                    center = glowAt.value,
+                                    radius = reach.coerceAtLeast(1f),
+                                ),
+                                blendMode = BlendMode.Plus,
+                            )
+                            if (g > 0.01f) {
+                                drawRect(Color.White.copy(alpha = strength * 0.70f), blendMode = BlendMode.Plus)
+                            }
+                        }
+                    }
+                }
+                .testTag("settings-dock"),
+        ) {
+            // 1) Backdrop 玻璃底栏（静态材质）
+            Box(
+                modifier = Modifier.matchParentSize().backdropGlass(
+                    fill = tokens.nav,
+                    dark = tokens.dark,
+                    kind = BackdropGlassKind.Capsule,
+                    corner = 31.dp,
+                    floating = true,
+                    tintAlphaBoost = 1.08f,
+                )
+            )
+            // 2) 移动的液态透镜，位于玻璃底栏之上、图标文字之下。
+            Box(
+                modifier = Modifier.matchParentSize().drawBehind {
+                        val w = size.width
+                        val h = size.height
+                        if (w <= 0f || count <= 0) return@drawBehind
+                        val cell = cellPx()
+                        val pad = padPx()
+                        val diff = lensTarget.value - lens.value
+                        val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
+                        val growth = 8.dp.toPx() * 2f * lift.value.coerceIn(0f, 1.2f)
+                        val restWidth = cell + 10.dp.toPx()
+                        val baseHeight = 54.dp.toPx()
+                        val lensWidth = (restWidth + growth) * (1f + jelly)
+                        val lensHeight = (baseHeight + growth) * (1f - jelly * 1.4f)
+                        val cx = centerOf(lens.value.coerceIn(-0.25f, lastIndex + 0.25f))
+                        val left = cx - lensWidth / 2f
+                        val top = (h - lensHeight) / 2f
+                        val liftNow = lift.value.coerceIn(0f, 1f)
+                        val primary = tokens.primary
+                        val fill = if (tokens.dark) {
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.17f + 0.06f * liftNow),
+                                    primary.copy(alpha = 0.24f + 0.05f * liftNow),
+                                    Color.White.copy(alpha = 0.10f),
+                                ),
+                                start = Offset(left, top),
+                                end = Offset(left + lensWidth, top + lensHeight),
+                            )
+                        } else {
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.78f + 0.10f * liftNow),
+                                    primary.copy(alpha = 0.12f + 0.04f * liftNow),
+                                    Color.White.copy(alpha = 0.50f),
+                                ),
+                                start = Offset(left, top),
+                                end = Offset(left + lensWidth, top + lensHeight),
+                            )
+                        }
+                        val radius = CornerRadius(lensHeight / 2f)
+                        drawRoundRect(brush = fill, topLeft = Offset(left, top), size = androidx.compose.ui.geometry.Size(lensWidth, lensHeight), cornerRadius = radius)
+                        val rim = if (tokens.dark) {
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.78f),
+                                    primary.copy(alpha = 0.42f + 0.2f * liftNow),
+                                    Color.White.copy(alpha = 0.28f),
+                                ),
+                                start = Offset(left, top),
+                                end = Offset(left + lensWidth, top + lensHeight),
+                            )
+                        } else {
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White,
+                                    primary.copy(alpha = 0.42f + 0.15f * liftNow),
+                                    Color.White.copy(alpha = 0.88f),
+                                ),
+                                start = Offset(left, top),
+                                end = Offset(left + lensWidth, top + lensHeight),
+                            )
+                        }
+                        drawRoundRect(
+                            brush = rim,
+                            topLeft = Offset(left, top),
+                            size = androidx.compose.ui.geometry.Size(lensWidth, lensHeight),
+                            cornerRadius = radius,
+                            style = Stroke(width = 1.1.dp.toPx()),
+                        )
+                        if (liftNow > 0.02f) {
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.16f * liftNow),
+                                topLeft = Offset(left + 2.dp.toPx(), top + 1.4.dp.toPx()),
+                                size = androidx.compose.ui.geometry.Size(lensWidth - 4.dp.toPx(), lensHeight * 0.42f),
+                                cornerRadius = CornerRadius(lensHeight * 0.23f),
+                            )
+                        }
+                    }
+            )
+            // 3) 图标 + 文字；透镜下的条目光学放大到 116%，对应 _lensMagnify。
+            Row(
+                modifier = Modifier.fillMaxSize().padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEachIndexed { index, item ->
+                    val on = index == safeSelected
+                    val color = if (on) tokens.primary else tokens.onSurfaceVariant
+                    val interaction = remember { MutableInteractionSource() }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .graphicsLayer {
+                                val proximity = (1f - abs(lens.value - index)).coerceIn(0f, 1f)
+                                val influence = proximity * lift.value.coerceIn(0f, 1.15f)
+                                val s = 1f + 0.16f * influence
+                                scaleX = s
+                                scaleY = s
+                                translationY = -1.dp.toPx() * influence
+                            }
+                            .clip(RoundedCornerShape(27.dp))
+                            .selectable(
+                                selected = on,
+                                interactionSource = interaction,
+                                indication = null,
+                                enabled = true,
+                                role = Role.Tab,
+                                onClick = { currentOnSelect(index) },
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                    ) {
+                        Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.height(1.dp))
+                        Text(
+                            item.label,
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            color = color,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private class DockGesture {
+    var pressX = 0f
+    var dragging = false
+    var pressedIndex = 0
+    var lastReportedIndex = 0
+}

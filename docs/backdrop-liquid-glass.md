@@ -6,6 +6,7 @@
 - 许可：**Apache License 2.0**。许可全文与归属声明随 APK 放在 `app/src/main/assets/licenses/backdrop/`。
 - 依赖：`io.github.kyant0:backdrop:1.0.6`，Maven Central，2026-12-02 发布。
 - 范围：**只替换设置中心的液态玻璃**。键盘侧 `ui/theme/LiquidGlass.kt`、键帽透镜与皮肤完全没动；旧 Qyin 设置适配与 vendored 源码已删除。
+- 动效来源：静态材质用 Backdrop，交互运动从 **FlClash/prism_ui** 原生移植（见下节），0.4.3 起生效。
 
 ### 为什么固定 1.0.6，而不是最新 2.0.2
 
@@ -14,6 +15,19 @@
 1.0.6 是官方仍发布的 Android 稳定线：AAR 要求 `compileSdk 36`，依赖 AndroidX Compose 1.10.3（由本工程升级解析到 1.11.4），不引入 JetBrains Compose 平行发行线。已在当前 Kotlin 2.4.20 / AGP 9.1.0 下编译、打包、安装验证。以后升级到 2.x 需先整体升级 AGP/compileSdk 并重新走查，不能只改版本号。
 
 ## 实现
+
+### FlClash 动效原生移植（0.4.3）
+
+参考 FlClash 仓库 `3bd22c49e67c1ae805a6278d102bd317435ad844` 所锁定的 `plugins/prism_ui` 提交 `c661c8040033daac613f12e8bedae0f4d061e69f`（GPL-3.0，与 Zuto 相同）。上游是 Flutter/Dart + Impeller 专用实现，不能作为 Android Compose 依赖直接引入；这里只把交互物理与轨迹用 Kotlin/Compose 重写，不嵌入 Flutter、不运行 Dart/prism_ui shader。归属声明在 `app/src/main/assets/licenses/prism_ui/NOTICE.txt`。
+
+- **底栏移动透镜**（`FlGlassDock.kt`）：选中不再是静态底色，而是一枚浮在 Backdrop 底栏上的透镜；点选按约 400 ms、bounce .15 的旅行弹簧滑行并轻微过冲。按住时透镜抬升，宽高增长约 16dp，底下图标/文字放大到 116%，松手先完全抬起并到达再落回。透镜形变按目标滞后近似 FlClash 的 velocity/braking 果冻：前冲拉长变薄、过冲时压短变厚。拖动超过触摸阈值后透镜跟手，越过两端按 `_rubberBand` 拉伸整条底栏并限制回弹，松手就近提交目的地，每跨一格触发选择触感。按下整条底栏以 stiffness 311 / ratio .593 的 _pressSpring 膨胀，光晕从指尖快速点亮，松手后扩散淡出。
+- **弹性按钮**（`BackdropCapsuleButton`）：整颗胶囊按 FlClash `ElasticPress.growthOf` 膨胀（长边总增长最多 16dp、整体最多 +1/8），拖动位移受最短边 × 7/32 的橡皮筋限制，拉伸最多再 +50%。轻点即使很快松手也先升到 97.5% 再弹回；按下位置点亮径向柔光，松手 500 ms 级别扩散衰减。
+- **液态开关**（`BackdropGlassSwitch`）：滑块用带回弹弹簧过冲；按下时轨道微膨胀，滑块抬起变成带白边的通透透镜并沿行进方向拉伸，切换后保留约 200 ms 再落回实色。
+- **分段胶囊**（`BackdropGlassTabs`）：选中胶囊从固定换色改成滑行弹簧（stiffness 420 / ratio .72）在档位间移动，靠外层玻璃圆角裁切回弹过冲。
+- **滑条**：按下时玻璃胶囊底轻微膨胀，沿用 Material3 Slider 自身的滑块/轨道动画。
+- 设置页的系统「移除动画 / 动画时长 0」仍生效：`rememberSettingsMotionEnabled()` 为 false 时直接落到最终位置与状态，不依赖动画完成语义。
+
+边界：这是 FlClash/prism_ui 交互语言的原生部分移植，不是整个引擎。未搬 Flutter Impeller shader 的真实折射/色散捕获、GooSurface 融合、弹窗/菜单/警示框的液态过渡、鼠标悬浮跟随；底栏拖动跟手用一阶低通近似高刚度跟随并产生果冻滞后，光晕用径向渐变近似其 shader 光照。静态玻璃仍由 Backdrop 绘制。
 
 ### 表面：`BackdropGlassSurface.kt`
 
@@ -52,7 +66,8 @@
 
 - 构建：`:app:compileDebugKotlin`、`:app:assembleDebug` 通过；MuMu Android 12（API 32）x86_64 实机安装走查深/浅色、流光/素雅、开关/分段/滑条/底栏/玻璃效果页。
 - 走查记录：深色第一版偏宝蓝，已把深色底图降饱和为石墨蓝/靛灰并提高深色覆色；复测为低饱和深灰蓝玻璃，浅色保持冰蓝淡紫。流光深/浅色、素雅深色均无崩溃；分段「通透」即时切换并落盘，高光滑条拖动到 63% 后落盘，「恢复默认效果」回到柔光/100/100/60/100；真实生产开关「启用按键音」可切换并写回 `sound_enabled`（测后已恢复开启）。
-- 设置页滚动 `gfxinfo`（debug，105 帧）：现代口径 Janky 0、Missed Vsync 0、Slow UI thread 0、Slow bitmap uploads 0，p50 5 ms / p90 19 ms / p95 20 ms / p99 27 ms。仅作无卡顿回归参考，不是与旧版同条件的性能对比。
+- 动效走查（0.4.3 debug）：截取按下中段/松手/落定，深色可见底栏透镜抬起放大、按住目的地、松手页面切换；拖动中段可见透镜位于两档之间且底栏右缘被拉伸，松手提交到系统页；浅色同样可见。分段胶囊点「通透」后捕获到滑动中段并到达新档位；开关按住时滑块变白、放大成透镜；重置按钮按住时外扩、边框提亮并成功写回默认值。
+- 设置页动效 `gfxinfo`（0.4.3 debug，浅色流光，184 帧，含底栏点选、按住与拖动）：现代口径 Janky **0 (0.00%)**、Missed Vsync 0、Slow UI thread 0、Slow bitmap uploads 0，p50 5 ms / p90 17 ms / p95 18 ms / p99 40 ms；legacy 口径 6 帧。仅作本机回归参考，不代表实体机 GPU 性能。
 - **透镜未在 MuMu 上验证**：API 32 没有 RuntimeShader，只走色彩、模糊、高光路径；折射透镜需 Android 13+ 真机或模拟器目视验收。默认强度保守且无色散，但 API 33+ 的最终观感与性能仍应真机确认。
 - 合成底图是每块玻璃自己的局部渐变，不是实时模糊卡片背后的滚动文字；这是为了跨子页一致与可控洁净度做的取舍。若以后要「透出背后列表内容」，需把页面重构为背景层 + 前景玻璃层分离，不能直接把现有控件塞进 `layerBackdrop`。
-- 未跑单元测试（沿用本项目当前约定）；未改键盘皮肤；版本升到 0.4.2（versionCode 6）；未推送。
+- 未跑单元测试（沿用本项目当前约定）；未改键盘皮肤；版本升到 0.4.3（versionCode 7）；未推送。

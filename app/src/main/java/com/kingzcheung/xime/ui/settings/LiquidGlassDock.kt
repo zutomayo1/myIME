@@ -2,7 +2,6 @@ package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,73 +60,6 @@ internal fun LiquidGlassDock(
         bottomInset = bottomInset,
         modifier = modifier,
     )
-}
-
-/** Backdrop 液态玻璃底栏（bar 62dp、左右 21dp、最大 360dp、图标 + 文字）。 */
-@Composable
-internal fun GlassDock(
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    items: List<DockTabItem>,
-    bottomInset: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val tokens = LocalSettingsTokens.current
-    val bottomMargin = maxOf(21.dp, bottomInset)
-    val shape = RoundedCornerShape(31.dp)
-    Box(
-        modifier = modifier.fillMaxWidth().padding(start = 21.dp, end = 21.dp, bottom = bottomMargin),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            modifier = Modifier
-                .widthIn(max = 360.dp)
-                .fillMaxWidth()
-                .height(62.dp)
-                .backdropGlass(
-                    fill = tokens.nav,
-                    dark = tokens.dark,
-                    kind = BackdropGlassKind.Capsule,
-                    corner = 31.dp,
-                    floating = true,
-                    tintAlphaBoost = 1.08f,
-                )
-                .clip(shape)
-                .padding(4.dp)
-                .testTag("settings-dock"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            items.forEachIndexed { index, item ->
-                val on = index == selected
-                val color = if (on) tokens.primary else tokens.onSurfaceVariant
-                val pill by animateColorAsState(
-                    targetValue = if (on) tokens.primary.copy(alpha = if (tokens.dark) 0.24f else 0.12f) else Color.Transparent,
-                    label = "backdrop-dock-selected",
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(27.dp))
-                        .background(pill)
-                        .selectable(selected = on, onClick = { onSelect(index) }, role = Role.Tab),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.height(1.dp))
-                    Text(
-                        item.label,
-                        fontSize = 10.sp,
-                        lineHeight = 12.sp,
-                        color = color,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-    }
 }
 
 /** Miuix 独立白色悬浮胶囊底栏：选中项带浅色胶囊背景，无玻璃重材质。 */

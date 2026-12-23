@@ -97,6 +97,8 @@ SettingsComponents.kt     公共设置组件（分组、分隔线、行、开关
   键盘侧 `ui/theme/LiquidGlass.kt` 是另一套实现，不受设置风格影响。
 - **小面积交互件**（开关、胶囊按钮、分段、滑条、底栏、图标砖）用 `Modifier.backdropGlass(Capsule/Tile)`：
   Backdrop 的 `colorControls → blur → lens`，色散固定关闭；透镜仅 Android 13+，低版本自动跳过。
+  运动由 `FlGlassMotion.kt` 的 Compose 弹簧驱动，参数与轨迹原生移植自 FlClash/prism_ui：
+  底栏可抬起、拖动、拉伸的移动透镜，按钮弹性膨胀/拉拽/指尖光晕，开关滑块过冲与液态抬起。
 - **大面积表面**（卡片、弹层、列表行）用 `backdropGlass(Surface/Row)`：只做色彩校正、模糊、表面覆色与
   Backdrop `Highlight`，不跑透镜。列表行用横向渐变，逐行衔接不出现斜纹。
 - 每块玻璃的底图是 `rememberCanvasBackdrop` 提供的受控冰蓝/淡紫柔光渐变，**不抓屏、不跨窗口**；

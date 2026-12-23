@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import com.kingzcheung.xime.ui.settings.DockTabItem
-import com.kingzcheung.xime.ui.settings.GlassDock
+import com.kingzcheung.xime.ui.settings.FlGlassDock
 import com.kingzcheung.xime.ui.settings.BackdropGlassKind
 import com.kingzcheung.xime.ui.settings.backdropGlass
 
@@ -30,7 +30,7 @@ internal abstract class M3StyleBase : SettingsStyle {
         bottomInset: Dp,
         modifier: Modifier,
     ) {
-        GlassDock(selected, onSelect, items, bottomInset, modifier)
+        FlGlassDock(selected, onSelect, items, bottomInset, modifier)
     }
 
     @Composable

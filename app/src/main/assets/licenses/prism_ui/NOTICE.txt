@@ -1,0 +1,13 @@
+FlClash / prism_ui — interaction motion reference
+
+Source: https://github.com/chen08209/FlClash
+        (pinned plugin revision c661c8040033daac613f12e8bedae0f4d061e69f)
+Upstream plugin: https://github.com/chen08209/prism_ui
+Copyright FlClash and prism_ui contributors.
+License: GNU General Public License v3.0 (the same license as Zuto IME).
+
+The native Kotlin/Compose settings motion in Zuto (FlGlassMotion.kt,
+FlGlassDock.kt and the spring-driven parts of BackdropGlass.kt) is a
+hand-written adaptation of interaction algorithms and spring parameters
+from prism_ui's navigation_dock.dart. It does not include or run Flutter,
+Impeller, Dart or the prism_ui shader.
