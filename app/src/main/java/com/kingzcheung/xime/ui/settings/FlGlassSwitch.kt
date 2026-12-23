@@ -275,7 +275,10 @@ internal fun FlGlassSwitch(
         // 2) 可拖动的滑块：静止为实体；按住后切换为采样轨道的独立 Backdrop 透镜。
         Box(
             modifier = Modifier
-                .offset(x = centerX - thumbW / 2f, y = thumbTop)
+                // 父 Box 使用 contentAlignment = Center，子项默认已按尺寸居中；
+                // offset 只能追加“相对居中位置”的位移，不能直接把目标左上角当地偏移。
+                // 水平：目标中心 centerX 减容器中心 26dp；竖直：只保留抬起上浮量。
+                .offset(x = centerX - 26.dp, y = -1.5.dp * liftNow)
                 .size(width = thumbW, height = thumbH)
                 .shadow(
                     elevation = (1.4f + 6.2f * liftNow).dp,
