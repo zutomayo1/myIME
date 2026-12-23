@@ -148,15 +148,6 @@ fun AlertDialog(
                 jobs[1] = scope.launch { pull.animateTo(Offset.Zero, if (motion) FlGlassMotion.pressOffset else snapSpring()) }
             },
         )
-        .flGlassOptics(
-            FlGlassOpticalSpec(
-                dark = tokens.dark,
-                energy = 0.78f,
-                cornerRadius = 28.dp,
-                edgeWidth = 9.dp,
-                animate = appear.value > 0.02f,
-            )
-        )
         .backdropGlass(
             fill = fill,
             dark = tokens.dark,

@@ -87,7 +87,6 @@ fun DropdownMenu(
             alpha = if (motion) p.coerceIn(0f, 1f) else 1f
             transformOrigin = TransformOrigin(1f, 0f)
         }
-        .flGlassOptics(FlGlassOpticalSpec(dark = tokens.dark, energy = 0.70f, cornerRadius = 18.dp, edgeWidth = 8.dp, animate = appear.value > 0.02f))
         .backdropGlass(
             fill = fill,
             dark = tokens.dark,

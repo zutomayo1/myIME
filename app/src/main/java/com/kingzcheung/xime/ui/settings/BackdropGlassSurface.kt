@@ -242,9 +242,9 @@ internal fun Modifier.backdropGlass(
         shadow = if (floating && (kind == BackdropGlassKind.Capsule || kind == BackdropGlassKind.Surface)) {
             {
                 Shadow(
-                    radius = 20.dp,
-                    offset = DpOffset(0.dp, 7.dp),
-                    color = Color.Black.copy(alpha = if (dark) 0.34f else 0.12f),
+                    radius = 18.dp,
+                    offset = DpOffset(0.dp, 6.dp),
+                    color = Color.Black.copy(alpha = if (dark) 0.26f else 0.10f),
                 )
             }
         } else null,

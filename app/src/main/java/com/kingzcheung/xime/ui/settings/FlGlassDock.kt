@@ -298,7 +298,8 @@ internal fun FlGlassDock(
         gesture.pressedIndex = idx
         dragging = false
         glowAt.value = Offset(x, barHeight.coerceAtLeast(1) * 0.5f)
-        moveLens(idx.toFloat(), if (motion) FlGlassMotion.travel else snapSpring())
+        // 按下只鼓起底栏、点亮指尖光；透镜仍停在当前选中项，避免按住另一项时
+        // 过早出现“旧选中底片 + 新抬起透镜”的双高亮。松手提交或拖动时才移动透镜。
         jobs[1]?.cancel()
         jobs[1] = scope.launch { swell.animateTo(1f, if (motion) FlGlassMotion.press else snapSpring()) }
         jobs[2]?.cancel()
@@ -467,7 +468,6 @@ internal fun FlGlassDock(
             // 1) Backdrop 玻璃底栏（静态材质）
             Box(
                 modifier = Modifier.matchParentSize()
-                    .flGlassOptics(FlGlassOpticalSpec(dark = tokens.dark, energy = 0.74f, cornerRadius = 31.dp))
                     .backdropGlass(
                     fill = tokens.nav,
                     dark = tokens.dark,
