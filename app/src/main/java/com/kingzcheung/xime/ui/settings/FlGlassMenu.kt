@@ -9,6 +9,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,6 +91,8 @@ fun DropdownMenu(
     val liveOutline = remember(appearNow, currentDensity) {
         FlGooMenuShape(appearNow, finalCornerDp = 18f, density = currentDensity)
     }
+    // 文字不跟玻璃轮廓一起被硬切：等主体轮廓基本成形后再淡入并轻轻上移，避免入场中段出现半截字。
+    val contentAlpha = if (motion) ((appearNow - 0.58f) / 0.34f).coerceIn(0f, 1f) else 1f
     val animated = modifier
         // 每帧直接按进度裁剪整层（外部玻璃背景 + 内部菜单内容）。Backdrop 本身用稳定的圆角
         // 玻璃路径生成材质，这里只决定最终显示哪些像素；因此不需要自定义 Surface Outline，
@@ -120,6 +123,13 @@ fun DropdownMenu(
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,
-        content = content,
+        content = {
+            Column(Modifier.graphicsLayer {
+                alpha = contentAlpha
+                translationY = (1f - contentAlpha) * 5.dp.toPx()
+            }) {
+                this@DropdownMenu.content()
+            }
+        },
     )
 }

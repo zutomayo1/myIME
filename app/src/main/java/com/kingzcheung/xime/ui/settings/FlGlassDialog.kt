@@ -10,6 +10,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
@@ -116,6 +117,11 @@ fun AlertDialog(
     val gooShape = remember(appearNow, currentDensity) {
         FlGooDialogShape(appearNow, finalCornerDp = 28f, density = currentDensity)
     }
+    val contentAlpha = if (motion) ((appearNow - 0.56f) / 0.34f).coerceIn(0f, 1f) else 1f
+    val contentReveal = Modifier.graphicsLayer {
+        alpha = contentAlpha
+        translationY = (1f - contentAlpha) * 6.dp.toPx()
+    }
     val glassModifier = Modifier
         .onSizeChanged { size = it }
         .graphicsLayer {
@@ -168,17 +174,18 @@ fun AlertDialog(
             kind = BackdropGlassKind.Surface,
             corner = 28.dp,
             floating = true,
-            tintAlphaBoost = 1.04f,
+            // 稍厚一点的玻璃覆色，避免透明到把弹窗背后的按钮字影读成玻璃边缘接缝。
+            tintAlphaBoost = 1.18f,
         )
 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = { dismiss() },
-        confirmButton = confirmButton,
+        confirmButton = { Box(contentReveal) { confirmButton() } },
         modifier = modifier.then(glassModifier),
-        dismissButton = dismissButton,
-        icon = icon,
-        title = title,
-        text = text,
+        dismissButton = dismissButton?.let { slot -> { Box(contentReveal) { slot() } } },
+        icon = icon?.let { slot -> { Box(contentReveal) { slot() } } },
+        title = title?.let { slot -> { Box(contentReveal) { slot() } } },
+        text = text?.let { slot -> { Box(contentReveal) { slot() } } },
         // Surface 用最终圆角绘制自身透明底与投影，避免矩形投影从动态轮廓上下露出；
         // 入场时的可见轮廓更小，由外层 drawWithContent.clipPath 精确裁剪，不会先露出完整面板。
         shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),

@@ -310,9 +310,11 @@ fun SettingsMainTabsContent(
             }
         }
     }
-    // debug-only 真内容折射试点：首页列表绘入 GraphicsLayer，前景底栏玻璃读取这份已绘制内容
-    // 做真实 blur/lens；底栏与顶栏都是 LazyColumn 的兄弟节点，不进入捕获源，避免自采样递归。
-    val homeContentCapture = if (com.kingzcheung.xime.BuildConfig.DEBUG) rememberFlGlassContentBackdrop() else null
+    // 流光正式启用真实内容底图：首页滚动列表绘入 GraphicsLayer，前景底栏/移动透镜读取它做 blur/lens。
+    // 只在 Android12+ 的玻璃风格挂载；其它风格不录制、零额外离屏层。底栏与顶栏是 LazyColumn 的兄弟节点，
+    // 不在捕获子树内，不会自采样。录制失败由 FlGlassCapture 自动退回主题渐变，不影响页面正常显示。
+    val useHomeCapture = tokens.glassSurfaces && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+    val homeContentCapture = if (useHomeCapture) rememberFlGlassContentBackdrop() else null
 
     Box(Modifier.fillMaxSize()) {
       CompositionLocalProvider(LocalSettingsAccent provides tabAccent) {

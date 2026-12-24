@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -87,6 +88,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
+import com.kyant.backdrop.effects.lens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -482,6 +487,109 @@ internal fun FlGlassDock(
                 )
             )
             // 2) 移动的液态透镜，位于玻璃底栏之上、图标文字之下。
+            // 有真实捕获底图时，移动透镜不再用渐变假色：它同样读取首页捕获层，经过 blur + lens
+            // 实际折射下方滚动内容；动态 Goo 轮廓由 clipPath 裁出。无捕获时退回暖中性渐变。
+            val capturedLensBackdrop = LocalFlGlassDockBackdrop.current
+            fun movingLensOutline(w: Float, h: Float): Path {
+                val cell = cellPx()
+                val diff = lensTarget.value - lens.value
+                val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
+                val growth = with(density) { 8.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
+                val restWidth = cell + with(density) { 10.dp.toPx() }
+                val baseHeight = with(density) { 54.dp.toPx() }
+                val lensWidth = (restWidth + growth) * (1f + jelly)
+                val lensHeight = (baseHeight + growth) * (1f - jelly * 1.4f)
+                val cx = centerOf(lens.value.coerceIn(-0.25f, lastIndex + 0.25f))
+                val left = cx - lensWidth / 2f
+                val top = (h - lensHeight) / 2f
+                val motionAmount = abs(diff).coerceIn(0f, 1f)
+                val gooStrength = ((motionAmount - 0.06f) / 0.34f).coerceIn(0f, 1f)
+                val mainRect = Rect(left, top, left + lensWidth, top + lensHeight)
+                return if (gooStrength > 0.01f) {
+                    val trailCx = centerOf(gooOrigin.coerceIn(0f, lastIndex.toFloat()))
+                    val trailW = lensWidth * 0.34f * gooStrength
+                    val trailH = lensHeight * 0.44f * gooStrength
+                    val trailRect = Rect(
+                        trailCx - trailW / 2f, h / 2f - trailH / 2f,
+                        trailCx + trailW / 2f, h / 2f + trailH / 2f,
+                    )
+                    FlGooGeometry.outline(
+                        listOf(FlGooBlob(trailRect), FlGooBlob(mainRect)).sortedBy { it.rect.center.x },
+                        blend = cell * 0.42f * gooStrength,
+                    )
+                } else {
+                    Path().apply { addRoundRect(RoundRect(mainRect, CornerRadius(lensHeight / 2f))) }
+                }
+            }
+            if (capturedLensBackdrop != null) {
+                Box(
+                    modifier = Modifier.matchParentSize()
+                        .drawWithContent {
+                            val outline = movingLensOutline(size.width, size.height)
+                            drawContent()
+                            // 暖白受光边，避免强调色把真实折射层染蓝。
+                            val liftNow = lift.value.coerceIn(0f, 1f)
+                            drawPath(
+                                path = outline,
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = 0.82f),
+                                        Color(0xFFFFF4E4).copy(alpha = 0.42f + 0.16f * liftNow),
+                                        Color.White.copy(alpha = 0.30f),
+                                    ),
+                                    start = Offset(0f, 0f),
+                                    end = Offset(size.width, size.height),
+                                ),
+                                style = Stroke(width = 1.1.dp.toPx()),
+                            )
+                        }
+                        .drawWithContent {
+                            clipPath(movingLensOutline(size.width, size.height)) {
+                                this@drawWithContent.drawContent()
+                            }
+                        }
+                        .drawBackdrop(
+                            backdrop = capturedLensBackdrop,
+                            // AGSL lens 只接受圆角 SDF；这里给足够大的胶囊圆角供光学计算，
+                            // 真正画出来的 Goo 并集轮廓仍由外层 clipPath 裁剪。
+                            shape = { RoundedCornerShape(31.dp) },
+                            effects = {
+                                colorControls(
+                                    brightness = if (tokens.dark) 0.10f else 0.035f,
+                                    contrast = 1.06f,
+                                    saturation = 0.96f,
+                                )
+                                blur(2.4.dp.toPx())
+                                val liftNow = lift.value.coerceIn(0f, 1f)
+                                val refractionHeight = (8.dp.toPx() * (1f + 0.25f * liftNow))
+                                lens(
+                                    refractionHeight = refractionHeight,
+                                    refractionAmount = refractionHeight * 1.35f,
+                                    depthEffect = false,
+                                    chromaticAberration = false,
+                                )
+                            },
+                            highlight = null,
+                            shadow = null,
+                            innerShadow = null,
+                            onDrawSurface = {
+                                val liftNow = lift.value.coerceIn(0f, 1f)
+                                drawRect(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            Color.White.copy(alpha = if (tokens.dark) 0.14f + 0.06f * liftNow else 0.30f + 0.06f * liftNow),
+                                            Color.White.copy(alpha = if (tokens.dark) 0.035f else 0.08f),
+                                            Color.Transparent,
+                                        ),
+                                        startY = 0f,
+                                        endY = size.height.coerceAtLeast(1f),
+                                    )
+                                )
+                            },
+                        ),
+                )
+            }
+            if (capturedLensBackdrop == null) {
             Box(
                 modifier = Modifier.matchParentSize().drawBehind {
                         val w = size.width
@@ -578,6 +686,7 @@ internal fun FlGlassDock(
                         }
                     }
             )
+            }
             // 3) 图标 + 文字；透镜下的条目光学放大到 116%，对应 _lensMagnify。
             Row(
                 modifier = Modifier.fillMaxSize().padding(4.dp),

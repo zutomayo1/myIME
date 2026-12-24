@@ -233,10 +233,11 @@ internal fun FlGooSurface(
 
     // 每块 GooSurface 自己的可控底图（与设置中心其他玻璃同源），不是抓屏。
     val paints = remember(isDark) {
-        val neutral = if (isDark) Color(0xFF171B25) else Color(0xFFF1F3FA)
-        val cool = if (isDark) Color(0xFF17263A) else Color(0xFFD8ECFF)
-        val blue = if (isDark) Color(0xFF1B314A) else Color(0xFFC9E4FF)
-        val violet = if (isDark) Color(0xFF2B2848) else Color(0xFFE4D8FF)
+        // 分段/按钮的液态材质同样不预染蓝紫，保持暖中性玻璃本色。
+        val neutral = if (isDark) Color(0xFF1B1B1A) else Color(0xFFF5F3EF)
+        val cool = if (isDark) Color(0xFF242321) else Color(0xFFEAE7E1)
+        val blue = if (isDark) Color(0xFF292724) else Color(0xFFE2DED6)
+        val violet = if (isDark) Color(0xFF2D2B28) else Color(0xFFEDE8E0)
         Triple(cool, blue, violet)
     }
     val gradient: DrawScope.() -> Unit = remember(paints) {
@@ -284,7 +285,7 @@ internal fun FlGooSurface(
                 colorControls(
                     brightness = if (isDark) 0f else 0.015f,
                     contrast = 1.02f,
-                    saturation = if (isDark) 1.08f else 1.20f,
+                    saturation = if (isDark) 0.97f else 0.95f,
                 )
                 blur(13.dp.toPx())
             },
@@ -330,7 +331,8 @@ internal fun FlGooSurface(
                         bounds = Rect(Offset.Zero, size),
                         thickness = 1f,
                         dark = isDark || style == FlGooStyle.Tint,
-                        accent = tintColor,
+                        // Glass 受光保持暖白中性；只有 Tint 实心样式用主题色描边，避免蓝色主色染蓝整颗玻璃。
+                        accent = if (style == FlGooStyle.Glass) Color(0xFFFFFBF2) else tintColor,
                     )
                 }
                 drawContent()

@@ -62,17 +62,17 @@ private data class BackdropRecipe(
 
 private fun recipeOf(kind: BackdropGlassKind, dark: Boolean): BackdropRecipe = when (kind) {
     BackdropGlassKind.Surface ->
-        if (dark) BackdropRecipe(0.35f, 16f, 0.88f, 1.02f, 0.050f)
-        else BackdropRecipe(0.54f, 16f, 1.18f, 1.02f, 0.01f)
+        if (dark) BackdropRecipe(0.35f, 16f, 0.96f, 1.02f, 0.046f)
+        else BackdropRecipe(0.54f, 16f, 0.94f, 1.02f, 0.008f)
     BackdropGlassKind.Capsule ->
-        if (dark) BackdropRecipe(0.31f, 13f, 0.91f, 1.02f, 0.048f)
-        else BackdropRecipe(0.48f, 13f, 1.22f, 1.03f, 0.015f)
+        if (dark) BackdropRecipe(0.31f, 13f, 0.97f, 1.02f, 0.046f)
+        else BackdropRecipe(0.48f, 13f, 0.95f, 1.03f, 0.012f)
     BackdropGlassKind.Tile ->
-        if (dark) BackdropRecipe(0.31f, 12f, 0.91f, 1.02f, 0.060f)
-        else BackdropRecipe(0.46f, 12f, 1.22f, 1.03f, 0.015f)
+        if (dark) BackdropRecipe(0.31f, 12f, 0.97f, 1.02f, 0.058f)
+        else BackdropRecipe(0.46f, 12f, 0.95f, 1.03f, 0.012f)
     BackdropGlassKind.Row ->
-        if (dark) BackdropRecipe(0.36f, 14f, 0.90f, 1.02f, 0.040f)
-        else BackdropRecipe(0.55f, 14f, 1.16f, 1.02f, 0.01f)
+        if (dark) BackdropRecipe(0.36f, 14f, 0.97f, 1.02f, 0.038f)
+        else BackdropRecipe(0.55f, 14f, 0.96f, 1.02f, 0.008f)
 }
 
 /**
@@ -88,11 +88,11 @@ private fun rememberGlassBackdrop(
 ): Backdrop {
     val energy = intensity.coerceIn(0.25f, 1.2f)
     val paints = remember(dark, kind, energy) {
-        // 深色改用微冷石墨灰，只留一丝冷调；浅色才保留较明显的冰蓝→淡紫通透感。
-        val neutral = if (dark) Color(0xFF1B1D21) else Color(0xFFF1F3FA)
-        val cool = if (dark) Color(0xFF20242A) else Color(0xFFD8ECFF)
-        val blue = if (dark) Color(0xFF232830) else Color(0xFFC9E4FF)
-        val violet = if (dark) Color(0xFF2B292F) else Color(0xFFE4D8FF)
+        // 暖中性玻璃本色：深色中性石墨、浅色象牙暖白；不再预染冰蓝/淡紫，避免整块玻璃泛蓝。
+        val neutral = if (dark) Color(0xFF1C1C1B) else Color(0xFFF5F3EF)
+        val cool = if (dark) Color(0xFF252422) else Color(0xFFEDEAE4)
+        val blue = if (dark) Color(0xFF292825) else Color(0xFFE5E1DA)
+        val violet = if (dark) Color(0xFF2D2B28) else Color(0xFFEEE9E1)
         val w = lerp(neutral, cool, energy.coerceAtMost(1f))
         val b = lerp(neutral, blue, energy.coerceAtMost(1f))
         val v = lerp(neutral, violet, energy.coerceAtMost(1f))
