@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -536,10 +537,23 @@ internal fun FlGlassDock(
                 }
             }
             if (capturedLensBackdrop != null) {
+                // 关键：折射节点必须真正等于移动胶囊的布局边界，AGSL lens 的 SDF 才会贴合它的弧边。
+                // 之前节点是整条底栏，移动胶囊只是裁出来的中央区域，离 lens 边界很远，所以几乎不弯。
+                val fullW = barWidth.toFloat().takeIf { it > 0f } ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
+                val fullH = barHeight.toFloat().takeIf { it > 0f } ?: with(density) { 62.dp.toPx() }
+                val lensPx = movingLensRect(fullW, fullH)
+                val lensOffsetX = with(density) { lensPx.left.toDp() }
+                val lensOffsetY = with(density) { lensPx.top.toDp() }
+                val lensWidthDp = with(density) { lensPx.width.toDp() }
+                val lensHeightDp = with(density) { lensPx.height.toDp() }
                 Box(
-                    modifier = Modifier.matchParentSize()
+                    modifier = Modifier
+                        .offset(x = lensOffsetX, y = lensOffsetY)
+                        .size(width = lensWidthDp, height = lensHeightDp)
                         .drawWithContent {
-                            val outline = movingLensOutline(size.width, size.height)
+                            val outline = Path().apply {
+                                addRoundRect(RoundRect(Rect(0f, 0f, size.width, size.height), CornerRadius(size.height / 2f)))
+                            }
                             drawContent()
                             // 暖白受光边，避免强调色把真实折射层染蓝。
                             val liftNow = lift.value.coerceIn(0f, 1f)
@@ -551,35 +565,31 @@ internal fun FlGlassDock(
                                         Color(0xFFFFF4E4).copy(alpha = 0.42f + 0.16f * liftNow),
                                         Color.White.copy(alpha = 0.30f),
                                     ),
-                                    start = Offset(0f, 0f),
+                                    start = Offset.Zero,
                                     end = Offset(size.width, size.height),
                                 ),
                                 style = Stroke(width = 1.1.dp.toPx()),
                             )
                         }
-                        .drawWithContent {
-                            clipPath(movingLensOutline(size.width, size.height)) {
-                                this@drawWithContent.drawContent()
-                            }
-                        }
                         .drawBackdrop(
                             backdrop = capturedLensBackdrop,
-                            // AGSL lens 只接受圆角 SDF；这里给足够大的胶囊圆角供光学计算，
-                            // 真正画出来的 Goo 并集轮廓仍由外层 clipPath 裁剪。
-                            shape = { RoundedCornerShape(31.dp) },
+                            // 50% 圆角让 AGSL 看到真实胶囊弧面；节点本身也只占透镜的大小。
+                            shape = { RoundedCornerShape(50) },
                             effects = {
                                 colorControls(
                                     brightness = if (tokens.dark) 0.10f else 0.035f,
                                     contrast = 1.06f,
                                     saturation = 0.96f,
                                 )
-                                blur(2.4.dp.toPx())
+                                // 折射透镜保持清透：只轻微柔化，不做厚重磨砂。
+                                blur(1.1.dp.toPx())
                                 val liftNow = lift.value.coerceIn(0f, 1f)
-                                val refractionHeight = (8.dp.toPx() * (1f + 0.25f * liftNow))
+                                // 弧边向内较大范围弯曲取样：放大/位移靠近边缘最强，中心保持通透。
+                                val refractionHeight = (size.height * (0.34f + 0.10f * liftNow))
                                 lens(
                                     refractionHeight = refractionHeight,
-                                    refractionAmount = refractionHeight * 1.35f,
-                                    depthEffect = false,
+                                    refractionAmount = refractionHeight * 1.55f,
+                                    depthEffect = true,
                                     chromaticAberration = false,
                                 )
                             },
@@ -588,24 +598,22 @@ internal fun FlGlassDock(
                             innerShadow = null,
                             onDrawSurface = {
                                 val liftNow = lift.value.coerceIn(0f, 1f)
-                                // 真实采样后透镜的玻璃本身很通透，深底上几乎与底栏同色、看不清选中滑块。
-                                // 先铺一层暖色磨砂覆底，再叠照明与动态反射；折射内容仍从覆底下面透出。
-                                // 深色用中等暖灰让透镜明确浮起，浅色用象牙奶油底并混入少量焦糖强调色。
+                                // 只保留很轻的暖色染色和顶部受光，让折射纹理能看见；不再靠厚奶油底显形。
                                 drawRect(
                                     Color(0xFFFFF7EA).copy(
-                                        alpha = if (tokens.dark) 0.25f + 0.08f * liftNow else 0.68f + 0.08f * liftNow,
+                                        alpha = if (tokens.dark) 0.095f + 0.025f * liftNow else 0.19f + 0.035f * liftNow,
                                     )
                                 )
                                 drawRect(
                                     tokens.primary.copy(
-                                        alpha = if (tokens.dark) 0.19f + 0.07f * liftNow else 0.115f + 0.04f * liftNow,
+                                        alpha = if (tokens.dark) 0.075f + 0.025f * liftNow else 0.065f + 0.02f * liftNow,
                                     )
                                 )
                                 drawRect(
                                     Brush.verticalGradient(
                                         colors = listOf(
-                                            Color.White.copy(alpha = if (tokens.dark) 0.14f + 0.06f * liftNow else 0.30f + 0.06f * liftNow),
-                                            Color.White.copy(alpha = if (tokens.dark) 0.035f else 0.08f),
+                                            Color.White.copy(alpha = if (tokens.dark) 0.12f + 0.04f * liftNow else 0.26f + 0.04f * liftNow),
+                                            Color.White.copy(alpha = if (tokens.dark) 0.025f else 0.055f),
                                             Color.Transparent,
                                         ),
                                         startY = 0f,
@@ -616,14 +624,35 @@ internal fun FlGlassDock(
                                 val diffNow = (lensTarget.value - lens.value).coerceIn(-1f, 1f)
                                 drawFlGlassMovingReflection(
                                     dark = tokens.dark,
-                                    energy = 0.72f + 0.40f * liftNow + 0.16f * abs(diffNow),
-                                    bounds = movingLensRect(size.width, size.height),
+                                    // 清透折光为主，滑过高光更克制，避免白亮斑盖过弯曲内容。
+                                    energy = 0.54f + 0.30f * liftNow + 0.12f * abs(diffNow),
+                                    bounds = Rect(0f, 0f, size.width, size.height),
                                     motion = abs(diffNow),
                                     direction = diffNow,
                                 )
                             },
                         ),
                 )
+                // 拖尾仍是真实的 Goo 并集；主体由上面的独立折光节点绘制，这里仅给快速拖动的尾滴和颈部加清透材质。
+                val motionNow = abs(lensTarget.value - lens.value).coerceIn(0f, 1f)
+                val tailStrength = ((motionNow - 0.06f) / 0.34f).coerceIn(0f, 1f)
+                if (tailStrength > 0.01f) {
+                    Box(Modifier.matchParentSize().drawBehind {
+                        val outline = movingLensOutline(size.width, size.height)
+                        drawPath(
+                            path = outline,
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.10f * tailStrength),
+                                    Color(0xFFFFE1B8).copy(alpha = 0.12f * tailStrength),
+                                ),
+                                start = Offset.Zero,
+                                end = Offset(size.width, size.height),
+                            ),
+                        )
+                        drawPath(outline, color = Color.White.copy(alpha = 0.28f + 0.28f * tailStrength), style = Stroke(1.1.dp.toPx()))
+                    })
+                }
             }
             if (capturedLensBackdrop == null) {
             Box(
