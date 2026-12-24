@@ -100,7 +100,7 @@ fun EmojiKeyboardLayout(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 if (faces) KaomojiKeyboard(onEmojiSelect, textColor = textColor, accentColor = accentColor,
                     onCategoryFeedback = onHapticFeedback, picked = pickedKaomoji,
-                    onAddPersonalKaomoji = onAddPersonalKaomoji)
+                    onAddPersonalKaomoji = onAddPersonalKaomoji, onOpenSearch = onOpenSearch)
                 else EmojiContent(onEmojiSelect, onImageEmojiSelect, backgroundColor, textColor,
                     accentColor, onHapticFeedback, onOpenSearch, onBack)
             }

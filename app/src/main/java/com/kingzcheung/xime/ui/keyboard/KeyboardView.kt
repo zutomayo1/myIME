@@ -1742,6 +1742,8 @@ fun KeyboardView(
                 val clipboardContext = androidx.compose.ui.platform.LocalContext.current
                 val clipboard = remember(clipboardContext) {
                     com.kingzcheung.xime.clipboard.ClipboardManager.getInstance(clipboardContext) }
+                val kaomojiSearchMode = state.emojiSearch &&
+                    com.kingzcheung.xime.data.ExpressionPanelMemory.kaomojiMode(clipboardContext)
                 if (state.emojiSearch) EmojiSearchResults(clipboard, candidateState, isT9Schema(state.currentSchemaId),
                     state.inputProfile, keyboardBgColor, keyTextColor,
                     onSelect = { emoji ->
@@ -1755,7 +1757,7 @@ fun KeyboardView(
                     Modifier.fillMaxWidth().height(state.clipboardSearchResultsHeight.dp),
                     showControls = !state.clipboardSearchInline)
                 ToolPanel(
-                    title = if (state.emojiSearch) "搜索表情" else "搜索剪贴板",
+                    title = if (state.emojiSearch) { if (kaomojiSearchMode) "搜索颜文字" else "搜索表情" } else "搜索剪贴板",
                     isFocused = true,
                     backgroundColor = Color.Transparent,
                     textColor = keyTextColor,

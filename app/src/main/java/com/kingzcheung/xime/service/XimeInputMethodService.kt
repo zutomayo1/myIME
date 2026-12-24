@@ -2785,12 +2785,15 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     }
 
     /**
-     * An emoji tapped in the search results. Search closes first (anything committed while it is open
-     * would go into the search field). Reopen the panel only in locked mode. Commit the emoji the
-     * same way a tap in the panel does, and into the panel's 最近使用.
+     * A face tapped in the search results. Search closes first (anything committed while it is open
+     * would go into the search field). Reopen the panel only in locked mode. Commit it the same way
+     * a tap in the panel does, and into the matching 最近使用 (Emoji / 颜文字).
      */
     internal fun selectEmojiSearchResult(emoji: String) {
-        com.kingzcheung.xime.data.RecentUsageStore.record(this, com.kingzcheung.xime.data.RecentUsageStore.KEY_RECENT_EMOJIS, emoji)
+        val recentKey = if (com.kingzcheung.xime.data.ExpressionPanelMemory.kaomojiMode(this))
+            com.kingzcheung.xime.data.RecentUsageStore.KEY_RECENT_KAOMOJI
+        else com.kingzcheung.xime.data.RecentUsageStore.KEY_RECENT_EMOJIS
+        com.kingzcheung.xime.data.RecentUsageStore.record(this, recentKey, emoji)
         closeClipboardSearch(openBoard = !SettingsPreferences.isEmojiReturnAfterPickEnabled(this))
         val callbacks = keyboardCallbacks ?: return
         (callbacks.onCommitExactText ?: callbacks.onCommitText)?.invoke(emoji)

@@ -13,6 +13,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,7 @@ internal fun KaomojiKeyboard(onSelect: (String) -> Unit, modifier: Modifier = Mo
     onCategoryFeedback: (() -> Unit)? = null,
     picked: ArrayDeque<String> = remember { ArrayDeque() },
     onAddPersonalKaomoji: (() -> Unit)? = null,
+    onOpenSearch: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var recent by remember { mutableStateOf(RecentUsageStore.get(context, RecentUsageStore.KEY_RECENT_KAOMOJI)) }
@@ -95,6 +98,10 @@ internal fun KaomojiKeyboard(onSelect: (String) -> Unit, modifier: Modifier = Mo
                         onCategoryFeedback?.invoke(); scope.launch { pager.animateScrollToPage(index + firstCategory) }
                     }
                 }
+            }
+            onOpenSearch?.let { open ->
+                ExpressionIconAction(Icons.Default.Search, "搜索颜文字", textColor,
+                    Modifier.testTag("kaomoji-search"), onClick = open)
             }
         }
         HorizontalPager(pager, Modifier.weight(3f).fillMaxWidth().testTag("kaomoji-pages")) { page ->
