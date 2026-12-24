@@ -681,7 +681,9 @@ private fun T9KeyboardContent(
                             else option == highlightedOption
                         T9CandidateItem(
                             text = item,
-                            preserveWidth = !showCandidates && customSymbols != null,
+                            // 空闲态是符号栏：默认与自定义符号都按原字符显示，不能走候选标签的标点宽度转换
+                            // （此前默认全角 ，。？！ 被转成细小半角符号，看起来像散落的小点）。
+                            preserveWidth = !showCandidates,
                             onClick = {
                                 if (option != null) {
                                     callbacks.onDismissPreeditEditor?.invoke()
@@ -1321,6 +1323,11 @@ internal fun T9CandidateItem(
         contentAlignment = Alignment.Center
     ) {
         val shown = if (preserveWidth) text else punctuationKeyLabel(text)
+        // 中文标点的墨迹本身比同字号汉字小；符号列用系统字体放大一档，仍随候选字号/键盘缩放。
+        val symbolMode = preserveWidth && text.codePointCount(0, text.length) <= 2
+        val shownFontSize = if (symbolMode) fontSize * 1.75f else fontSize
+        val shownFontFamily = if (preserveWidth) androidx.compose.ui.text.font.FontFamily.Default
+            else AppFonts.candidateFontFamily
         // 选中、没选中按同一个宽度缩（选中的高亮框左右各占 3dp），点一下读音不再变小一号。
         val available = maxWidth - 12.dp
         val modifierWithMeaning = if (approximate) Modifier.semantics { contentDescription = "相近读音 $text" } else Modifier
@@ -1331,12 +1338,14 @@ internal fun T9CandidateItem(
                     .background(accentColor.copy(alpha = 0.2f))
                     .padding(horizontal = 3.dp, vertical = 1.dp)
             ) {
-                FittedRailText(shown, accentColor, fontSize, FontWeight.Medium, approximate,
-                    if (fitWidth) available else null, fitTo = fitTo)
+                FittedRailText(shown, accentColor, shownFontSize, FontWeight.Medium, approximate,
+                    if (fitWidth) available else null, fitTo = fitTo, fontFamily = shownFontFamily)
             }
         } else {
-            FittedRailText(shown, if (approximate) approximateRailColor(textColor) else textColor, fontSize,
-                FontWeight.Normal, approximate, if (fitWidth) available else null, modifierWithMeaning, fitTo = fitTo)
+            FittedRailText(shown, if (approximate) approximateRailColor(textColor) else textColor, shownFontSize,
+                if (symbolMode) FontWeight.Medium else FontWeight.Normal, approximate,
+                if (fitWidth) available else null, modifierWithMeaning,
+                fitTo = fitTo, fontFamily = shownFontFamily)
         }
     }
 }
@@ -1359,8 +1368,9 @@ internal fun FittedRailText(
      * 原来每个各自缩，zhuang 比 a 小，点中一个又因为高亮框窄了一点再缩一次）。
      */
     fitTo: List<String> = emptyList(),
+    fontFamily: androidx.compose.ui.text.font.FontFamily = AppFonts.candidateFontFamily,
 ) {
-    val style = TextStyle(fontSize = fontSize, fontFamily = AppFonts.candidateFontFamily, fontWeight = fontWeight)
+    val style = TextStyle(fontSize = fontSize, fontFamily = fontFamily, fontWeight = fontWeight)
     val fitted = if (maxWidth == null) fontSize else {
         val measurer = rememberTextMeasurer()
         // 按加粗（选中时的字重）量，选中、没选中同一个字号。
@@ -1382,7 +1392,7 @@ internal fun FittedRailText(
         textAlign = TextAlign.Center,
         maxLines = 1,
         softWrap = false,
-        fontFamily = AppFonts.candidateFontFamily,
+        fontFamily = fontFamily,
         textDecoration = if (approximate) androidx.compose.ui.text.style.TextDecoration.Underline else null,
     )
 }
