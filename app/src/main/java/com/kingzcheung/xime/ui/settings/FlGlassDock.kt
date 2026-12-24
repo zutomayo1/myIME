@@ -21,6 +21,7 @@
 package com.kingzcheung.xime.ui.settings
 
 import android.graphics.BlurMaskFilter
+import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -79,6 +81,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -88,6 +92,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toIntSize
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -389,6 +394,30 @@ internal fun FlGlassDock(
         }
     }
 
+    // FlClash 式透镜的真实输入：整条静态玻璃底栏连同图标文字一起录进 barLayer，
+    // 再让 AGSL RenderEffect 对这层像素做凸面位移、红蓝分光与受光/暗线。
+    // API 33+ 可用时不再走 Kyant Backdrop.lens；API 32 或着色器编译失败仍保留旧路径。
+    val capturedLensBackdrop = LocalFlGlassDockBackdrop.current
+    val capturedLensPage = LocalFlGlassDockCapture.current
+    var dockCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val liquidGlassHost = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            FlLiquidGlassShaderHost().takeIf { it.available }
+        } else {
+            null
+        }
+    }
+    val useAgsLens = capturedLensBackdrop != null && liquidGlassHost != null
+    // FlClash 的抬起镜片压在选中项上时，选中的图标/文字由第二块 LensContent 单独渲染；
+    // Zuto 只有一块镜片，所以只有抬起且镜片已离开原选中项（开始滑行/甩向新项）时才切成
+    // 真正的 AGSL 棱镜；按住不动或落回选中项时显示原有暖色选中底片，避免选中内容被分光或泛白。
+    // 用 derivedStateOf 只在跨过阈值时改变绘制分支，不随弹簧每帧重组整个底栏。
+    val lensRaised by remember(safeSelected) {
+        derivedStateOf { lift.value > 0.02f && abs(lens.value - safeSelected) > 0.14f }
+    }
+    val liquidBarLayer = rememberGraphicsLayer()
+    val liquidLensLayer = rememberGraphicsLayer()
+
     Box(
         modifier = modifier.fillMaxWidth().padding(start = 21.dp, end = 21.dp, bottom = bottomMargin),
         contentAlignment = Alignment.Center,
@@ -402,6 +431,7 @@ internal fun FlGlassDock(
                     barWidth = it.width
                     barHeight = it.height
                 }
+                .onGloballyPositioned { dockCoordinates = it }
                 .graphicsLayer {
                     val width = barWidth.coerceAtLeast(1).toFloat()
                     val height = barHeight.coerceAtLeast(1).toFloat()
@@ -446,6 +476,51 @@ internal fun FlGlassDock(
                 }
                 .drawWithContent {
                     drawContent()
+                    val host = liquidGlassHost
+                    if (useAgsLens && lensRaised && host != null) {
+                        val fullW = barWidth.toFloat().takeIf { it > 0f } ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
+                        val fullH = barHeight.toFloat().takeIf { it > 0f } ?: with(density) { 62.dp.toPx() }
+                        val g = dockLensGeometry(
+                            barWidth = fullW,
+                            barHeight = fullH,
+                            position = lens.value,
+                            target = lensTarget.value,
+                            lift = lift.value,
+                            cellPx = cellPx(),
+                            padPx = padPx(),
+                            density = density.density,
+                            lastIndex = lastIndex,
+                        )
+                        val bounds = Rect(g.left, g.top, g.left + g.width, g.top + g.height)
+                        // FlClash 把选中项交给第二块 LensContent 着色器，不再让抬起的 GlassLens 对它分光/提亮。
+                        // Zuto 只保留一块抬起的镜片：只要它的视野还压着选中项的图标/文字，就衰减色散和暗色提亮
+                        // （几何剖面位移仍在）；完全越过选中项后恢复 FlClash 的完整 6.5dp 红蓝分离。
+                        val selectedCenter = centerOf(safeSelected.toFloat())
+                        val selectedHalfWidth = 18.dp.toPx()
+                        val selectedOverlap = (
+                            (minOf(g.left + g.width, selectedCenter + selectedHalfWidth) -
+                                maxOf(g.left, selectedCenter - selectedHalfWidth)) /
+                                (selectedHalfWidth * 2f)
+                            ).coerceIn(0f, 1f)
+                        val dispersionScale = 1f - 0.94f * selectedOverlap
+                        val placement = host.compose(
+                            lensLayer = liquidLensLayer,
+                            barLayer = liquidBarLayer,
+                            pageCapture = capturedLensPage,
+                            barCoordinates = dockCoordinates,
+                            bounds = bounds,
+                            density = density.density,
+                            dark = tokens.dark,
+                            lift = lift.value,
+                            dispersionScale = dispersionScale,
+                            selectedOverlap = selectedOverlap,
+                        )
+                        if (placement != null) {
+                            withTransform({ translate(placement.originX.toFloat(), placement.originY.toFloat()) }) {
+                                drawLayer(liquidLensLayer)
+                            }
+                        }
+                    }
                     val g = glow.value
                     if (g > 0.001f) {
                         val strength = 0.06f * g * g
@@ -474,6 +549,23 @@ internal fun FlGlassDock(
                 }
                 .testTag("settings-dock"),
         ) {
+            // AGSL 透镜要把“静态玻璃底栏 + 图标文字”作为同一张真实底图来弯。
+            // 这一层只负责把子树录进 liquidBarLayer 再原样画出；低版本/无捕获时直接透传。
+            Box(
+                modifier = Modifier.matchParentSize().drawWithContent {
+                    if (useAgsLens && lensRaised) {
+                        try {
+                            val source = this
+                            liquidBarLayer.record(size.toIntSize()) { source.drawContent() }
+                            drawLayer(liquidBarLayer)
+                        } catch (_: Throwable) {
+                            drawContent()
+                        }
+                    } else {
+                        drawContent()
+                    }
+                }
+            ) {
             // 1) Backdrop 玻璃底栏（静态材质）
             Box(
                 modifier = Modifier.matchParentSize()
@@ -490,7 +582,6 @@ internal fun FlGlassDock(
             // 2) 移动的液态透镜，位于玻璃底栏之上、图标文字之下。
             // 有真实捕获底图时，移动透镜不再用渐变假色：它同样读取首页捕获层，经过 blur + lens
             // 实际折射下方滚动内容；动态 Goo 轮廓由 clipPath 裁出。无捕获时退回暖中性渐变。
-            val capturedLensBackdrop = LocalFlGlassDockBackdrop.current
             fun movingLensRect(w: Float, h: Float): Rect {
                 val cell = cellPx()
                 val diff = lensTarget.value - lens.value
@@ -536,7 +627,7 @@ internal fun FlGlassDock(
                     Path().apply { addRoundRect(RoundRect(mainRect, CornerRadius(lensHeight / 2f))) }
                 }
             }
-            if (capturedLensBackdrop != null) {
+            if (capturedLensBackdrop != null && (!useAgsLens || !lensRaised)) {
                 // 关键：折射节点必须真正等于移动胶囊的布局边界，AGSL lens 的 SDF 才会贴合它的弧边。
                 // 之前节点是整条底栏，移动胶囊只是裁出来的中央区域，离 lens 边界很远，所以几乎不弯。
                 val fullW = barWidth.toFloat().takeIf { it > 0f } ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
@@ -633,6 +724,8 @@ internal fun FlGlassDock(
                             },
                         ),
                 )
+            }
+            if (capturedLensBackdrop != null && !useAgsLens) {
                 // 拖尾仍是真实的 Goo 并集；主体由上面的独立折光节点绘制，这里仅给快速拖动的尾滴和颈部加清透材质。
                 val motionNow = abs(lensTarget.value - lens.value).coerceIn(0f, 1f)
                 val tailStrength = ((motionNow - 0.06f) / 0.34f).coerceIn(0f, 1f)
@@ -806,6 +899,7 @@ internal fun FlGlassDock(
                     }
                 }
             }
+            } // end liquidBarLayer recording wrapper
         }
     }
 }
