@@ -51,8 +51,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -268,9 +270,16 @@ internal fun FlGooSurface(
     }
 
     val fillModifier = if (style == FlGooStyle.Glass) {
-        Modifier.drawBackdrop(
+        // Backdrop 的 shape 只给稳定矩形，真正可见轮廓由每帧 clipPath 决定。
+        // 直接把随动画变化的通用 Outline 交给 drawBackdrop 会被图层缓存，切换档位后旧胶囊留在原地。
+        Modifier.drawWithContent {
+            val path = FlGooGeometry.outline(blobs, neckPx)
+            clipPath(path) {
+                this@drawWithContent.drawContent()
+            }
+        }.drawBackdrop(
             backdrop = backdrop,
-            shape = { FlGooShape { FlGooGeometry.outline(blobs, neckPx) } },
+            shape = { RectangleShape },
             effects = {
                 colorControls(
                     brightness = if (isDark) 0f else 0.015f,
