@@ -490,6 +490,20 @@ internal fun FlGlassDock(
             // 有真实捕获底图时，移动透镜不再用渐变假色：它同样读取首页捕获层，经过 blur + lens
             // 实际折射下方滚动内容；动态 Goo 轮廓由 clipPath 裁出。无捕获时退回暖中性渐变。
             val capturedLensBackdrop = LocalFlGlassDockBackdrop.current
+            fun movingLensRect(w: Float, h: Float): Rect {
+                val cell = cellPx()
+                val diff = lensTarget.value - lens.value
+                val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
+                val growth = with(density) { 8.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
+                val restWidth = cell + with(density) { 10.dp.toPx() }
+                val baseHeight = with(density) { 54.dp.toPx() }
+                val lensWidth = (restWidth + growth) * (1f + jelly)
+                val lensHeight = (baseHeight + growth) * (1f - jelly * 1.4f)
+                val cx = centerOf(lens.value.coerceIn(-0.25f, lastIndex + 0.25f))
+                val left = cx - lensWidth / 2f
+                val top = (h - lensHeight) / 2f
+                return Rect(left, top, left + lensWidth, top + lensHeight)
+            }
             fun movingLensOutline(w: Float, h: Float): Path {
                 val cell = cellPx()
                 val diff = lensTarget.value - lens.value
@@ -584,6 +598,15 @@ internal fun FlGlassDock(
                                         startY = 0f,
                                         endY = size.height.coerceAtLeast(1f),
                                     )
+                                )
+                                // 动态镜面反射：跟着滑动方向/速度偏移、拉长、变亮，回弹时倒退收窄。
+                                val diffNow = (lensTarget.value - lens.value).coerceIn(-1f, 1f)
+                                drawFlGlassMovingReflection(
+                                    dark = tokens.dark,
+                                    energy = 0.72f + 0.40f * liftNow + 0.16f * abs(diffNow),
+                                    bounds = movingLensRect(size.width, size.height),
+                                    motion = abs(diffNow),
+                                    direction = diffNow,
                                 )
                             },
                         ),
@@ -684,6 +707,14 @@ internal fun FlGlassDock(
                                 cornerRadius = CornerRadius(lensHeight * 0.23f),
                             )
                         }
+                        // 非捕获/低版本回退透镜也有同一条随滑动方向与速度变化的高光反射。
+                        drawFlGlassMovingReflection(
+                            dark = tokens.dark,
+                            energy = 0.72f + 0.40f * liftNow + 0.16f * abs(diff),
+                            bounds = mainRect,
+                            motion = abs(diff).coerceIn(0f, 1f),
+                            direction = diff.coerceIn(-1f, 1f),
+                        )
                     }
             )
             }

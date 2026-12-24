@@ -17,11 +17,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -283,4 +287,170 @@ internal fun Modifier.backdropGlass(
             )
         },
     )
+}
+
+/**
+ * 程序化高光反射（非环境镜像）。画在覆色之上、内容之下，因此不会洗白文字；调用方已经按圆角
+ * 或真实 Goo 轮廓裁剪。左上为暖白主反光，右下为暖金次反光，暗色更克制、浅色更清透。
+ */
+internal fun DrawScope.drawFlGlassReflection(dark: Boolean, energy: Float, mode: String) {
+    val w = size.width
+    val h = size.height
+    if (w <= 1f || h <= 1f || energy <= 0.01f) return
+    val modeWeight = when (mode) {
+        BackdropGlassConfig.REFLECTION_CRYSTAL -> 1f
+        BackdropGlassConfig.REFLECTION_SUBTLE -> 0.38f
+        else -> 0.78f
+    }
+    val e = (energy.coerceIn(0f, 1.4f) * modeWeight).coerceIn(0f, 1.4f)
+    if (e <= 0.01f) return
+    // 小胶囊上高度占比大，减弱柔光箱避免整颗胶囊被涂白；大卡片上保留较宽的反射面。
+    val smallSurface = (h / (w * 0.16f)).coerceIn(0.35f, 1f)
+    val warmWhite = Color(0xFFFFFCF4)
+    val warmGold = Color(0xFFFFD9A6)
+    val broad = if (dark) 0.115f else 0.26f
+    val streak = if (dark) 0.085f else 0.22f
+    val gold = if (dark) 0.045f else 0.10f
+
+    // 1) 左上柔光箱的宽椭圆倒影，略倾斜，像一整片窗光压在玻璃上。
+    rotate(degrees = -13f, pivot = Offset(w * 0.23f, h * 0.18f)) {
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    warmWhite.copy(alpha = broad * e * (0.75f + 0.25f * smallSurface)),
+                    warmWhite.copy(alpha = broad * 0.42f * e),
+                    Color.Transparent,
+                ),
+                center = Offset(w * 0.20f, h * 0.14f),
+                radius = w * 0.40f,
+            ),
+            topLeft = Offset(w * 0.025f, -h * 0.12f),
+            size = Size(w * 0.44f, h * 0.46f),
+        )
+        // 2) 更窄更亮的第二道反射条，给玻璃一个清楚的镜面高光焦点。
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    warmWhite.copy(alpha = streak * e),
+                    Color.Transparent,
+                ),
+                start = Offset(w * 0.08f, h * 0.07f),
+                end = Offset(w * 0.50f, h * 0.07f),
+            ),
+            topLeft = Offset(w * 0.16f, h * 0.025f),
+            size = Size(w * 0.30f, h * 0.095f),
+            cornerRadius = CornerRadius(h * 0.0475f),
+        )
+    }
+    // 3) 右下暖金环境反光：与主反射相对，让表面读成完整凸透镜而不是只有一条亮线。
+    if (w > h * 1.25f) {
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    warmGold.copy(alpha = gold * e),
+                    Color.Transparent,
+                ),
+                center = Offset(w * 0.87f, h * 0.80f),
+                radius = w * 0.34f,
+            ),
+            topLeft = Offset(w * 0.69f, h * 0.56f),
+            size = Size(w * 0.36f, h * 0.58f),
+        )
+    }
+}
+
+/**
+ * 导航栏移动透镜的**动态反射**：不是固定椭圆，而是随滑动方向/速度/抬起程度变化的镜面反光。
+ * - [motion] 0..1：滑动/拖拽速度（底栏用目标与透镜的滞后差）；
+ * - [direction] -1..1：向哪边滑，正为右、负为左；
+ * - [bounds]：移动主体胶囊当前像素边界，反射固定在其表面内，再被真实 Goo 轮廓裁剪。
+ * 行进方向上的反光带被拉长并提前，垂直方向反而收窄；停下时回到中央柔和反光。
+ */
+internal fun DrawScope.drawFlGlassMovingReflection(
+    dark: Boolean,
+    energy: Float,
+    bounds: Rect,
+    motion: Float,
+    direction: Float,
+) {
+    val w = bounds.width
+    val h = bounds.height
+    if (w <= 1f || h <= 1f || energy <= 0.01f) return
+    val m = motion.coerceIn(0f, 1f)
+    val d = direction.coerceIn(-1f, 1f)
+    val e = energy.coerceIn(0.2f, 1.6f)
+    val warmWhite = Color(0xFFFFFCF3)
+    val warmGold = Color(0xFFFFDEB2)
+    val cx = bounds.left + w * (0.5f + 0.27f * d * m)
+    val cy = bounds.top + h * 0.34f
+    val tilt = -13f + 17f * d * m
+    val broadAlpha = (if (dark) 0.24f else 0.46f) * e
+    val streakAlpha = (if (dark) 0.30f else 0.50f) * e
+    val goldAlpha = (if (dark) 0.085f else 0.18f) * e
+    val stretch = 1f + 0.36f * m
+
+    rotate(degrees = tilt, pivot = Offset(cx, cy)) {
+        // 1) 主反光：滑动时顺行进方向拉长并迁移；中心透视随运动抬起。
+        val broadW = w * 0.50f * stretch
+        val broadH = h * (0.58f - 0.10f * m)
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    warmWhite.copy(alpha = broadAlpha.coerceIn(0f, 0.8f)),
+                    warmWhite.copy(alpha = broadAlpha * 0.40f),
+                    Color.Transparent,
+                ),
+                center = Offset(cx + w * 0.07f * d * m, bounds.top + h * 0.24f),
+                radius = broadW * 0.64f,
+            ),
+            topLeft = Offset(cx - broadW / 2f, bounds.top - h * 0.12f),
+            size = Size(broadW, broadH),
+        )
+        // 2) 镜面亮带：细而亮，滑动越快越长，前置量越大；停止时只剩较短的静态柔亮。
+        val streakW = w * (0.22f + 0.24f * m)
+        val streakH = h * (0.105f - 0.020f * m)
+        val streakX = cx + w * 0.13f * d * m
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    warmWhite.copy(alpha = streakAlpha.coerceIn(0f, 0.86f)),
+                    Color.Transparent,
+                ),
+                start = Offset(streakX - streakW / 2f, cy),
+                end = Offset(streakX + streakW / 2f, cy),
+            ),
+            topLeft = Offset(streakX - streakW / 2f, bounds.top + h * (0.145f - 0.03f * m)),
+            size = Size(streakW, streakH),
+            cornerRadius = CornerRadius(streakH / 2f, streakH / 2f),
+        )
+        // 3) 更细的第二道反射，随抬起从主反光边缘扫出，形成扫过玻璃的移动亮点。
+        if (m > 0.025f) {
+            val glintW = w * (0.10f + 0.16f * m)
+            val glintX = cx + w * (0.17f + 0.08f * m) * d
+            drawRoundRect(
+                color = warmWhite.copy(alpha = ((0.20f * m + 0.08f) * e.coerceAtMost(1.2f)).coerceIn(0f, 0.58f)),
+                topLeft = Offset(glintX - glintW / 2f, bounds.top + h * (0.30f - 0.04f * m)),
+                size = Size(glintW, h * 0.050f),
+                cornerRadius = CornerRadius(h * 0.025f, h * 0.025f),
+            )
+        }
+    }
+    // 4) 反面暖金反射：始终位于与行进方向相反的一端，滑动越快越明显，表现环境暖光在背面的倒影。
+    val backX = bounds.left + w * (0.5f - 0.25f * d * m)
+    if (w > h * 1.15f) {
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    warmGold.copy(alpha = (goldAlpha * (0.72f + 0.55f * m)).coerceIn(0f, 0.34f)),
+                    Color.Transparent,
+                ),
+                center = Offset(backX, bounds.top + h * 0.80f),
+                radius = w * 0.28f,
+            ),
+            topLeft = Offset(backX - w * 0.18f, bounds.top + h * 0.48f),
+            size = Size(w * 0.36f, h * 0.64f),
+        )
+    }
 }
