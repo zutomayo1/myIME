@@ -50,14 +50,9 @@ fun ToolbarButtonIcon(
     /** 开关按钮当前是否开启；全角/半角、简繁按状态换图标。 */
     active: Boolean = false,
 ) {
-    // 逐键位图皮肤也能换工具条图标：键名 toolbar_<item.id>（如 toolbar_voice）。
-    val skinIcon = com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
-        LocalContext.current, "toolbar_${item.id}", null, false)
-    if (skinIcon != null) {
-        Image(bitmap = skinIcon, contentDescription = contentDescription ?: runCatching { item.label }.getOrNull(),
-            contentScale = ContentScale.Fit, modifier = modifier)
-        return
-    }
+    // 工具栏由 App 统一提供 Rounded 矢量图标，不再采用旧皮肤的 toolbar_* 手绘位图：
+    // 旧皮肤把铅笔命名为 toolbar_edit、放大镜命名为 toolbar_handwriting_lookup，语义相反；
+    // 且旧资产可能已复制到私有目录，仅重打皮肤包无法修正既有安装。
     val ownPluginIcon = (item as? ToolbarButtonItem.Plugin)?.let { ownPluginButtonIcon(it.id) }
     when {
         // 空位：虚线方框，只在排列页、编辑中的工具栏和菜单里画出来，好让人看见、拖得动；平时工具栏上那一格什么都不画。

@@ -368,9 +368,20 @@ object SettingsPreferences {
 
     private const val KEY_TOOLBAR_BUTTONS = "toolbar_buttons"
     private val DEFAULT_TOOLBAR_BUTTONS = com.kingzcheung.xime.keyboard.ToolbarButton.DEFAULT_VISIBLE.joinToString(",") { it.id }
+    private const val KEY_TOOLBAR_PENCIL_IS_HANDWRITING = "toolbar_pencil_is_handwriting_migrated"
+    private const val LEGACY_TOOLBAR_BUTTONS = "schema,emoji,edit,clipboard,handwriting_lookup,voice"
 
     fun getToolbarButtons(context: Context): List<String> {
-        val raw = getPrefs(context).getString(KEY_TOOLBAR_BUTTONS, DEFAULT_TOOLBAR_BUTTONS) ?: DEFAULT_TOOLBAR_BUTTONS
+        val prefs = getPrefs(context)
+        var raw = prefs.getString(KEY_TOOLBAR_BUTTONS, DEFAULT_TOOLBAR_BUTTONS) ?: DEFAULT_TOOLBAR_BUTTONS
+        // 旧版本保存过“编辑第 4、手写第 6”的默认顺序时，把手写换到第 4；完全自定义顺序保持不动。
+        if (!prefs.getBoolean(KEY_TOOLBAR_PENCIL_IS_HANDWRITING, false)) {
+            if (raw == LEGACY_TOOLBAR_BUTTONS) {
+                raw = DEFAULT_TOOLBAR_BUTTONS
+                prefs.edit().putString(KEY_TOOLBAR_BUTTONS, raw).apply()
+            }
+            prefs.edit().putBoolean(KEY_TOOLBAR_PENCIL_IS_HANDWRITING, true).apply()
+        }
         return com.kingzcheung.xime.keyboard.ToolbarButton.normalizeIds(raw.split(",").filter { it.isNotEmpty() })
     }
 

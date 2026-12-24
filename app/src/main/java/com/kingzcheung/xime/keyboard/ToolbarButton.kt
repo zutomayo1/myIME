@@ -32,6 +32,13 @@ import androidx.compose.material.icons.twotone.ReportProblem
 import androidx.compose.material.icons.twotone.BugReport
 import androidx.compose.material.icons.twotone.Bookmarks
 import androidx.compose.material.icons.twotone.GraphicEq
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EmojiEmotions
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class ToolbarButton(
@@ -39,18 +46,19 @@ enum class ToolbarButton(
     val label: String,
     val icon: ImageVector
 ) {
-    EMOJI("emoji", "表情", Icons.TwoTone.EmojiEmotions),
-    CLIPBOARD("clipboard", "剪贴板", Icons.AutoMirrored.TwoTone.Assignment),
+    EMOJI("emoji", "表情", Icons.Rounded.EmojiEmotions),
+    CLIPBOARD("clipboard", "剪贴板", Icons.Rounded.ContentPaste),
     OCR("ocr", "拍照识别", Icons.Default.DocumentScanner),
-    SCHEMA("schema", "输入方式", Icons.TwoTone.KeyboardAlt),
+    SCHEMA("schema", "输入方式", Icons.Rounded.Keyboard),
     SYMBOL("symbol", "符号", Icons.TwoTone.Paid),
     // 保留已保存的旧 ID，悬浮模式统一在键盘调节中设置。
     FLOAT("float", "键盘调节", Icons.TwoTone.Tune),
-    HANDWRITING_LOOKUP("handwriting_lookup", "手写", Icons.TwoTone.Draw),
-    EDIT("edit", "编辑", Icons.TwoTone.OpenWith),
-    VOICE("voice", "语音", Icons.TwoTone.Mic),
+    // 铅笔就是手写，别再拿给「编辑」；编辑用文字光标，形状一眼可分。
+    HANDWRITING_LOOKUP("handwriting_lookup", "手写", Icons.Rounded.Edit),
+    EDIT("edit", "编辑", Icons.Rounded.TextFields),
+    VOICE("voice", "语音", Icons.Rounded.Mic),
     // 以下原为菜单专属；工具栏与菜单共用一组入口，可放在任一处或不使用。
-    SETTINGS("settings", "设置", Icons.TwoTone.Settings),
+    SETTINGS("settings", "设置", Icons.Rounded.Settings),
     // 整屏实时字幕（给听力不好的人看周围人说话），打开独立页面。装了「字幕」插件才出现（CaptionPlugin）。
     CAPTION("caption", "字幕", Icons.TwoTone.Subtitles),
     // 录音转文字：边录边转、导入音视频，离线识别。装了「录音转文字」插件才出现（TranscribePlugin）。
@@ -90,7 +98,8 @@ enum class ToolbarButton(
 
     companion object {
         // 仅在用户还没有保存工具栏偏好时使用，保留已有选择及顺序。
-        val DEFAULT_VISIBLE = linkedSetOf(SCHEMA, EMOJI, EDIT, CLIPBOARD, HANDWRITING_LOOKUP, VOICE)
+        // 铅笔表示的手写排在第 4，文字光标的编辑排在第 6；旧默认顺序由 SettingsPreferences 迁移。
+        val DEFAULT_VISIBLE = linkedSetOf(SCHEMA, EMOJI, HANDWRITING_LOOKUP, CLIPBOARD, EDIT, VOICE)
 
         /** 菜单默认一页 8 项（另加末尾的“排列”）：只放打字时会临时调整的入口，其余可在“排列”中加入。 */
         // 字幕不在这份清单里：它是「字幕」插件的按钮，插件装上并启用时才放进菜单（CaptionPlugin）。
