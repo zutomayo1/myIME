@@ -310,12 +310,16 @@ fun SettingsMainTabsContent(
             }
         }
     }
+    // debug-only 真内容折射试点：首页列表绘入 GraphicsLayer，前景底栏玻璃读取这份已绘制内容
+    // 做真实 blur/lens；底栏与顶栏都是 LazyColumn 的兄弟节点，不进入捕获源，避免自采样递归。
+    val homeContentCapture = if (com.kingzcheung.xime.BuildConfig.DEBUG) rememberFlGlassContentBackdrop() else null
 
     Box(Modifier.fillMaxSize()) {
       CompositionLocalProvider(LocalSettingsAccent provides tabAccent) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().padding(horizontal = tokens.screenPadding),
+            modifier = Modifier.fillMaxSize().padding(horizontal = tokens.screenPadding)
+                .then(homeContentCapture?.sourceModifier ?: Modifier),
             contentPadding = PaddingValues(top = 8.dp + statusBarTop, bottom = tokens.homeBottomPadding),
             verticalArrangement = Arrangement.spacedBy(tokens.sectionSpacing),
         ) {
@@ -645,10 +649,12 @@ fun SettingsMainTabsContent(
             onScrollToTop = scrollToTop,
             modifier = Modifier.fillMaxSize(),
         )
-        SettingsTabsNavBar(
-            selected = tab,
-            onSelect = { tab = it; if (it != 0) searchQuery = "" },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
+        CompositionLocalProvider(LocalFlGlassDockBackdrop provides homeContentCapture?.backdrop) {
+            SettingsTabsNavBar(
+                selected = tab,
+                onSelect = { tab = it; if (it != 0) searchQuery = "" },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
 }

@@ -43,6 +43,8 @@ import kotlin.math.min
 val LocalBackdropGlassConfigState = staticCompositionLocalOf<State<BackdropGlassConfig>> { mutableStateOf(BackdropGlassConfig()) }
 val LocalBackdropGlassPreviewConfigState = staticCompositionLocalOf<State<BackdropGlassConfig>> { mutableStateOf(BackdropGlassConfig()) }
 val LocalBackdropGlassApply = staticCompositionLocalOf<(BackdropGlassConfig, Boolean) -> Unit> { { _, _ -> } }
+/** debug 首页试点的真实内容底图；为空时底栏继续使用隔离的合成渐变。 */
+val LocalFlGlassDockBackdrop = staticCompositionLocalOf<com.kyant.backdrop.Backdrop?> { null }
 
 /** 玻璃在设置中心的载体。 */
 internal enum class BackdropGlassKind { Surface, Capsule, Tile, Row }
@@ -160,6 +162,8 @@ internal fun Modifier.backdropGlass(
     floating: Boolean = false,
     tintAlphaBoost: Float = 1f,
     backdropOverride: com.kyant.backdrop.Backdrop? = null,
+    /** 非空时玻璃本体、高光、阴影和内容裁剪都沿这份动态轮廓，而不是圆角矩形。 */
+    shapeOverride: Shape? = null,
 ): Modifier {
     val configState = configOverride ?: LocalBackdropGlassConfigState.current
     val config = configState.value.sanitized()
@@ -170,7 +174,7 @@ internal fun Modifier.backdropGlass(
     val backdrop = backdropOverride ?: LocalFlGlassBackdrop.current ?: generatedBackdrop
     val shape: () -> Shape = remember(topStart, topEnd, bottomStart, bottomEnd) {
         {
-            RoundedCornerShape(
+            shapeOverride ?: RoundedCornerShape(
                 topStart = topStart,
                 topEnd = topEnd,
                 bottomStart = bottomStart,

@@ -10,6 +10,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -106,24 +109,25 @@ fun AlertDialog(
     }
 
     val fill = if (containerColor == AlertDialogDefaults.containerColor) tokens.card else containerColor
-    // 入场由更圆润的 44dp 圆角凝到常态 28dp；过冲略低于 28dp，松手回弹仍保留。
-    val cornerDp = (44f - 16f * appear.value.coerceIn(0f, 1.08f)).coerceIn(27f, 44f).dp
-    val liveShape = androidx.compose.foundation.shape.RoundedCornerShape(cornerDp)
+    // 真正轮廓：种子液滴 + 顶部尾滴粘液颈 + 膨胀主体（见 FlGooDialogShape）。
+    // 在组合期读取动画值，每帧由外层 drawWithContent.clipPath 裁剪整块玻璃与内容。
+    val appearNow = appear.value
+    val currentDensity = LocalDensity.current
+    val gooShape = remember(appearNow, currentDensity) {
+        FlGooDialogShape(appearNow, finalCornerDp = 28f, density = currentDensity)
+    }
     val glassModifier = Modifier
         .onSizeChanged { size = it }
         .graphicsLayer {
-            val p = appear.value.coerceIn(0f, 1.08f)
+            // 入场形变已完全交给真实 Path，不再缩放最终面板。按住膨胀/拖动橡皮筋保留。
             val grown = 1f + 0.03f * press.value.coerceAtLeast(0f)
-            val base = if (motion) 1.2f - 0.2f * p else 1f
             val w = size.width.coerceAtLeast(1).toFloat()
             val h = size.height.coerceAtLeast(1).toFloat()
             val px = pull.value
-            scaleX = base * grown * (1f + abs(px.x) / w * 0.5f)
-            scaleY = base * grown * (1f + abs(px.y) / h * 0.5f)
+            scaleX = grown * (1f + abs(px.x) / w * 0.5f)
+            scaleY = grown * (1f + abs(px.y) / h * 0.5f)
             translationX = px.x
-            // 从略偏下 10dp 向上凝到位；拖动时叠加橡皮筋位移。
-            translationY = px.y + (1f - p.coerceIn(0f, 1f)) * 10.dp.toPx()
-            alpha = if (motion) p.coerceIn(0f, 1f) else 1f
+            translationY = px.y
         }
         .observeGlassPress(
             enabled = !closing,
@@ -152,11 +156,17 @@ fun AlertDialog(
                 jobs[1] = scope.launch { pull.animateTo(Offset.Zero, if (motion) FlGlassMotion.pressOffset else snapSpring()) }
             },
         )
+        .drawWithContent {
+            val outline = gooShape.pathFor(this.size, this)
+            clipPath(outline) {
+                this@drawWithContent.drawContent()
+            }
+        }
         .backdropGlass(
             fill = fill,
             dark = tokens.dark,
             kind = BackdropGlassKind.Surface,
-            corner = cornerDp,
+            corner = 28.dp,
             floating = true,
             tintAlphaBoost = 1.04f,
         )
@@ -169,12 +179,16 @@ fun AlertDialog(
         icon = icon,
         title = title,
         text = text,
-        shape = liveShape,
+        // Surface 用最终圆角绘制自身透明底与投影，避免矩形投影从动态轮廓上下露出；
+        // 入场时的可见轮廓更小，由外层 drawWithContent.clipPath 精确裁剪，不会先露出完整面板。
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
         containerColor = Color.Transparent,
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,
-        tonalElevation = tonalElevation,
+        // 透明玻璃分支的阴影由 Backdrop 自己按动态轮廓绘制；Material Surface 再叠默认
+        // 6dp tonal shadow 会在上下缘露出矩形/短横接缝，因此这里关掉第二层投影。
+        tonalElevation = 0.dp,
         properties = properties,
     )
 }

@@ -478,6 +478,7 @@ internal fun FlGlassDock(
                     corner = 31.dp,
                     floating = true,
                     tintAlphaBoost = 1.08f,
+                    backdropOverride = LocalFlGlassDockBackdrop.current,
                 )
             )
             // 2) 移动的液态透镜，位于玻璃底栏之上、图标文字之下。

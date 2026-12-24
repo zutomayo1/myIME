@@ -35,12 +35,16 @@ class FlGlassDebugMenuActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalSettingsTokens provides M3VibrantStyle().tokens(true)) {
                     var expanded by remember { mutableStateOf(false) }
                     var picked by remember { mutableStateOf("未选择") }
+                    var dialog by remember { mutableStateOf(false) }
                     Box(Modifier.fillMaxSize().background(Color(0xFF0D111A)), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Button(onClick = { expanded = true }, modifier = Modifier.testTag("open-glass-menu")) {
                                 Text("打开玻璃菜单")
                             }
                             Text(picked, color = Color.White, modifier = Modifier.padding(16.dp))
+                            Button(onClick = { dialog = true }, modifier = Modifier.testTag("open-glass-dialog")) {
+                                Text("打开玻璃警示框")
+                            }
                             // 锚点必须与 DropdownMenu 同在一个 Box 中，走正式设置包内的包装。
                             androidx.compose.foundation.layout.Box {
                                 Button(onClick = { expanded = true }) { Text("锚点") }
@@ -54,6 +58,14 @@ class FlGlassDebugMenuActivity : ComponentActivity() {
                                 }
                             }
                         }
+                    }
+                    if (dialog) {
+                        AlertDialog(
+                            onDismissRequest = { dialog = false },
+                            confirmButton = { Button(onClick = { dialog = false }) { Text("知道了") } },
+                            title = { Text("玻璃警示框") },
+                            text = { Text("这是真实轮廓过渡的验收对话框。") },
+                        )
                     }
                 }
             }

@@ -20,10 +20,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -78,25 +81,30 @@ fun DropdownMenu(
     }
     if (!visible) return
     val fill = if (containerColor == Color.Unspecified) tokens.card else containerColor
-    // 锚点处长出时圆角更饱满（30dp），回弹后收为菜单的 18dp。
-    val cornerDp = (30f - 12f * appear.value.coerceIn(0f, 1.08f)).coerceIn(17f, 30f).dp
-    val liveShape = RoundedCornerShape(cornerDp)
+    // 真轮廓由 FlGooMenuShape 产生：液滴留锚点、主体胶囊展开并生出粘液颈，最后收为菜单圆角。
+    // 不再对最终矩形做 scaleX/scaleY 假生长；这里只保留内容淡入。
+    val currentDensity = LocalDensity.current
+    // 在组合阶段读取动画值：每帧产生新的 Shape/Outline，Material Surface 与 Backdrop 才会一起重画。
+    // 若在 Shape.createOutline 内直接读 Animatable，绘制缓存不会因此失效，轮廓会停在首帧。
+    val appearNow = appear.value
+    val liveOutline = remember(appearNow, currentDensity) {
+        FlGooMenuShape(appearNow, finalCornerDp = 18f, density = currentDensity)
+    }
     val animated = modifier
-        .graphicsLayer {
-            val p = appear.value.coerceIn(0f, 1.1f)
-            val s = 0.82f + 0.18f * p
-            scaleX = s
-            scaleY = s
-            alpha = if (motion) p.coerceIn(0f, 1f) else 1f
-            transformOrigin = TransformOrigin(1f, 0f)
-            // 从顶部锚点略上方 8dp 落下并回弹，像从触发项长出。
-            translationY = (1f - p.coerceIn(0f, 1f)) * -8.dp.toPx()
+        // 每帧直接按进度裁剪整层（外部玻璃背景 + 内部菜单内容）。Backdrop 本身用稳定的圆角
+        // 玻璃路径生成材质，这里只决定最终显示哪些像素；因此不需要自定义 Surface Outline，
+        // 也不会出现通用 Outline 被 RenderNode 缓存为成长中胶囊的问题。
+        .drawWithContent {
+            val outline = liveOutline.pathFor(size, this)
+            clipPath(outline) {
+                this@drawWithContent.drawContent()
+            }
         }
         .backdropGlass(
             fill = fill,
             dark = tokens.dark,
             kind = BackdropGlassKind.Surface,
-            corner = cornerDp,
+            corner = 18.dp,
             floating = true,
             tintAlphaBoost = 1.05f,
         )
@@ -107,7 +115,7 @@ fun DropdownMenu(
         offset = offset,
         scrollState = scrollState,
         properties = properties,
-        shape = liveShape,
+        shape = RectangleShape,
         containerColor = Color.Transparent,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
