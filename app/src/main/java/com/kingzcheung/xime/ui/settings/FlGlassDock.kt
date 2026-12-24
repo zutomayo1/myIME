@@ -588,6 +588,19 @@ internal fun FlGlassDock(
                             innerShadow = null,
                             onDrawSurface = {
                                 val liftNow = lift.value.coerceIn(0f, 1f)
+                                // 真实采样后透镜的玻璃本身很通透，深底上几乎与底栏同色、看不清选中滑块。
+                                // 先铺一层暖色磨砂覆底，再叠照明与动态反射；折射内容仍从覆底下面透出。
+                                // 深色用中等暖灰让透镜明确浮起，浅色用象牙奶油底并混入少量焦糖强调色。
+                                drawRect(
+                                    Color(0xFFFFF7EA).copy(
+                                        alpha = if (tokens.dark) 0.25f + 0.08f * liftNow else 0.68f + 0.08f * liftNow,
+                                    )
+                                )
+                                drawRect(
+                                    tokens.primary.copy(
+                                        alpha = if (tokens.dark) 0.19f + 0.07f * liftNow else 0.115f + 0.04f * liftNow,
+                                    )
+                                )
                                 drawRect(
                                     Brush.verticalGradient(
                                         colors = listOf(
