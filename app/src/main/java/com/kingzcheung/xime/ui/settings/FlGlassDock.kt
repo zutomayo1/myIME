@@ -81,13 +81,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -394,12 +393,12 @@ internal fun FlGlassDock(
         }
     }
 
-    // FlClash 式透镜的真实输入：整条静态玻璃底栏连同图标文字一起录进 barLayer，
-    // 再让 AGSL RenderEffect 对这层像素做凸面位移、红蓝分光与受光/暗线。
-    // API 33+ 可用时不再走 Kyant Backdrop.lens；API 32 或着色器编译失败仍保留旧路径。
+    // 直接移植 FlClash 导航栏的双镜片分层（API 33+）：
+    //  1. GlassLens（负深度）：读取整条底栏（玻璃 + 透镜外的正常图标/文字）与底栏外的真实页面；
+    //  2. LensContent（正深度 14dp）：读取透镜内单独的选中项副本（16% 放大、主色染色），
+    //     在透明字形层上再折一次；两层各用一支独立 RuntimeShader，避免 uniform 互相覆盖。
+    // API 32 或着色器编译失败仍保留旧 Backdrop 路径。
     val capturedLensBackdrop = LocalFlGlassDockBackdrop.current
-    val capturedLensPage = LocalFlGlassDockCapture.current
-    var dockCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val liquidGlassHost = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             FlLiquidGlassShaderHost().takeIf { it.available }
@@ -407,16 +406,22 @@ internal fun FlGlassDock(
             null
         }
     }
-    val useAgsLens = capturedLensBackdrop != null && liquidGlassHost != null
-    // FlClash 的抬起镜片压在选中项上时，选中的图标/文字由第二块 LensContent 单独渲染；
-    // Zuto 只有一块镜片，所以只有抬起且镜片已离开原选中项（开始滑行/甩向新项）时才切成
-    // 真正的 AGSL 棱镜；按住不动或落回选中项时显示原有暖色选中底片，避免选中内容被分光或泛白。
-    // 用 derivedStateOf 只在跨过阈值时改变绘制分支，不随弹簧每帧重组整个底栏。
-    val lensRaised by remember(safeSelected) {
-        derivedStateOf { lift.value > 0.02f && abs(lens.value - safeSelected) > 0.14f }
+    val lensContentHost = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            FlLiquidGlassShaderHost().takeIf { it.available }
+        } else {
+            null
+        }
     }
-    val liquidBarLayer = rememberGraphicsLayer()
+    val useAgsLens = capturedLensBackdrop != null && liquidGlassHost != null && lensContentHost != null
+    // 上游 `_lifted = _lift.value > 0`：一抬起就出现 LensContent + GlassLens，静止才回到选中底片。
+    // derivedStateOf 只在跨过阈值时改变绘制分支，不随弹簧每帧重组整个底栏。
+    val lensRaised by remember { derivedStateOf { lift.value > 0.02f } }
+    val staticGlassLayer = rememberGraphicsLayer()
+    val normalItemsLayer = rememberGraphicsLayer()
+    val tintedItemsLayer = rememberGraphicsLayer()
     val liquidLensLayer = rememberGraphicsLayer()
+    val contentLensLayer = rememberGraphicsLayer()
 
     Box(
         modifier = modifier.fillMaxWidth().padding(start = 21.dp, end = 21.dp, bottom = bottomMargin),
@@ -431,7 +436,6 @@ internal fun FlGlassDock(
                     barWidth = it.width
                     barHeight = it.height
                 }
-                .onGloballyPositioned { dockCoordinates = it }
                 .graphicsLayer {
                     val width = barWidth.coerceAtLeast(1).toFloat()
                     val height = barHeight.coerceAtLeast(1).toFloat()
@@ -477,7 +481,8 @@ internal fun FlGlassDock(
                 .drawWithContent {
                     drawContent()
                     val host = liquidGlassHost
-                    if (useAgsLens && lensRaised && host != null) {
+                    val contentHost = lensContentHost
+                    if (useAgsLens && lensRaised && host != null && contentHost != null) {
                         val fullW = barWidth.toFloat().takeIf { it > 0f } ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
                         val fullH = barHeight.toFloat().takeIf { it > 0f } ?: with(density) { 62.dp.toPx() }
                         val g = dockLensGeometry(
@@ -492,32 +497,49 @@ internal fun FlGlassDock(
                             lastIndex = lastIndex,
                         )
                         val bounds = Rect(g.left, g.top, g.left + g.width, g.top + g.height)
-                        // FlClash 把选中项交给第二块 LensContent 着色器，不再让抬起的 GlassLens 对它分光/提亮。
-                        // Zuto 只保留一块抬起的镜片：只要它的视野还压着选中项的图标/文字，就衰减色散和暗色提亮
-                        // （几何剖面位移仍在）；完全越过选中项后恢复 FlClash 的完整 6.5dp 红蓝分离。
-                        val selectedCenter = centerOf(safeSelected.toFloat())
-                        val selectedHalfWidth = 18.dp.toPx()
-                        val selectedOverlap = (
-                            (minOf(g.left + g.width, selectedCenter + selectedHalfWidth) -
-                                maxOf(g.left, selectedCenter - selectedHalfWidth)) /
-                                (selectedHalfWidth * 2f)
-                            ).coerceIn(0f, 1f)
-                        val dispersionScale = 1f - 0.94f * selectedOverlap
+                        // FlClash `_GlassLens`：目的地站在镜片之上，它只弯底栏自身的玻璃。
+                        // 正常图标先直接画在底栏上；抬起的 GlassLens 只读取静态玻璃层，不读取页面或图标。
+                        drawLayer(staticGlassLayer)
+                        drawLayer(normalItemsLayer)
                         val placement = host.compose(
                             lensLayer = liquidLensLayer,
-                            barLayer = liquidBarLayer,
-                            pageCapture = capturedLensPage,
-                            barCoordinates = dockCoordinates,
+                            barLayer = staticGlassLayer,
                             bounds = bounds,
                             density = density.density,
                             dark = tokens.dark,
                             lift = lift.value,
-                            dispersionScale = dispersionScale,
-                            selectedOverlap = selectedOverlap,
                         )
                         if (placement != null) {
                             withTransform({ translate(placement.originX.toFloat(), placement.originY.toFloat()) }) {
                                 drawLayer(liquidLensLayer)
+                            }
+                        }
+                        // 第二块镜片：只读透明底的 116% 主色字形层，正深度 14dp / bevel 11.2dp /
+                        // 色散 3.6dp，dark brightness 1.33，rim=hairline=endShade=0（LiquidGlassStyle.lensContent）。
+                        val contentPlacement = contentHost.compose(
+                            lensLayer = contentLensLayer,
+                            barLayer = tintedItemsLayer,
+                            bounds = bounds,
+                            density = density.density,
+                            dark = tokens.dark,
+                            lift = lift.value,
+                            refractionDp = 14f,
+                            bevelDp = 11.2f,
+                            dispersionDp = 3.6f,
+                            rimStrength = 0f,
+                            rimWidthDp = 1.1f,
+                            hairlineShare = 0f,
+                            endShade = 0f,
+                            // FlClash 暗色会把主色染色副本再乘 1.33；Zuto 的主色本身是高明度蓝，
+                            // 再提亮会直接削顶成纯白，因此保留主色染色、亮度维持 1。
+                            darkBrightness = 1f,
+                            saturation = 1f,
+                            rimBlurDp = 2.5f,
+                            ground = floatArrayOf(tokens.nav.red, tokens.nav.green, tokens.nav.blue),
+                        )
+                        if (contentPlacement != null) {
+                            withTransform({ translate(contentPlacement.originX.toFloat(), contentPlacement.originY.toFloat()) }) {
+                                drawLayer(contentLensLayer)
                             }
                         }
                     }
@@ -549,26 +571,18 @@ internal fun FlGlassDock(
                 }
                 .testTag("settings-dock"),
         ) {
-            // AGSL 透镜要把“静态玻璃底栏 + 图标文字”作为同一张真实底图来弯。
-            // 这一层只负责把子树录进 liquidBarLayer 再原样画出；低版本/无捕获时直接透传。
-            Box(
-                modifier = Modifier.matchParentSize().drawWithContent {
-                    if (useAgsLens && lensRaised) {
-                        try {
-                            val source = this
-                            liquidBarLayer.record(size.toIntSize()) { source.drawContent() }
-                            drawLayer(liquidBarLayer)
-                        } catch (_: Throwable) {
-                            drawContent()
-                        }
-                    } else {
-                        drawContent()
-                    }
-                }
-            ) {
             // 1) Backdrop 玻璃底栏（静态材质）
             Box(
                 modifier = Modifier.matchParentSize()
+                    .drawWithContent {
+                        if (useAgsLens && lensRaised) {
+                            // 只录不画：等普通图标层也录完，父节点才能组合“玻璃 + 透镜外正常图标”的 GlassLens 输入。
+                            val source = this
+                            staticGlassLayer.record(size.toIntSize()) { source.drawContent() }
+                        } else {
+                            drawContent()
+                        }
+                    }
                     .backdropGlass(
                     fill = tokens.nav,
                     dark = tokens.dark,
@@ -853,9 +867,25 @@ internal fun FlGlassDock(
                     }
             )
             }
-            // 3) 图标 + 文字；透镜下的条目光学放大到 116%，对应 _lensMagnify。
+            // 3) 正常图标 + 文字（原色，不放大）。AGSL 抬起时只录进 normalItemsLayer，
+            // 父节点会把它裁到透镜外；透镜内的副本由下一层负责。非 AGSL 回退仍保留旧的 proximity 放大。
             Row(
-                modifier = Modifier.fillMaxSize().padding(4.dp),
+                modifier = Modifier
+                    .drawWithContent {
+                        if (useAgsLens && lensRaised) {
+                            val source = this
+                            try {
+                                normalItemsLayer.record(size.toIntSize()) { source.drawContent() }
+                            } catch (_: Throwable) {
+                                // 录制失败不黑屏：直接画原图标，父节点仍会画玻璃与透镜。
+                                source.drawContent()
+                            }
+                        } else {
+                            drawContent()
+                        }
+                    }
+                    .fillMaxSize()
+                    .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items.forEachIndexed { index, item ->
@@ -867,12 +897,19 @@ internal fun FlGlassDock(
                             .weight(1f)
                             .fillMaxHeight()
                             .graphicsLayer {
-                                val proximity = (1f - abs(lens.value - index)).coerceIn(0f, 1f)
-                                val influence = proximity * lift.value.coerceIn(0f, 1.15f)
-                                val s = 1f + 0.16f * influence
-                                scaleX = s
-                                scaleY = s
-                                translationY = -1.dp.toPx() * influence
+                                if (!useAgsLens) {
+                                    val proximity = (1f - abs(lens.value - index)).coerceIn(0f, 1f)
+                                    val influence = proximity * lift.value.coerceIn(0f, 1.15f)
+                                    val s = 1f + 0.16f * influence
+                                    scaleX = s
+                                    scaleY = s
+                                    translationY = -1.dp.toPx() * influence
+                                } else {
+                                    // 对应 FlClash `_LensTint(part: outside)` 的 rest 副本：不缩放、不位移。
+                                    scaleX = 1f
+                                    scaleY = 1f
+                                    translationY = 0f
+                                }
                             }
                             .clip(RoundedCornerShape(27.dp))
                             .selectable(
@@ -899,7 +936,51 @@ internal fun FlGlassDock(
                     }
                 }
             }
-            } // end liquidBarLayer recording wrapper
+            // 4) FlClash `_LensTint(part: inside)`：每个目的地都以主色重新绘制，
+            // 并绕各自格子中心放大 1 + 0.16*lift；只录进透明层，由 LensContent 正深度镜片读取/折射。
+            Row(
+                modifier = Modifier
+                    .drawWithContent {
+                        if (useAgsLens && lensRaised) {
+                            val source = this
+                            try {
+                                tintedItemsLayer.record(size.toIntSize()) { source.drawContent() }
+                            } catch (_: Throwable) {
+                                // 副本层失败只会少一次着色，不影响正常图标与玻璃。
+                            }
+                        }
+                    }
+                    .fillMaxSize()
+                    .padding(4.dp)
+                    .clearAndSetSemantics {},
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEach { item ->
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .graphicsLayer {
+                                val s = 1f + 0.16f * lift.value.coerceIn(0f, 1f)
+                                scaleX = s
+                                scaleY = s
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                    ) {
+                        Icon(item.icon, contentDescription = null, tint = tokens.primary, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.height(1.dp))
+                        Text(
+                            item.label,
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            color = tokens.primary,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
         }
     }
 }

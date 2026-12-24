@@ -74,9 +74,6 @@ import kotlin.math.sin
 /** 设置页实际绘制的环境底图捕获；仅在宿主提供有效捕获时覆盖各玻璃的默认合成底图。 */
 internal val LocalFlGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
-/** 给 FlClash 式 AGSL 透镜使用的原始页面捕获：当抬起的镜片越出底栏边界时，外圈继续读取真实页面。 */
-internal val LocalFlGlassDockCapture = staticCompositionLocalOf<FlGlassCapture?> { null }
-
 // ---------------------------------------------------------------------------------------------
 // 1) 真实内容捕获
 // ---------------------------------------------------------------------------------------------

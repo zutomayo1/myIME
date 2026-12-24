@@ -2,22 +2,18 @@
  * Zuto 底栏的真实液态透镜。
  *
  * 这里不是 Kyant Backdrop 的 lens 参数，也不是给渐变加高光：它把
- * FlClash / prism_ui `shaders/liquid_glass.frag` 的凸面（raised lens）光路
- * 直接移植为 Android 13+ AGSL，并在同一个 RenderEffect 里完成：
- *  1. 胶囊 SDF 求向内距离与法线；
- *  2. `smoothstep(0, bevel, inset) * (1 - smoothstep(bevel, halfMinor, inset))`
- *     的圆形剖面位移：边缘不弯、bevel 处向外拉满 4.3dp、向中心渐弱，
- *     因此镜片外圈会把紧贴边缘的底图“拽出来”，不再是简单的向内挤压；
- *  3. 红/蓝沿法线镜像分开（最多 6.5dp，外圈 7dp 内逐渐闭合），绿通道留在中心，
- *     得到 FlClash 那种边缘棱镜色散；
- *  4. 暗色提亮 1/3、圆端压暗、顶端/底端窄受光、0.67dp 暗线；
- *  5. 用真实录制的整条底栏（静态玻璃 + 图标文字）作为输入纹理，
- *     所以滑动时是图标和玻璃一起被镜片弯曲，而不是一层透明色块。
+ * FlClash / prism_ui `shaders/liquid_glass.frag` 的两块相邻镜片直接移植为 Android 13+ AGSL：
+ *  1. 抬起的 GlassLens（负深度）：只读底栏自身的玻璃层；圆形剖面在 5.5dp bevel 处向外
+ *     拉满 4.3dp、向中心渐弱；红蓝沿法线镜像分开最多 6.5dp；圆端压暗、上下受光、0.67dp 暗线；
+ *  2. 盖在 Destination 上的 LensContent（正深度）：只读 116% 放大、主色染色的选中项副本，
+ *     以 14dp 深度 / 11.2dp bevel 向内折、3.6dp 色散；透明字形按直通 alpha 合成，缺失通道用 ground 补边。
+ * 两者均带 FlClash 的 rimBlur（Vogel disc frost）以软化边缘色散。
  *
  * 输入层与镜片层都是 Compose GraphicsLayer；低版本或驱动拒绝 AGSL 时由调用方保留旧实现。
  * 参数对照 prism_ui/lib/liquid_glass.dart `LiquidGlassStyle.lens`:
  *   refraction -4.3, bevel 5.5, dispersion 6.5, rim (.6/.3), rimWidth 1.1,
- *   endShade .045, hairline .42, brightness 1.33 (dark) / 1 (light)。
+ *   endShade .045, hairline .42, rimBlur 1.5；LensContent: refraction 14, bevel 11.2,
+ *   dispersion 3.6, rimBlur 2.5, rim/hairline/endShade 0。
  * 与 FlClash `LensContent` 的 `LensGlass.seen(lift)` 一样，这些量按抬起量渐入：静止时是
  * Backdrop 的暖色选中底片（不使用 AGSL），一旦抬起才让位给真正的折射镜片，松手落回后退出。
  */
@@ -33,7 +29,6 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -44,7 +39,10 @@ import kotlin.math.floor
 private const val LENS_PADDING_DP = 12f
 
 /**
- * API 33+ 的原生 FlClash 式凸透镜。构造失败时 [available] 为 false，调用方继续画旧 Backdrop 透镜。
+ * API 33+ 的原生 FlClash 玻璃镜片。同一支 AGSL 同时承载：
+ *  - 抬起的 `GlassLens`（负深度，向外取景，6.5dp 色散、rim、hairline）；
+ *  - 选中项覆盖层的 `LensContent`（正深度 14dp、bevel 11.2dp、3.6dp 色散，超级采样底图透明通道）。
+ * 构造失败时 [available] 为 false，调用方继续画旧 Backdrop 透镜。
  * 复用同一个 RuntimeShader，避免每帧编译着色器；RenderEffect 每帧按新位置重新绑定。
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -65,14 +63,22 @@ internal class FlLiquidGlassShaderHost {
     fun compose(
         lensLayer: GraphicsLayer,
         barLayer: GraphicsLayer,
-        pageCapture: FlGlassCapture?,
-        barCoordinates: LayoutCoordinates?,
         bounds: Rect,
         density: Float,
         dark: Boolean,
         lift: Float,
         dispersionScale: Float = 1f,
-        selectedOverlap: Float = 0f,
+        refractionDp: Float = -4.3f,
+        bevelDp: Float = 5.5f,
+        dispersionDp: Float = 6.5f,
+        rimStrength: Float = if (dark) 0.30f else 0.60f,
+        rimWidthDp: Float = 1.1f,
+        hairlineShare: Float = 0.42f,
+        endShade: Float = 0.045f,
+        darkBrightness: Float = 1.33f,
+        saturation: Float = 1f,
+        rimBlurDp: Float = 1.5f,
+        ground: FloatArray? = null,
     ): LensLayerPlacement? {
         val shader = shader ?: return null
         if (bounds.width <= 1f || bounds.height <= 1f || density <= 0f) return null
@@ -84,51 +90,16 @@ internal class FlLiquidGlassShaderHost {
         if (layerW <= 0 || layerH <= 0) return null
 
         return try {
-            // 抬起的镜片比底栏高，越出底栏的上下边缘要读取真实页面而不是透明像素。
-            // 与 FlGlassCaptureBackdrop 相同，用页面捕获与底栏的全局坐标求平移量。
-            val pageLayer = pageCapture?.layer
-            val pageOffset = if (
-                pageCapture != null && !pageCapture.isRecording &&
-                pageLayer != null && pageLayer.size.width > 0 &&
-                barCoordinates?.isAttached == true
-            ) {
-                runCatching {
-                    pageCapture.sourceCoordinates?.takeIf { it.isAttached }
-                        ?.localPositionOf(barCoordinates)
-                }.getOrNull()
-            } else {
-                null
-            }
             // 同一个 GraphicsLayer 下一帧重录前先去掉旧 effect，避免把上一帧的折射结果再折一次。
             lensLayer.renderEffect = null
             lensLayer.record(Density(density), LayoutDirection.Ltr, IntSize(layerW, layerH)) {
-                if (pageLayer != null && pageOffset != null) {
-                    try {
-                        withTransform({
-                            translate(
-                                -originX.toFloat() - pageOffset.x,
-                                -originY.toFloat() - pageOffset.y,
-                            )
-                        }) {
-                            drawLayer(pageLayer)
-                        }
-                    } catch (_: Throwable) {
-                        // 页面捕获异常时仍保留底栏输入层，镜片不会消失或污染底图。
-                    }
-                }
                 withTransform({ translate(-originX.toFloat(), -originY.toFloat()) }) {
                     drawLayer(barLayer)
                 }
             }
             val amount = lift.coerceIn(0f, 1f)
-            val refractionPx = -4.3f * amount * density
-            // 选中项在 FlClash 中由第二块镜片处理，不应被抬起的 GlassLens 再提亮；
-            // 镜片边缘仍压着它时收住提亮，离开后恢复 1.33（dark）。
-            val brightness = if (dark) {
-                1f + 0.33f * amount * (1f - 0.78f * selectedOverlap.coerceIn(0f, 1f))
-            } else {
-                1f
-            }
+            val refractionPx = refractionDp * amount * density
+            val brightness = 1f + ((if (dark) darkBrightness else 1f) - 1f) * amount
             shader.setFloatUniform("layerSize", layerW.toFloat(), layerH.toFloat())
             shader.setFloatUniform(
                 "glassRect",
@@ -138,15 +109,18 @@ internal class FlLiquidGlassShaderHost {
                 bounds.height,
             )
             shader.setFloatUniform("dp", density)
-            shader.setFloatUniform("optics", refractionPx, 1f, brightness)
+            shader.setFloatUniform("optics", refractionPx, saturation, brightness)
             shader.setFloatUniform(
                 "edge",
-                6.5f * amount * density * dispersionScale.coerceIn(0f, 1f), // dispersion dp -> px
-                0.42f * amount,                   // hairline share，FlClash lens.hairline
-                0.045f * amount,                  // endShade，圆端随 lift 压暗
-                (if (dark) 0.30f else 0.60f) * amount, // rim 高光
+                dispersionDp * amount * density * dispersionScale.coerceIn(0f, 1f),
+                hairlineShare * amount,
+                endShade * amount,
+                rimStrength * amount,
             )
-            shader.setFloatUniform("details", 5.5f * density, 1.1f * density)
+            shader.setFloatUniform("details", bevelDp * density, rimWidthDp * density)
+            shader.setFloatUniform("frostDp", rimBlurDp)
+            val groundRgb = if (ground != null && ground.size >= 3) ground else floatArrayOf(0f, 0f, 0f)
+            shader.setFloatUniform("ground", groundRgb[0], groundRgb[1], groundRgb[2])
             // 每帧都从当前 shader 新建 RenderEffect：Compose GraphicsLayer 在重录同一图层时，
             // 复用上次的 RenderEffect 实例会被当成未变化而沿用旧显示列表，表现为镜片移动后“消失”。
             val effect = RenderEffect.createRuntimeShaderEffect(shader, "content")
@@ -171,9 +145,10 @@ internal data class LensLayerPlacement(
 )
 
 /**
- * 忠实移植 FlClash/prism_ui `shaders/liquid_glass.frag` 的 raised lens 分支（负 uOptics.x）：
- * 该片元着色器同时负责真实纹理位移、RGB 分光、圆端压暗、受光带与最外圈暗线。
- * AGSL 没有 Flutter/GLSL include；这里只保留本透镜用到的常量与函数，不做额外风格化。
+ * 忠实移植 FlClash/prism_ui `shaders/liquid_glass.frag` 的两条镜片光路：
+ *  - 抬起的 GlassLens（负 uOptics.x）：外取景、RGB 分光、圆端压暗、受光带、最外圈暗线；
+ *  - LensContent（正 uOptics.x）：向内圆形剖面位移、透明字形层的直通 alpha 合成与 ground 补边。
+ * AGSL 没有 Flutter/GLSL include；这里保留本透镜用到的原函数、常量与公式，不做风格化。
  */
 private const val FL_RAISED_LENS_AGSL = """
 uniform shader content;
@@ -183,6 +158,8 @@ uniform float dp;
 uniform float3 optics;
 uniform float4 edge;
 uniform float2 details;
+uniform float3 ground;
+uniform float frostDp;
 
 // FlClash liquid_glass.frag 的原函数（roundedBoxDistance / roundedBoxNormal）。
 float roundedBoxDistance(float2 p, float2 halfSize, float radius) {
@@ -201,6 +178,29 @@ float2 roundedBoxNormal(float2 p, float2 halfSize, float radius) {
 half4 readGlass(float2 p) {
     float2 c = clamp(p, float2(0.0), layerSize - float2(1.0));
     return content.eval(c);
+}
+
+// FlClash `sampleFrosted` 的 16-tap Vogel disc：镜片的 rimBlur 只在 bevel 内随 rise^2 出现，
+// 提升色散带的柔和度。原引擎最多用 64 taps；移动端此处 16 taps 足以消除硬边的彩条锯齿。
+half4 readFrosted(float2 p, float sigma) {
+    float reach = max(sigma - 0.5, 0.0) * 2.07846096908;
+    if (reach <= 0.01 || sigma <= 0.001) return readGlass(p);
+    float ratio = reach / sigma;
+    float falloff = 0.5 * ratio * ratio;
+    float decay = exp(-falloff / 16.0);
+    float weight = sqrt(decay);
+    float2 turn = float2(cos(2.39996322973), sin(2.39996322973));
+    float2 ray = float2(1.0, 0.0);
+    half4 sum = half4(0.0);
+    float total = 0.0;
+    for (int i = 0; i < 16; i++) {
+        float spread = sqrt((float(i) + 0.5) / 16.0);
+        sum += readGlass(p + ray * reach * spread) * half(weight);
+        total += weight;
+        weight *= decay;
+        ray = float2(ray.x * turn.x - ray.y * turn.y, ray.x * turn.y + ray.y * turn.x);
+    }
+    return sum / half(total);
 }
 
 half4 main(float2 coord) {
@@ -232,9 +232,10 @@ half4 main(float2 coord) {
     }
 
     float2 sampleAt = coord + shift;
-    half4 base = readGlass(sampleAt);
+    float frostSigma = frostDp * dp * rise * rise;
+    half4 base = readFrosted(sampleAt, frostSigma);
     float alpha = float(base.a);
-    float3 color = float3(float(base.r), float(base.g), float(base.b)) / max(alpha, 0.0001);
+    float3 premult = float3(float(base.r), float(base.g), float(base.b));
 
     // ---- 2. 棱镜色散：红蓝沿法线镜像分开，绿留在中心 ---------------------------------
     // kPartHold = 7dp，kPartReach = 10dp；顶部/底部最大，圆端约 60%。
@@ -244,10 +245,19 @@ half4 main(float2 coord) {
         float2 part = normal.yx * 0.5 * edge.x
             * (0.6 + 0.4 * abs(normal.y) * max(1.0 - inset / hold, 0.0))
             * (1.0 - smoothstep(hold, reach, inset));
-        half4 redSample = readGlass(sampleAt + part);
-        half4 blueSample = readGlass(sampleAt - part);
-        color = float3(float(redSample.r), color.g, float(blueSample.b));
+        half4 redSample = readFrosted(sampleAt + part, frostSigma);
+        half4 blueSample = readFrosted(sampleAt - part, frostSigma);
+        float redAlpha = float(redSample.a);
+        float greenAlpha = float(base.a);
+        float blueAlpha = float(blueSample.a);
+        float widest = max(redAlpha, max(greenAlpha, blueAlpha));
+        // 与 FlClash 一样：直通 alpha 下每个颜色通道取自己的覆盖，缺失的通道露出 ground；
+        // 否则透明字形层只会取到中间 G 的 alpha，正深度 LensContent 就会丢掉红蓝边缘。
+        premult = float3(float(redSample.r), float(base.g), float(blueSample.b))
+            + (float3(widest) - float3(redAlpha, greenAlpha, blueAlpha)) * ground;
+        alpha = widest;
     }
+    float3 color = premult / max(alpha, 0.0001);
 
     // ---- 3. 颜色与明暗：saturation / brightness，再压暗圆端 ---------------------------
     float luma = dot(color, float3(0.2126, 0.7152, 0.0722));
