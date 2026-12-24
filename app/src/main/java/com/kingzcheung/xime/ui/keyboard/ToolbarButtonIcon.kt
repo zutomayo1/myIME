@@ -5,10 +5,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.AutoFixHigh
-import androidx.compose.material.icons.twotone.DarkMode
-import androidx.compose.material.icons.twotone.LightMode
 import androidx.compose.material.icons.twotone.Quickreply
 import androidx.compose.material.icons.twotone.Translate
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -135,7 +135,7 @@ internal fun ownPluginButtonIcon(buttonId: String): ImageVector? = when (buttonI
 /** 按状态换图标的内置按钮：全角满圆 / 半角月牙；深色模式开着是月亮、关着（浅色）是太阳。其余用原图标。 */
 internal fun builtinStateIcon(button: com.kingzcheung.xime.keyboard.ToolbarButton, active: Boolean): ImageVector = when (button) {
     com.kingzcheung.xime.keyboard.ToolbarButton.FULL_SHAPE -> if (active) com.kingzcheung.xime.keyboard.FullWidthIcon else button.icon
-    com.kingzcheung.xime.keyboard.ToolbarButton.DAY_NIGHT -> if (active) Icons.TwoTone.DarkMode else Icons.TwoTone.LightMode
+    com.kingzcheung.xime.keyboard.ToolbarButton.DAY_NIGHT -> if (active) Icons.Rounded.DarkMode else Icons.Rounded.LightMode
     else -> button.icon
 }
 

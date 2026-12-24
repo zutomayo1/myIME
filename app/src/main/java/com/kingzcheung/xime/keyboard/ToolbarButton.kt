@@ -1,44 +1,33 @@
 package com.kingzcheung.xime.keyboard
 
-import androidx.compose.material.icons.outlined.Gesture
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.twotone.Assignment
-import androidx.compose.material.icons.twotone.EmojiEmotions
-import androidx.compose.material.icons.twotone.KeyboardAlt
-import androidx.compose.material.icons.twotone.LastPage
-import androidx.compose.material.icons.twotone.Paid
-import androidx.compose.material.icons.filled.Computer
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.twotone.Tune
-import androidx.compose.material.icons.twotone.Draw
-import androidx.compose.material.icons.twotone.OpenWith
-import androidx.compose.material.icons.twotone.Mic
-import androidx.compose.material.icons.twotone.Settings
-import androidx.compose.material.icons.twotone.Subtitles
-import androidx.compose.material.icons.twotone.VolumeUp
-import androidx.compose.material.icons.twotone.PictureInPictureAlt
-import androidx.compose.material.icons.twotone.Smartphone
-import androidx.compose.material.icons.twotone.BlurOn
-import androidx.compose.material.icons.twotone.DarkMode
-import androidx.compose.material.icons.twotone.VisibilityOff
-import androidx.compose.material.icons.twotone.WidthFull
-import androidx.compose.material.icons.twotone.Padding
-import androidx.compose.material.icons.twotone.Explore
-import androidx.compose.material.icons.twotone.SwipeRight
-import androidx.compose.material.icons.twotone.Translate
-import androidx.compose.material.icons.twotone.ReportProblem
-import androidx.compose.material.icons.twotone.BugReport
-import androidx.compose.material.icons.twotone.Bookmarks
-import androidx.compose.material.icons.twotone.GraphicEq
+import androidx.compose.material.icons.outlined.Gesture
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEmotions
+import androidx.compose.material.icons.rounded.EmojiSymbols
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Padding
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
+import androidx.compose.material.icons.rounded.ReportProblem
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.SwipeRight
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class ToolbarButton(
@@ -48,11 +37,11 @@ enum class ToolbarButton(
 ) {
     EMOJI("emoji", "表情", Icons.Rounded.EmojiEmotions),
     CLIPBOARD("clipboard", "剪贴板", Icons.Rounded.ContentPaste),
-    OCR("ocr", "拍照识别", Icons.Default.DocumentScanner),
+    OCR("ocr", "拍照识别", Icons.Rounded.DocumentScanner),
     SCHEMA("schema", "输入方式", Icons.Rounded.Keyboard),
-    SYMBOL("symbol", "符号", Icons.TwoTone.Paid),
+    SYMBOL("symbol", "符号", Icons.Rounded.EmojiSymbols),
     // 保留已保存的旧 ID，悬浮模式统一在键盘调节中设置。
-    FLOAT("float", "键盘调节", Icons.TwoTone.Tune),
+    FLOAT("float", "键盘调节", Icons.Rounded.Tune),
     // 铅笔就是手写，别再拿给「编辑」；编辑用文字光标，形状一眼可分。
     HANDWRITING_LOOKUP("handwriting_lookup", "手写", Icons.Rounded.Edit),
     EDIT("edit", "编辑", Icons.Rounded.TextFields),
@@ -60,14 +49,14 @@ enum class ToolbarButton(
     // 以下原为菜单专属；工具栏与菜单共用一组入口，可放在任一处或不使用。
     SETTINGS("settings", "设置", Icons.Rounded.Settings),
     // 整屏实时字幕（给听力不好的人看周围人说话），打开独立页面。装了「字幕」插件才出现（CaptionPlugin）。
-    CAPTION("caption", "字幕", Icons.TwoTone.Subtitles),
+    CAPTION("caption", "字幕", Icons.Rounded.Subtitles),
     // 录音转文字：边录边转、导入音视频，离线识别。装了「录音转文字」插件才出现（TranscribePlugin）。
-    TRANSCRIBE("transcribe", "录音转文字", Icons.TwoTone.GraphicEq),
-    SOUND("sound", "声音振动", Icons.TwoTone.VolumeUp),
-    FLOATING("floating", "悬浮", Icons.TwoTone.PictureInPictureAlt),
-    ONE_HANDED("one_handed", "单手模式", Icons.TwoTone.Smartphone),
-    GLASS("glass", "玻璃", Icons.TwoTone.BlurOn),
-    INCOGNITO("incognito", "无痕", Icons.TwoTone.VisibilityOff),
+    TRANSCRIBE("transcribe", "录音转文字", Icons.Rounded.GraphicEq),
+    SOUND("sound", "声音振动", Icons.Rounded.VolumeUp),
+    FLOATING("floating", "悬浮", Icons.Rounded.PictureInPictureAlt),
+    ONE_HANDED("one_handed", "单手模式", Icons.Rounded.Smartphone),
+    GLASS("glass", "玻璃", Icons.Rounded.BlurOn),
+    INCOGNITO("incognito", "无痕", Icons.Rounded.VisibilityOff),
     // 图标随状态切换（半角月牙 / 全角满圆），见 WidthShapeIcons.kt。
     // 名称用于自定义列表；键盘上按当前状态显示“全角”或“半角”（见 [stateLabel]）。
     FULL_SHAPE("full_shape", "全角/半角", HalfWidthIcon),
@@ -76,25 +65,25 @@ enum class ToolbarButton(
     TRADITIONAL("traditional", "简繁", SimplifiedGlyphIcon),
     // 布局手势开关：只在对应布局里出现（见 LayoutGestureMenuItems.kt），其他布局自动隐藏。
     GLIDE("glide", "滑行输入", Icons.Outlined.Gesture),
-    T9_FLICK("t9_flick", "拂动选字母", Icons.TwoTone.SwipeRight),
-    FOURTEEN_SWIPE("fourteen_swipe", "左右滑选字母", Icons.TwoTone.SwipeRight),
-    KANA_HINTS("kana_hints", "假名提示", Icons.TwoTone.Translate),
-    FLICK_DISC("flick_disc", "拂动圆盘", Icons.TwoTone.Explore),
+    T9_FLICK("t9_flick", "拂动选字母", Icons.Rounded.SwipeRight),
+    FOURTEEN_SWIPE("fourteen_swipe", "左右滑选字母", Icons.Rounded.SwipeRight),
+    KANA_HINTS("kana_hints", "假名提示", Icons.Rounded.Translate),
+    FLICK_DISC("flick_disc", "拂动圆盘", Icons.Rounded.Explore),
     // 「输入纠错记录」：正在打时点它记下这串键和候选，再打开那一页（report/TypoReports）。
     // 不在默认菜单里；打开「自动记录输入错误」时放进菜单一次（TypoReports.setRecording）。
-    TYPO_REPORT("typo_report", "错词反馈", Icons.TwoTone.ReportProblem),
+    TYPO_REPORT("typo_report", "错词反馈", Icons.Rounded.ReportProblem),
     // 「问题反馈」：点一下开始录日志，再点结束并打开填问题的页面（feedback/Feedbacks）。
     // 不在默认菜单里；第一次在「问题反馈」页开始记录时放进菜单一次。
-    FEEDBACK_LOG("feedback_log", "记录日志", Icons.TwoTone.BugReport),
+    FEEDBACK_LOG("feedback_log", "记录日志", Icons.Rounded.BugReport),
     // 常用语（11-29 群友：要像讯飞那样工具栏一点就是自己收藏的内容）：打开剪贴板，直接在排在最前的分组上。
     // 不另存一套：常用语就是剪贴板分组里的记录，清空剪贴板时分组的不删。不在默认工具栏，「排列」里可加。
-    PHRASES("phrases", "常用语", Icons.TwoTone.Bookmarks),
+    PHRASES("phrases", "常用语", Icons.Rounded.Bookmarks),
     // 深色模式（用户 12-08：免得每次都进设置里找）：点一下在深色、浅色之间换，存的是「显示模式」同一项（dark_mode）。
     // 开关类：开着＝现在是深色。图标随状态换：深色是月亮，浅色是太阳（ToolbarButtonIcon）。
     // 「跟随系统」时也按现在实际的明暗显示，点一下改成固定的另一种；长按进「显示模式」可改回跟随系统。
     // 所有布局都有，不看布局。
-    DAY_NIGHT("day_night", "深色模式", Icons.TwoTone.DarkMode),
-    ARRANGE("arrange", "排列", Icons.TwoTone.Padding);
+    DAY_NIGHT("day_night", "深色模式", Icons.Rounded.DarkMode),
+    ARRANGE("arrange", "排列", Icons.Rounded.Padding);
 
     companion object {
         // 仅在用户还没有保存工具栏偏好时使用，保留已有选择及顺序。
