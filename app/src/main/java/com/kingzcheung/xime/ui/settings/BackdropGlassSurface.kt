@@ -60,16 +60,16 @@ private data class BackdropRecipe(
 
 private fun recipeOf(kind: BackdropGlassKind, dark: Boolean): BackdropRecipe = when (kind) {
     BackdropGlassKind.Surface ->
-        if (dark) BackdropRecipe(0.36f, 16f, 1.10f, 1.02f, 0.055f)
+        if (dark) BackdropRecipe(0.35f, 16f, 0.88f, 1.02f, 0.050f)
         else BackdropRecipe(0.54f, 16f, 1.18f, 1.02f, 0.01f)
     BackdropGlassKind.Capsule ->
-        if (dark) BackdropRecipe(0.32f, 13f, 1.12f, 1.02f, 0.05f)
+        if (dark) BackdropRecipe(0.31f, 13f, 0.91f, 1.02f, 0.048f)
         else BackdropRecipe(0.48f, 13f, 1.22f, 1.03f, 0.015f)
     BackdropGlassKind.Tile ->
-        if (dark) BackdropRecipe(0.32f, 12f, 1.12f, 1.02f, 0.07f)
+        if (dark) BackdropRecipe(0.31f, 12f, 0.91f, 1.02f, 0.060f)
         else BackdropRecipe(0.46f, 12f, 1.22f, 1.03f, 0.015f)
     BackdropGlassKind.Row ->
-        if (dark) BackdropRecipe(0.38f, 14f, 1.09f, 1.02f, 0.045f)
+        if (dark) BackdropRecipe(0.36f, 14f, 0.90f, 1.02f, 0.040f)
         else BackdropRecipe(0.55f, 14f, 1.16f, 1.02f, 0.01f)
 }
 
@@ -86,11 +86,11 @@ private fun rememberGlassBackdrop(
 ): Backdrop {
     val energy = intensity.coerceIn(0.25f, 1.2f)
     val paints = remember(dark, kind, energy) {
-        // 深色用低饱和的石墨蓝/靛灰，避免整页发蓝发紫；浅色保持冰蓝→淡紫的通透感。
-        val neutral = if (dark) Color(0xFF171B25) else Color(0xFFF1F3FA)
-        val cool = if (dark) Color(0xFF17263A) else Color(0xFFD8ECFF)
-        val blue = if (dark) Color(0xFF1B314A) else Color(0xFFC9E4FF)
-        val violet = if (dark) Color(0xFF2B2848) else Color(0xFFE4D8FF)
+        // 深色改用微冷石墨灰，只留一丝冷调；浅色才保留较明显的冰蓝→淡紫通透感。
+        val neutral = if (dark) Color(0xFF1B1D21) else Color(0xFFF1F3FA)
+        val cool = if (dark) Color(0xFF20242A) else Color(0xFFD8ECFF)
+        val blue = if (dark) Color(0xFF232830) else Color(0xFFC9E4FF)
+        val violet = if (dark) Color(0xFF2B292F) else Color(0xFFE4D8FF)
         val w = lerp(neutral, cool, energy.coerceAtMost(1f))
         val b = lerp(neutral, blue, energy.coerceAtMost(1f))
         val v = lerp(neutral, violet, energy.coerceAtMost(1f))
