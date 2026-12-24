@@ -268,6 +268,8 @@ internal fun FlGlassDock(
     var barHeight by remember { mutableIntStateOf(0) }
     val lens = remember { Animatable(safeSelected.toFloat()) }
     val lensTarget = remember { mutableStateOf(safeSelected.toFloat()) }
+    // 运动起点：主透镜离开后，这里留下逐渐被吸收的尾滴，用真实轮廓并集与粘液颈连接。
+    var gooOrigin by remember { mutableFloatStateOf(safeSelected.toFloat()) }
     val lift = remember { Animatable(0f) }
     val swell = remember { Animatable(0f) }
     val stretch = remember { Animatable(0f) }
@@ -297,6 +299,7 @@ internal fun FlGlassDock(
         gesture.dragging = false
         gesture.pressedIndex = idx
         dragging = false
+        gooOrigin = lens.value
         glowAt.value = Offset(x, barHeight.coerceAtLeast(1) * 0.5f)
         // 按下只鼓起底栏、点亮指尖光；透镜仍停在当前选中项，避免按住另一项时
         // 过早出现“旧选中底片 + 新抬起透镜”的双高亮。松手提交或拖动时才移动透镜。
@@ -519,7 +522,29 @@ internal fun FlGlassDock(
                             )
                         }
                         val radius = CornerRadius(lensHeight / 2f)
-                        drawRoundRect(brush = fill, topLeft = Offset(left, top), size = androidx.compose.ui.geometry.Size(lensWidth, lensHeight), cornerRadius = radius)
+                        // 真 Goo 轮廓：主胶囊 + 起点尾滴。尾滴随运动差缩小；两者距离合适时
+                        // FlGooGeometry 生成切线连续的粘液颈并做 Path 并集，而不是画两个叠在一起的圆。
+                        val motionAmount = abs(diff).coerceIn(0f, 1f)
+                        val gooStrength = ((motionAmount - 0.06f) / 0.34f).coerceIn(0f, 1f)
+                        val mainRect = Rect(left, top, left + lensWidth, top + lensHeight)
+                        val outline = if (gooStrength > 0.01f) {
+                            val trailCx = centerOf(gooOrigin.coerceIn(0f, lastIndex.toFloat()))
+                            val trailW = lensWidth * 0.34f * gooStrength
+                            val trailH = lensHeight * 0.44f * gooStrength
+                            val trailRect = Rect(
+                                trailCx - trailW / 2f, h / 2f - trailH / 2f,
+                                trailCx + trailW / 2f, h / 2f + trailH / 2f,
+                            )
+                            FlGooGeometry.outline(
+                                listOf(FlGooBlob(trailRect), FlGooBlob(mainRect)).sortedBy { it.rect.center.x },
+                                blend = cell * 0.42f * gooStrength,
+                            )
+                        } else {
+                            Path().apply {
+                                addRoundRect(RoundRect(mainRect, radius))
+                            }
+                        }
+                        drawPath(outline, brush = fill)
                         val rim = if (tokens.dark) {
                             Brush.linearGradient(
                                 colors = listOf(
@@ -541,13 +566,7 @@ internal fun FlGlassDock(
                                 end = Offset(left + lensWidth, top + lensHeight),
                             )
                         }
-                        drawRoundRect(
-                            brush = rim,
-                            topLeft = Offset(left, top),
-                            size = androidx.compose.ui.geometry.Size(lensWidth, lensHeight),
-                            cornerRadius = radius,
-                            style = Stroke(width = 1.1.dp.toPx()),
-                        )
+                        drawPath(outline, brush = rim, style = Stroke(width = 1.1.dp.toPx()))
                         if (liftNow > 0.02f) {
                             drawRoundRect(
                                 color = Color.White.copy(alpha = 0.16f * liftNow),
