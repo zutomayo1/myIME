@@ -106,6 +106,9 @@ fun AlertDialog(
     }
 
     val fill = if (containerColor == AlertDialogDefaults.containerColor) tokens.card else containerColor
+    // 入场由更圆润的 44dp 圆角凝到常态 28dp；过冲略低于 28dp，松手回弹仍保留。
+    val cornerDp = (44f - 16f * appear.value.coerceIn(0f, 1.08f)).coerceIn(27f, 44f).dp
+    val liveShape = androidx.compose.foundation.shape.RoundedCornerShape(cornerDp)
     val glassModifier = Modifier
         .onSizeChanged { size = it }
         .graphicsLayer {
@@ -118,7 +121,8 @@ fun AlertDialog(
             scaleX = base * grown * (1f + abs(px.x) / w * 0.5f)
             scaleY = base * grown * (1f + abs(px.y) / h * 0.5f)
             translationX = px.x
-            translationY = px.y
+            // 从略偏下 10dp 向上凝到位；拖动时叠加橡皮筋位移。
+            translationY = px.y + (1f - p.coerceIn(0f, 1f)) * 10.dp.toPx()
             alpha = if (motion) p.coerceIn(0f, 1f) else 1f
         }
         .observeGlassPress(
@@ -152,7 +156,7 @@ fun AlertDialog(
             fill = fill,
             dark = tokens.dark,
             kind = BackdropGlassKind.Surface,
-            corner = 28.dp,
+            corner = cornerDp,
             floating = true,
             tintAlphaBoost = 1.04f,
         )
@@ -165,7 +169,7 @@ fun AlertDialog(
         icon = icon,
         title = title,
         text = text,
-        shape = shape,
+        shape = liveShape,
         containerColor = Color.Transparent,
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,

@@ -78,6 +78,9 @@ fun DropdownMenu(
     }
     if (!visible) return
     val fill = if (containerColor == Color.Unspecified) tokens.card else containerColor
+    // 锚点处长出时圆角更饱满（30dp），回弹后收为菜单的 18dp。
+    val cornerDp = (30f - 12f * appear.value.coerceIn(0f, 1.08f)).coerceIn(17f, 30f).dp
+    val liveShape = RoundedCornerShape(cornerDp)
     val animated = modifier
         .graphicsLayer {
             val p = appear.value.coerceIn(0f, 1.1f)
@@ -86,12 +89,14 @@ fun DropdownMenu(
             scaleY = s
             alpha = if (motion) p.coerceIn(0f, 1f) else 1f
             transformOrigin = TransformOrigin(1f, 0f)
+            // 从顶部锚点略上方 8dp 落下并回弹，像从触发项长出。
+            translationY = (1f - p.coerceIn(0f, 1f)) * -8.dp.toPx()
         }
         .backdropGlass(
             fill = fill,
             dark = tokens.dark,
             kind = BackdropGlassKind.Surface,
-            corner = 18.dp,
+            corner = cornerDp,
             floating = true,
             tintAlphaBoost = 1.05f,
         )
@@ -102,7 +107,7 @@ fun DropdownMenu(
         offset = offset,
         scrollState = scrollState,
         properties = properties,
-        shape = shape,
+        shape = liveShape,
         containerColor = Color.Transparent,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
