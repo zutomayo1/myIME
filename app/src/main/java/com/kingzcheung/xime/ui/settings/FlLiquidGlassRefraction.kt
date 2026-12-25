@@ -81,6 +81,10 @@ internal class FlLiquidGlassShaderHost {
         ground: FloatArray? = null,
         /** Straight RGBA FlClash uTint；null/alpha0 表示全透明染色（GlassLens / LensContent）。 */
         tint: FloatArray? = null,
+        /** FlClash style.contrast；只有带 tint 的 pill 使用，按底色明暗自动加厚 tint。 */
+        tintContrast: Float = 0f,
+        /** [centerX, centerY, strength, reachPx, wash] 对应 uGlow/uGlowSpread；null 或 strength0 无光。 */
+        glow: FloatArray? = null,
     ): LensLayerPlacement? {
         val shader = shader ?: return null
         if (bounds.width <= 1f || bounds.height <= 1f || density <= 0f) return null
@@ -125,6 +129,13 @@ internal class FlLiquidGlassShaderHost {
             shader.setFloatUniform("ground", groundRgb[0], groundRgb[1], groundRgb[2])
             val tintRgba = if (tint != null && tint.size >= 4) tint else floatArrayOf(0f, 0f, 0f, 0f)
             shader.setFloatUniform("tint", tintRgba[0], tintRgba[1], tintRgba[2], tintRgba[3])
+            shader.setFloatUniform("contrast", tintContrast)
+            val glowValues = if (glow != null && glow.size >= 5) glow else floatArrayOf(0f, 0f, 0f, 1f, 0f)
+            shader.setFloatUniform(
+                "glow",
+                glowValues[0], glowValues[1], glowValues[2], tintContrast,
+            )
+            shader.setFloatUniform("glowSpread", glowValues[3], glowValues[4])
             // 每帧都从当前 shader 新建 RenderEffect：Compose GraphicsLayer 在重录同一图层时，
             // 复用上次的 RenderEffect 实例会被当成未变化而沿用旧显示列表，表现为镜片移动后“消失”。
             val effect = RenderEffect.createRuntimeShaderEffect(shader, "content")
@@ -165,6 +176,9 @@ uniform float2 details;
 uniform float3 ground;
 uniform float frostDp;
 uniform float4 tint;
+uniform float contrast;
+uniform float4 glow;
+uniform float2 glowSpread;
 
 // FlClash liquid_glass.frag 的原函数（roundedBoxDistance / roundedBoxNormal）。
 float roundedBoxDistance(float2 p, float2 halfSize, float radius) {
@@ -266,6 +280,8 @@ half4 main(float2 coord) {
         alpha = widest;
     }
     float3 color = premult / max(alpha, 0.0001);
+    // 上游 clash 读的是未饱和/未提亮的底图亮度；这里在颜色变换前保存。
+    float behindLuma = dot(premult / max(alpha, 0.0001), float3(0.2126, 0.7152, 0.0722));
 
     // ---- 3. 颜色与明暗：saturation / brightness，再压暗圆端 ---------------------------
     float luma = dot(color, float3(0.2126, 0.7152, 0.0722));
@@ -275,6 +291,13 @@ half4 main(float2 coord) {
     // 以下与 FlClash 相同用预乘色运算。uTint 直通 alpha；静态 pill 用 FlClash 的
     // tint alpha（dark .48 / light .576），GlassLens / LensContent 为全透明。
     float tintCover = clamp(tint.a, 0.0, 1.0);
+    if (abs(contrast) > 0.0001) {
+        float tintLuma = dot(tint.rgb, float3(0.2126, 0.7152, 0.0722));
+        float clash = clamp(
+            (sign(contrast) * (tintLuma - behindLuma) - 0.3) / 0.5, 0.0, 1.0
+        );
+        tintCover = clamp(tint.a + (1.0 - tint.a) * clash * abs(contrast), 0.0, 1.0);
+    }
     float coverageBase = alpha * (1.0 - tintCover) + tintCover;
     float3 glass = color * alpha * (1.0 - tintCover) + tint.rgb * tintCover;
 
@@ -292,6 +315,14 @@ half4 main(float2 coord) {
         float3 under = float3(float(unshifted.r), float(unshifted.g), float(unshifted.b));
         float3 dark = max(under - 0.298 * alpha, 0.22 * under);
         glass = mix(glass, mix(under, dark, edge.y), line);
+    }
+
+    // ---- 6. FlClash uGlow：按下/拖动时从指尖照亮外栏玻璃，release 时扩散淡出 --------
+    if (glow.z > 0.0001) {
+        float2 toGlow = local - glow.xy;
+        float reach = max(glowSpread.x * glowSpread.x, 1.0);
+        glass += glow.z * coverageBase
+            * mix(exp(-dot(toGlow, toGlow) / reach), 1.0, glowSpread.y);
     }
 
     glass = clamp(glass, float3(0.0), float3(coverageBase));

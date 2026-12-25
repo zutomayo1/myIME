@@ -724,6 +724,14 @@ internal fun FlGlassDock(
                                     saturation = if (tokens.dark) 1.925f else 2.1f,
                                     rimBlurDp = 0f,
                                     tint = floatArrayOf(pillTint.red, pillTint.green, pillTint.blue, pillTint.alpha),
+                                    tintContrast = if (tokens.dark) -0.4f else 0.4f,
+                                    glow = floatArrayOf(
+                                        glowAt.value.x,
+                                        glowAt.value.y,
+                                        0.06f * glow.value * glow.value,
+                                        28f * density.density * (1f + 3f * spread.value),
+                                        0.7f,
+                                    ),
                                 )
                                 if (outer != null) {
                                     staticGlassLayer.renderEffect = null
@@ -803,7 +811,8 @@ internal fun FlGlassDock(
                         }
                     }
                     val g = glow.value
-                    if (g > 0.001f) {
+                    // FlClash 的按压光已进入外栏 shader（uGlow）；只有旧降级外栏才继续用 Zuto 的叠加径向光。
+                    if (g > 0.001f && !(useAgsPill && outerPillState[0])) {
                         val strength = 0.06f * g * g
                         val reach = 28.dp.toPx() * (1f + 3f * spread.value)
                         val clip = Path().apply {
