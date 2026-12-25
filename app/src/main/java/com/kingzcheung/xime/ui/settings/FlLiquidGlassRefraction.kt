@@ -180,21 +180,24 @@ half4 readGlass(float2 p) {
     return content.eval(c);
 }
 
-// FlClash `sampleFrosted` 的 16-tap Vogel disc：镜片的 rimBlur 只在 bevel 内随 rise^2 出现，
-// 提升色散带的柔和度。原引擎最多用 64 taps；移动端此处 16 taps 足以消除硬边的彩条锯齿。
+// FlClash `sampleFrosted` 的 Vogel disc：镜片的 rimBlur 只在 bevel 内随 rise^2 出现。
+// 与原引擎同样按 sigma 选择 16 / 32 / 64 taps（2px、3.5px 两档；最宽 sigma 4.5px 用满 64），
+// 不再用固定 16 taps 将就，保证宽霜化的边缘色散带观感一致。
 half4 readFrosted(float2 p, float sigma) {
     float reach = max(sigma - 0.5, 0.0) * 2.07846096908;
     if (reach <= 0.01 || sigma <= 0.001) return readGlass(p);
+    float taps = sigma <= 2.0 ? 16.0 : (sigma <= 3.5 ? 32.0 : 64.0);
     float ratio = reach / sigma;
     float falloff = 0.5 * ratio * ratio;
-    float decay = exp(-falloff / 16.0);
+    float decay = exp(-falloff / taps);
     float weight = sqrt(decay);
     float2 turn = float2(cos(2.39996322973), sin(2.39996322973));
     float2 ray = float2(1.0, 0.0);
     half4 sum = half4(0.0);
     float total = 0.0;
-    for (int i = 0; i < 16; i++) {
-        float spread = sqrt((float(i) + 0.5) / 16.0);
+    for (int i = 0; i < 64; i++) {
+        if (float(i) >= taps) break;
+        float spread = sqrt((float(i) + 0.5) / taps);
         sum += readGlass(p + ray * reach * spread) * half(weight);
         total += weight;
         weight *= decay;

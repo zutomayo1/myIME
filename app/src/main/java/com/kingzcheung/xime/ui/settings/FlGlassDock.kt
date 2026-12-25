@@ -422,6 +422,20 @@ internal fun FlGlassDock(
     val tintedItemsLayer = rememberGraphicsLayer()
     val liquidLensLayer = rememberGraphicsLayer()
     val contentLensLayer = rememberGraphicsLayer()
+    // FlClash 的 LensContent 在暗色把副本再乘 1.33；Zuto 的浅色主色会直接削顶成白。
+    // 不删掉这一步提亮，而是按同一系数预除主色，让完整光路处理后再还原成 Zuto 原主色。
+    val lensPrimary = remember(tokens.primary) {
+        if (tokens.dark) {
+            Color(
+                red = (tokens.primary.red / 1.33f).coerceIn(0f, 1f),
+                green = (tokens.primary.green / 1.33f).coerceIn(0f, 1f),
+                blue = (tokens.primary.blue / 1.33f).coerceIn(0f, 1f),
+                alpha = tokens.primary.alpha,
+            )
+        } else {
+            tokens.primary
+        }
+    }
 
     Box(
         modifier = modifier.fillMaxWidth().padding(start = 21.dp, end = 21.dp, bottom = bottomMargin),
@@ -445,6 +459,44 @@ internal fun FlGlassDock(
                     scaleX = s * (1f + abs(pull) / width * 0.5f)
                     scaleY = s
                     translationX = pull
+                }
+                .drawBehind {
+                    // FlClash `_GlassLens` -> LensGlass(shadow: blur 5dp、offset (0, 8dp)、
+                    // color shadow alpha light .055 / dark .055*3；只在抬起时按 seen(lift) 出现)。
+                    // 阴影画在子树之前、镜片之外；随后不透明的 AGSL 镜片会盖住内部，只留下外投影。
+                    if (useAgsLens && lensRaised) {
+                        val fullW = barWidth.toFloat().takeIf { it > 0f }
+                            ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
+                        val fullH = barHeight.toFloat().takeIf { it > 0f }
+                            ?: with(density) { 62.dp.toPx() }
+                        val g = dockLensGeometry(
+                            barWidth = fullW,
+                            barHeight = fullH,
+                            position = lens.value,
+                            target = lensTarget.value,
+                            lift = lift.value,
+                            cellPx = cellPx(),
+                            padPx = padPx(),
+                            density = density.density,
+                            lastIndex = lastIndex,
+                        )
+                        val amount = lift.value.coerceIn(0f, 1f)
+                        val alpha = ((if (tokens.dark) 0.165f else 0.055f) * amount * 255f)
+                            .roundToInt().coerceIn(0, 255)
+                        if (alpha > 0) {
+                            val radius = g.height / 2f
+                            val y = 8.dp.toPx()
+                            drawIntoCanvas { canvas ->
+                                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                                paint.color = android.graphics.Color.argb(alpha, 0, 0, 0)
+                                paint.maskFilter = BlurMaskFilter(5.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+                                canvas.nativeCanvas.drawRoundRect(
+                                    g.left, g.top + y, g.left + g.width, g.top + g.height + y,
+                                    radius, radius, paint,
+                                )
+                            }
+                        }
+                    }
                 }
                 .pointerInput(count, motion) {
                     if (count <= 0) return@pointerInput
@@ -530,9 +582,7 @@ internal fun FlGlassDock(
                             rimWidthDp = 1.1f,
                             hairlineShare = 0f,
                             endShade = 0f,
-                            // FlClash 暗色会把主色染色副本再乘 1.33；Zuto 的主色本身是高明度蓝，
-                            // 再提亮会直接削顶成纯白，因此保留主色染色、亮度维持 1。
-                            darkBrightness = 1f,
+                            darkBrightness = 1.33f,
                             saturation = 1f,
                             rimBlurDp = 2.5f,
                             ground = floatArrayOf(tokens.nav.red, tokens.nav.green, tokens.nav.blue),
@@ -968,13 +1018,13 @@ internal fun FlGlassDock(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                     ) {
-                        Icon(item.icon, contentDescription = null, tint = tokens.primary, modifier = Modifier.size(28.dp))
+                        Icon(item.icon, contentDescription = null, tint = lensPrimary, modifier = Modifier.size(28.dp))
                         Spacer(Modifier.height(1.dp))
                         Text(
                             item.label,
                             fontSize = 10.sp,
                             lineHeight = 12.sp,
-                            color = tokens.primary,
+                            color = lensPrimary,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                         )
