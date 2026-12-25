@@ -23,6 +23,7 @@ package com.kingzcheung.xime.ui.settings
 import android.graphics.BlurMaskFilter
 import android.os.Build
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -299,6 +300,21 @@ internal fun FlGlassDock(
     var dragging by remember { mutableStateOf(false) }
     val gesture = remember { DockGesture() }
     val jobs = remember { arrayOfNulls<Job>(5) }
+    // FlClash 指针 hover：高亮胶囊 + 静止镜片向光标磁吸 20% + LensContent 副本视差。
+    // 与触摸完全分开，触摸合成出来的 hover 事件在 handler 里按 PointerType.Touch 忽略。
+    val hover = remember { DockHover() }
+    val hoverShow = remember { Animatable(0f) }
+    val hoverHighlight = remember { Animatable(safeSelected.toFloat()) }
+    val hoverSwell = remember { Animatable(0f) }
+    val hoverSpring = remember {
+        spring<Float>(dampingRatio = HOVER_RATIO, stiffness = HOVER_STIFFNESS)
+    }
+    val hoverFadeSpring = remember {
+        spring<Float>(dampingRatio = HOVER_FADE_RATIO, stiffness = HOVER_FADE_STIFFNESS)
+    }
+    val hoverSettleSpring = remember {
+        spring<Float>(dampingRatio = HOVER_SETTLE_RATIO, stiffness = HOVER_SETTLE_STIFFNESS)
+    }
 
     fun padPx(): Float = with(density) { 4.dp.toPx() }
     fun innerWidthPx(): Float = if (barWidth > 0) barWidth.toFloat() else with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() } - padPx() * 2f
@@ -315,6 +331,13 @@ internal fun FlGlassDock(
 
     fun pressAt(x: Float) {
         val idx = indexAt(x)
+        hover.active = false
+        hover.show = 0f
+        scope.launch { hoverShow.animateTo(0f, hoverFadeSpring) }
+        // 从 hover 磁吸态按下：把只偏了不到 1/4 格的静止镜片带回选中项；正在跨格飞行的不打断。
+        if (!dragging && abs(lensTarget.value - safeSelected) < 0.25f && lensTarget.value != safeSelected.toFloat()) {
+            moveLens(safeSelected.toFloat(), hoverSpring)
+        }
         gesture.pressX = x
         gesture.dragging = false
         gesture.pressedIndex = idx
@@ -464,7 +487,10 @@ internal fun FlGlassDock(
                     val width = barWidth.coerceAtLeast(1).toFloat()
                     val height = barHeight.coerceAtLeast(1).toFloat()
                     val sideDp = maxOf(width, height) / density.density
-                    val s = 1f + swell.value * FlGlassMotion.growthOf(sideDp)
+                    // hover 让底栏慢慢鼓到按压量的 40%（_hoverSwell），按下时 swell 接管；
+                    // 鼠标松开但指针仍在栏内时回落仍保持 40%，离开后回 0。
+                    val swellAmount = maxOf(swell.value, hoverSwell.value)
+                    val s = 1f + swellAmount * FlGlassMotion.growthOf(sideDp)
                     val pull = stretch.value
                     scaleX = s * (1f + abs(pull) / width * 0.5f)
                     scaleY = s
@@ -536,6 +562,53 @@ internal fun FlGlassDock(
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
                                 dragTo(x)
+                            }
+                        }
+                    }
+                }
+                .pointerInput(count, motion, safeSelected) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull() ?: continue
+                            // Android 会给触摸合成 hover；FlClash 明确忽略触摸指针的 hover。
+                            if (change.type == PointerType.Touch) continue
+                            when (event.type) {
+                                PointerEventType.Enter, PointerEventType.Move -> {
+                                    if (change.pressed) continue
+                                    val x = change.position.x
+                                    hover.active = true
+                                    hover.cursorX = x
+                                    val raw = positionAt(x)
+                                    hover.position = raw
+                                    val index = indexAt(x)
+                                    // 上游 _leanAt：index + (position - index) * _hoverMagnet。
+                                    val leaned = index + (raw.coerceIn(0f, lastIndex.toFloat()) - index) * HOVER_MAGNET
+                                    hover.highlight = leaned
+                                    hover.show = 1f
+                                    scope.launch { hoverShow.animateTo(1f, hoverFadeSpring) }
+                                    scope.launch { hoverHighlight.animateTo(leaned, hoverSpring) }
+                                    scope.launch { hoverSwell.animateTo(HOVER_SWELL, hoverSettleSpring) }
+                                    // _leanLens：只有静止且光标落在当前选中项内，镜片才向指针磁吸。
+                                    // 正在拖动/已经按下抬起时不动，避免抢走 press/drag 交给 lens 的所有权。
+                                    if (!dragging && lift.value <= 0.02f) {
+                                        val target = if (index == safeSelected) leaned else safeSelected.toFloat()
+                                        if (abs(lensTarget.value - target) > 0.002f) {
+                                            moveLens(target, hoverSpring)
+                                        }
+                                    }
+                                }
+                                PointerEventType.Exit -> {
+                                    hover.active = false
+                                    hover.show = 0f
+                                    scope.launch { hoverShow.animateTo(0f, hoverFadeSpring) }
+                                    scope.launch { hoverSwell.animateTo(0f, hoverSettleSpring) }
+                                    if (!dragging && lift.value <= 0.02f &&
+                                        lensTarget.value != safeSelected.toFloat()
+                                    ) {
+                                        moveLens(safeSelected.toFloat(), hoverSpring)
+                                    }
+                                }
                             }
                         }
                     }
@@ -728,6 +801,24 @@ internal fun FlGlassDock(
                         }
                 )
             }
+            // FlClash `_HoverHighlight`：悬停项上方的 onSurface 8% 胶囊，宽度取静止 lensAt，
+            // 位置取 hover 弹簧的 `_leanAt`（向指针倾 20%）；透明度走独立 fade spring。
+            // 在图标与抬起的透镜之下绘制，所以只作为玻璃下方的柔和高亮，不盖文字。
+            Box(
+                modifier = Modifier.matchParentSize().drawBehind {
+                    val show = hoverShow.value.coerceIn(0f, 1f)
+                    if (show > 0.001f) {
+                        val width = cellPx() + 10.dp.toPx()
+                        val center = centerOf(hoverHighlight.value)
+                        drawRoundRect(
+                            color = tokens.onSurface.copy(alpha = HOVER_ALPHA * show),
+                            topLeft = Offset(center - width / 2f, 0f),
+                            size = androidx.compose.ui.geometry.Size(width, size.height),
+                            cornerRadius = CornerRadius(size.height / 2f),
+                        )
+                    }
+                }
+            )
             // 旧 Backdrop 透镜仅在没有 AGSL 的 API 32 / 初始化失败时保留为降级路径。
             if (capturedLensBackdrop != null && !useAgsLens) {
                 // 关键：折射节点必须真正等于移动胶囊的布局边界，AGSL lens 的 SDF 才会贴合它的弧边。
@@ -1043,7 +1134,7 @@ internal fun FlGlassDock(
                     .clearAndSetSemantics {},
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                items.forEach { item ->
+                items.forEachIndexed { index, item ->
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -1052,6 +1143,15 @@ internal fun FlGlassDock(
                                 val s = 1f + 0.16f * lift.value.coerceIn(0f, 1f)
                                 scaleX = s
                                 scaleY = s
+                                // FlClash `_RenderLensTint._motion` 的 hover parallax：
+                                // 光标落在该格半格内时，副本再向指针横移 offset * .2 * .5 格。
+                                val offset = hover.position - index
+                                val parallax = if (hover.active && abs(offset) <= 0.5f) {
+                                    offset * HOVER_MAGNET * HOVER_PARALLAX
+                                } else {
+                                    0f
+                                }
+                                translationX = parallax * cellPx()
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
