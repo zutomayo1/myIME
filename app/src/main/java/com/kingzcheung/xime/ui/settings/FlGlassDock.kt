@@ -111,6 +111,7 @@ import com.kyant.backdrop.effects.lens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.withFrameNanos
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -127,6 +128,10 @@ private const val HOVER_MAGNET = 0.2f
 private const val HOVER_PARALLAX = 0.5f
 private const val HOVER_SWELL = 0.4f
 private const val HOVER_ALPHA = 0.08f
+
+/** 拖动时每帧积分的跟手弹簧（由 60/120Hz 帧钟驱动，不随触摸事件批次跳动）。 */
+private const val DRAG_FOLLOW_STIFFNESS = 800f
+private const val DRAG_FOLLOW_RATIO = 0.9f
 
 /**
  * 用户实机反馈：FlClash 默认的 6.5dp / 3.6dp 三通道色散在 Zuto 的文字与图标上会呈现明显黄绿/青边。
@@ -305,6 +310,10 @@ internal fun FlGlassDock(
     var barHeight by remember { mutableIntStateOf(0) }
     val lens = remember { Animatable(safeSelected.toFloat()) }
     val lensTarget = remember { mutableStateOf(safeSelected.toFloat()) }
+    // 拖动期间的跟手目标与弹簧速度：单次帧循环平滑逼近；松手时把速度交给旅行弹簧。
+    val dragTargetPosition = remember { mutableFloatStateOf(safeSelected.toFloat()) }
+    val dragVelocity = remember { floatArrayOf(0f) }
+    val dragTracker = remember { DockVelocityTracker(10) }
     // 运动起点：主透镜离开后，这里留下逐渐被吸收的尾滴，用真实轮廓并集与粘液颈连接。
     var gooOrigin by remember { mutableFloatStateOf(safeSelected.toFloat()) }
     val lift = remember { Animatable(0f) }
@@ -339,10 +348,46 @@ internal fun FlGlassDock(
     fun positionAt(x: Float): Float = (x - padPx() - cellPx() / 2f) / cellPx().coerceAtLeast(1f)
     fun indexAt(x: Float): Int = positionAt(x).roundToInt().coerceIn(0, lastIndex)
 
-    fun moveLens(target: Float, spec: androidx.compose.animation.core.AnimationSpec<Float>) {
+    fun moveLens(
+        target: Float,
+        spec: androidx.compose.animation.core.AnimationSpec<Float>,
+        initialVelocity: Float = 0f,
+    ) {
         lensTarget.value = target
         jobs[0]?.cancel()
-        jobs[0] = scope.launch { lens.animateTo(target, spec) }
+        jobs[0] = scope.launch {
+            lens.animateTo(target, spec, initialVelocity = initialVelocity)
+        }
+    }
+
+    // 拖动过程中只保留一个帧循环：每个 vsync 按真实 dt 积分 _followSpring，
+    // 连续推进透镜位置与速度；不再对每个 PointerEvent 取消/重启动协程。
+    fun startDragFollow() {
+        jobs[0]?.cancel()
+        dragVelocity[0] = 0f
+        if (!motion) return
+        jobs[0] = scope.launch {
+            var last = withFrameNanos { it }
+            val out = FloatArray(2)
+            while (dragging) {
+                val now = withFrameNanos { it }
+                val dt = ((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                last = now
+                if (dt > 0.0001f) {
+                    advanceDockSpring(
+                        value = lens.value,
+                        velocity = dragVelocity[0],
+                        target = dragTargetPosition.floatValue,
+                        stiffness = DRAG_FOLLOW_STIFFNESS,
+                        ratio = DRAG_FOLLOW_RATIO,
+                        dt = dt,
+                        out = out,
+                    )
+                    dragVelocity[0] = out[1]
+                    lens.snapTo(out[0])
+                }
+            }
+        }
     }
 
     fun pressAt(x: Float) {
@@ -384,13 +429,13 @@ internal fun FlGlassDock(
             raw > lastIndex -> lastIndex + FlGlassMotion.rubberBand(raw - lastIndex, 0.35f)
             else -> raw
         }
-        // 指针可能每帧都来：不能每帧 cancel/重启 Animatable（首帧无位移会饿死）。
-        // 用一阶跟随逼近高刚度 _followSpring，保留少量滞后形成果冻拉伸，松手再交给旅行弹簧。
-        val current = lens.value
-        val next = current + (position - current) * (if (motion) 0.46f else 1f)
         lensTarget.value = position
-        jobs[0]?.cancel()
-        jobs[0] = scope.launch { lens.snapTo(next) }
+        dragTargetPosition.floatValue = position
+        if (!motion) {
+            jobs[0]?.cancel()
+            dragVelocity[0] = 0f
+            jobs[0] = scope.launch { lens.snapTo(position) }
+        }
         glowAt.value = Offset(x.coerceIn(0f, barWidth.coerceAtLeast(1).toFloat()), barHeight.coerceAtLeast(1) * 0.5f)
         val overshoot = x - x.coerceIn(0f, barWidth.coerceAtLeast(1).toFloat())
         val limit = minOf(barWidth.coerceAtLeast(1), barHeight.coerceAtLeast(1)) * (7f / 32f)
@@ -401,11 +446,35 @@ internal fun FlGlassDock(
         jobs[4] = scope.launch { stretch.snapTo(nextStretch) }
     }
 
-    fun release(wasDragging: Boolean) {
-        val targetIndex = if (wasDragging) indexAt(centerOf(lens.value)) else gesture.pressedIndex
+    fun release(wasDragging: Boolean, pointerVelocityX: Float = 0f) {
+        val targetIndex = if (wasDragging) {
+            // 上游 _fling：用松手前的横向速度投影 100ms，最多越到当前手指目的地的邻格。
+            val pressed = gesture.pressedIndex
+            val extent = cellPx().coerceAtLeast(1f)
+            val lead = pointerVelocityX / extent * FLING_PROJECTION_SECONDS
+            val projected = (lensTarget.value + lead).roundToInt()
+                .coerceIn(pressed - 1, pressed + 1)
+                .coerceIn(0, lastIndex)
+            if (projected != pressed) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+            projected
+        } else {
+            gesture.pressedIndex
+        }
+        val carryVelocity = if (wasDragging && motion) {
+            val towardTarget = (targetIndex - lens.value) * dragVelocity[0]
+            if (towardTarget > 0f) dragVelocity[0].coerceIn(-6f, 6f) else 0f
+        } else {
+            0f
+        }
         dragging = false
         gesture.dragging = false
-        moveLens(targetIndex.toFloat(), if (motion) FlGlassMotion.travel else snapSpring())
+        moveLens(
+            target = targetIndex.toFloat(),
+            spec = if (motion) FlGlassMotion.dockTravel else snapSpring(),
+            initialVelocity = carryVelocity,
+        )
         if (targetIndex != currentSelected) currentOnSelect(targetIndex)
         jobs[1]?.cancel()
         jobs[1] = scope.launch { swell.animateTo(0f, if (motion) FlGlassMotion.press else snapSpring()) }
@@ -437,7 +506,7 @@ internal fun FlGlassDock(
         if (!dragging) {
             val target = safeSelected.toFloat()
             if (abs(lensTarget.value - target) > 0.001f || abs(lens.value - target) > 0.001f) {
-                moveLens(target, if (motion) FlGlassMotion.travel else snapSpring())
+                moveLens(target, if (motion) FlGlassMotion.dockTravel else snapSpring())
             }
         }
     }
@@ -584,26 +653,31 @@ internal fun FlGlassDock(
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val startX = down.position.x
+                        dragTracker.reset(down.uptimeMillis, startX)
                         pressAt(startX)
                         gesture.lastReportedIndex = gesture.pressedIndex
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            val x = change.position.x
+                            dragTracker.add(change.uptimeMillis, x)
                             if (!change.pressed) {
+                                val vx = dragTracker.velocityX(change.uptimeMillis)
                                 if (gesture.dragging) change.consume()
-                                release(gesture.dragging)
+                                release(gesture.dragging, vx)
                                 break
                             }
-                            val x = change.position.x
                             if (!gesture.dragging && abs(x - startX) > viewConfiguration.touchSlop) {
                                 gesture.dragging = true
                                 dragging = true
+                                startDragFollow()
                             }
                             if (gesture.dragging) {
                                 change.consume()
                                 val hoverIndex = indexAt(x)
                                 if (hoverIndex != gesture.lastReportedIndex) {
                                     gesture.lastReportedIndex = hoverIndex
+                                    gesture.pressedIndex = hoverIndex
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
                                 dragTo(x)

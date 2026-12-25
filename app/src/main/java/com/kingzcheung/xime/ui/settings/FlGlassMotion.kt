@@ -30,6 +30,13 @@ internal object FlGlassMotion {
     /** _travelSpring：400 ms，bounce .15。点选目的地时透镜滑行带一点回弹。 */
     val travel = spring<Float>(dampingRatio = 0.85f, stiffness = 350f)
 
+    /**
+     * 底栏专用长距离滑行：约 400 ms 完成。
+     * 原 travel 约 100 ms 就冲到 70% 以上，短促且停顿硬；180 / .9 的起步、中段、
+     * 落点都有更长的缓动余量，仅保留极轻的收尾，且不改变其它控件使用的手感。
+     */
+    val dockTravel = spring<Float>(dampingRatio = 0.9f, stiffness = 180f)
+
     /** _liftSpring：250 ms 无回弹。透镜抬起/放下。 */
     val lift = spring<Float>(dampingRatio = 1f, stiffness = 1400f)
 
