@@ -109,7 +109,8 @@ fun AlertDialog(
         }
     }
 
-    val fill = if (containerColor == AlertDialogDefaults.containerColor) tokens.card else containerColor
+    val alertTint = rememberFlClashMenuTint(tokens.dark)
+    val fill = if (containerColor == AlertDialogDefaults.containerColor) alertTint else containerColor
     // 真正轮廓：种子液滴 + 顶部尾滴粘液颈 + 膨胀主体（见 FlGooDialogShape）。
     // 在组合期读取动画值，每帧由外层 drawWithContent.clipPath 裁剪整块玻璃与内容。
     val appearNow = appear.value
@@ -177,7 +178,7 @@ fun AlertDialog(
         .backdropGlass(
             fill = fill,
             dark = tokens.dark,
-            kind = BackdropGlassKind.Surface,
+            kind = BackdropGlassKind.Alert,
             corner = 28.dp,
             floating = true,
             // 稍厚一点的玻璃覆色，避免透明到把弹窗背后的按钮字影读成玻璃边缘接缝。

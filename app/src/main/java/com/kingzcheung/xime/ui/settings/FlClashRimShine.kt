@@ -19,6 +19,7 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.min
+import com.google.android.material.color.utilities.Hct
 
 /** FlClash `LiquidGlassRim`：前三个值控制暗线，[shine] 是受光强度。 */
 internal data class FlClashRim(
@@ -93,6 +96,20 @@ private val SHINE_BANDS = arrayOf(
     floatArrayOf(11f / 3f, 2f / 3f, 0.045f),
     floatArrayOf(13f / 3f, 2f / 3f, 0.035f),
 )
+
+/** FlClash `_darkGlassTint`：surfaceContainer 的 HCT tone + 7；浅色用 surfaceBright。 */
+@Composable
+internal fun rememberFlClashMenuTint(dark: Boolean): Color {
+    val colors = MaterialTheme.colorScheme
+    return remember(colors.surfaceContainer, colors.surfaceBright, dark) {
+        if (dark) {
+            val card = Hct.fromInt(colors.surfaceContainer.toArgb())
+            Color(Hct.from(card.hue, card.chroma, (card.tone + 7.0).coerceAtMost(100.0)).toInt())
+        } else {
+            colors.surfaceBright
+        }
+    }
+}
 
 /**
  * 在已经画好的圆角玻璃外侧追加 FlClash uShine。

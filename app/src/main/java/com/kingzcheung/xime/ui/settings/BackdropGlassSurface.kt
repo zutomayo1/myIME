@@ -51,7 +51,7 @@ val LocalBackdropGlassApply = staticCompositionLocalOf<(BackdropGlassConfig, Boo
 val LocalFlGlassDockBackdrop = staticCompositionLocalOf<com.kyant.backdrop.Backdrop?> { null }
 
 /** 玻璃在设置中心的载体。 */
-internal enum class BackdropGlassKind { Surface, Capsule, Tile, Row }
+internal enum class BackdropGlassKind { Surface, Capsule, Tile, Row, Menu, Alert }
 
 private data class BackdropRecipe(
     /** 100% 通透度时的表面覆色不透明度。 */
@@ -77,6 +77,13 @@ private fun recipeOf(kind: BackdropGlassKind, dark: Boolean): BackdropRecipe = w
     BackdropGlassKind.Row ->
         if (dark) BackdropRecipe(0.36f, 14f, 0.97f, 1.02f, 0.038f)
         else BackdropRecipe(0.55f, 14f, 0.96f, 1.02f, 0.008f)
+    // FlClash LiquidGlassStyle.menu / alert：更厚的 HCT tone+7 tint、12/16dp 模糊、高饱和。
+    BackdropGlassKind.Menu ->
+        if (dark) BackdropRecipe(0.63f, 12f, 1.75f, 1f, 1.18f)
+        else BackdropRecipe(0.55f, 12f, 2f, 1f, 1.04f)
+    BackdropGlassKind.Alert ->
+        if (dark) BackdropRecipe(0.63f, 16f, 1.75f, 1f, 1.18f)
+        else BackdropRecipe(0.55f, 16f, 2f, 1f, 1.04f)
 }
 
 /**
@@ -250,6 +257,7 @@ internal fun Modifier.backdropGlass(
         },
         // 凸面层次：卡片始终带很轻的下落阴影；悬浮胶囊保留更明显投影。
         shadow = if (kind == BackdropGlassKind.Surface || kind == BackdropGlassKind.Capsule ||
+            kind == BackdropGlassKind.Menu || kind == BackdropGlassKind.Alert ||
             (floating && kind == BackdropGlassKind.Tile)) {
             {
                 Shadow(
@@ -263,28 +271,31 @@ internal fun Modifier.backdropGlass(
         innerShadow = null,
         onDrawSurface = {
             drawRect(fill.copy(alpha = tintAlpha))
-            // 上亮下收的柔和照明，画在玻璃自身、文字之下：上沿有受光，底部略收暗，读作凸起。
-            drawRect(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (dark) 0.075f else 0.16f),
-                        Color.White.copy(alpha = if (dark) 0.018f else 0.035f),
-                        Color.Transparent,
-                    ),
-                    startY = 0f,
-                    endY = size.height.coerceAtLeast(1f),
+            // 菜单/弹窗按 FlClash menu/alert：只有 tint 与边缘 uShine/rim，不再叠 Zuto 卡片的上下照明渐变。
+            if (kind != BackdropGlassKind.Menu && kind != BackdropGlassKind.Alert) {
+                // 上亮下收的柔和照明，画在玻璃自身、文字之下：上沿有受光，底部略收暗，读作凸起。
+                drawRect(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (dark) 0.075f else 0.16f),
+                            Color.White.copy(alpha = if (dark) 0.018f else 0.035f),
+                            Color.Transparent,
+                        ),
+                        startY = 0f,
+                        endY = size.height.coerceAtLeast(1f),
+                    )
                 )
-            )
-            drawRect(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.Black.copy(alpha = if (dark) 0.075f else 0.025f),
-                    ),
-                    startY = size.height * 0.55f,
-                    endY = size.height.coerceAtLeast(1f),
+                drawRect(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.Black.copy(alpha = if (dark) 0.075f else 0.025f),
+                        ),
+                        startY = size.height * 0.55f,
+                        endY = size.height.coerceAtLeast(1f),
+                    )
                 )
-            )
+            }
         },
     )
 }

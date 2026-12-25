@@ -81,7 +81,8 @@ fun DropdownMenu(
         }
     }
     if (!visible) return
-    val fill = if (containerColor == Color.Unspecified) tokens.card else containerColor
+    val menuTint = rememberFlClashMenuTint(tokens.dark)
+    val fill = if (containerColor == Color.Unspecified) menuTint else containerColor
     // 真轮廓由 FlGooMenuShape 产生：液滴留锚点、主体胶囊展开并生出粘液颈，最后收为菜单圆角。
     // 不再对最终矩形做 scaleX/scaleY 假生长；这里只保留内容淡入。
     val currentDensity = LocalDensity.current
@@ -112,7 +113,7 @@ fun DropdownMenu(
         .backdropGlass(
             fill = fill,
             dark = tokens.dark,
-            kind = BackdropGlassKind.Surface,
+            kind = BackdropGlassKind.Menu,
             corner = 18.dp,
             floating = true,
             tintAlphaBoost = 1.05f,
