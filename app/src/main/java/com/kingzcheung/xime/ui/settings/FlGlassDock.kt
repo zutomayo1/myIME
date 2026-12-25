@@ -141,6 +141,12 @@ private const val LENS_DISPERSION_DP = 0f
 private const val LENS_CONTENT_DISPERSION_DP = 0f
 
 /**
+ * 抬起镜片在视觉上略偏上：向上增长的高光边与向下 8dp 的软阴影共同把重心抬高。
+ * 仅在抬起过程中把光学轮廓的中心轻轻下沉，静止底片保持原位。
+ */
+private const val PRESSED_LENS_DROP_DP = 1.25f
+
+/**
  * 上游 _hoverSpring(260ms, bounce .18)、_fadeSpring(200ms, bounce 0)、
  * _settleSpring(500ms, bounce .32) 换算成的质量 1 弹簧参数。
  */
@@ -181,7 +187,8 @@ private fun dockLensGeometry(
     val width = (restWidth + growth) * (1f + jelly)
     val height = (baseHeight + growth) * (1f - jelly * 1.4f)
     val centerX = padPx + cellPx * (position.coerceIn(-0.25f, lastIndex + 0.25f) + 0.5f)
-    return DockLensGeometry(centerX - width / 2f, (barHeight - height) / 2f, width, height)
+    val opticalDrop = PRESSED_LENS_DROP_DP * density * lift.coerceIn(0f, 1f)
+    return DockLensGeometry(centerX - width / 2f, (barHeight - height) / 2f + opticalDrop, width, height)
 }
 
 /**
