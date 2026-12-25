@@ -651,7 +651,10 @@ fun SettingsMainTabsContent(
             onScrollToTop = scrollToTop,
             modifier = Modifier.fillMaxSize(),
         )
-        CompositionLocalProvider(LocalFlGlassDockBackdrop provides homeContentCapture?.backdrop) {
+        CompositionLocalProvider(
+            LocalFlGlassDockBackdrop provides homeContentCapture?.backdrop,
+            LocalFlGlassDockCapture provides homeContentCapture,
+        ) {
             SettingsTabsNavBar(
                 selected = tab,
                 onSelect = { tab = it; if (it != 0) searchQuery = "" },

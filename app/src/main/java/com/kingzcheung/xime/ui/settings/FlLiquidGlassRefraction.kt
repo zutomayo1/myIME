@@ -79,6 +79,8 @@ internal class FlLiquidGlassShaderHost {
         saturation: Float = 1f,
         rimBlurDp: Float = 1.5f,
         ground: FloatArray? = null,
+        /** Straight RGBA FlClash uTint；null/alpha0 表示全透明染色（GlassLens / LensContent）。 */
+        tint: FloatArray? = null,
     ): LensLayerPlacement? {
         val shader = shader ?: return null
         if (bounds.width <= 1f || bounds.height <= 1f || density <= 0f) return null
@@ -121,6 +123,8 @@ internal class FlLiquidGlassShaderHost {
             shader.setFloatUniform("frostDp", rimBlurDp)
             val groundRgb = if (ground != null && ground.size >= 3) ground else floatArrayOf(0f, 0f, 0f)
             shader.setFloatUniform("ground", groundRgb[0], groundRgb[1], groundRgb[2])
+            val tintRgba = if (tint != null && tint.size >= 4) tint else floatArrayOf(0f, 0f, 0f, 0f)
+            shader.setFloatUniform("tint", tintRgba[0], tintRgba[1], tintRgba[2], tintRgba[3])
             // 每帧都从当前 shader 新建 RenderEffect：Compose GraphicsLayer 在重录同一图层时，
             // 复用上次的 RenderEffect 实例会被当成未变化而沿用旧显示列表，表现为镜片移动后“消失”。
             val effect = RenderEffect.createRuntimeShaderEffect(shader, "content")
@@ -160,6 +164,7 @@ uniform float4 edge;
 uniform float2 details;
 uniform float3 ground;
 uniform float frostDp;
+uniform float4 tint;
 
 // FlClash liquid_glass.frag 的原函数（roundedBoxDistance / roundedBoxNormal）。
 float roundedBoxDistance(float2 p, float2 halfSize, float radius) {
@@ -267,8 +272,11 @@ half4 main(float2 coord) {
     color = mix(float3(luma), color, optics.y) * optics.z;
     color *= 1.0 - edge.z * abs(normal.x) * exp(-inset / (3.0 * dp));
 
-    // 以下与 FlClash 相同用预乘色运算。
-    float3 glass = color * alpha;
+    // 以下与 FlClash 相同用预乘色运算。uTint 直通 alpha；静态 pill 用 FlClash 的
+    // tint alpha（dark .48 / light .576），GlassLens / LensContent 为全透明。
+    float tintCover = clamp(tint.a, 0.0, 1.0);
+    float coverageBase = alpha * (1.0 - tintCover) + tintCover;
+    float3 glass = color * alpha * (1.0 - tintCover) + tint.rgb * tintCover;
 
     // ---- 4. 顶端/底端的镜片受光带：rim .6/.3，宽 1.1dp，只沿圆端上下 ------------------
     // lens 分支 facing = smoothstep(.65,.95,abs(normal.y))，rimTail=0、rimAdded=0。
@@ -276,7 +284,7 @@ half4 main(float2 coord) {
     float facing = smoothstep(0.65, 0.95, abs(normal.y));
     float band = clamp(1.0 - within / max(details.y, 0.001), 0.0, 1.0);
     float shine = min(edge.w * facing * band, 1.0);
-    glass += (float3(alpha) - glass) * shine;
+    glass += (float3(coverageBase) - glass) * shine;
 
     // ---- 5. 0.67dp 暗线：只在最外沿，向底色混合 42% 的较暗版本 -----------------------
     float line = clamp((0.67 * dp - inset) + 0.5, 0.0, 1.0);
@@ -286,7 +294,7 @@ half4 main(float2 coord) {
         glass = mix(glass, mix(under, dark, edge.y), line);
     }
 
-    glass = clamp(glass, float3(0.0), float3(alpha));
-    return half4(half3(glass * coverage), half(alpha * coverage));
+    glass = clamp(glass, float3(0.0), float3(coverageBase));
+    return half4(half3(glass * coverage), half(coverageBase * coverage));
 }
 """

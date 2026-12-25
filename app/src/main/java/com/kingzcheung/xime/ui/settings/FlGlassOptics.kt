@@ -74,6 +74,9 @@ import kotlin.math.sin
 /** 设置页实际绘制的环境底图捕获；仅在宿主提供有效捕获时覆盖各玻璃的默认合成底图。 */
 internal val LocalFlGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
+/** FlClash 式外栏 pill 的 sharp/haze 输入：需要直接读取页面捕获层，与 Backdrop 接口并行提供。 */
+internal val LocalFlGlassDockCapture = staticCompositionLocalOf<FlGlassCapture?> { null }
+
 // ---------------------------------------------------------------------------------------------
 // 1) 真实内容捕获
 // ---------------------------------------------------------------------------------------------

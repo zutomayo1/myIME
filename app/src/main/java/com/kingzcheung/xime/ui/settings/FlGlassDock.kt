@@ -21,6 +21,8 @@
 package com.kingzcheung.xime.ui.settings
 
 import android.graphics.BlurMaskFilter
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -67,6 +69,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.RectangleShape
@@ -83,6 +86,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -91,6 +96,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toIntSize
@@ -426,12 +434,15 @@ internal fun FlGlassDock(
         }
     }
 
-    // 直接移植 FlClash 导航栏的双镜片分层（API 33+）：
-    //  1. GlassLens（负深度）：读取整条底栏（玻璃 + 透镜外的正常图标/文字）与底栏外的真实页面；
-    //  2. LensContent（正深度 14dp）：读取透镜内单独的选中项副本（16% 放大、主色染色），
-    //     在透明字形层上再折一次；两层各用一支独立 RuntimeShader，避免 uniform 互相覆盖。
+    // 直接移植 FlClash 导航栏（API 33+）：
+    //  0. 外栏 pill：sharp/28% + haze/72% (blur 15.6dp) 混合页面捕获，再走正深度 60dp 凹面镜片；
+    //  1. GlassLens（负深度）：读取外栏玻璃，沿法线向外找景；
+    //  2. LensContent（正深度 14dp）：读取透镜内 116% 主色副本，在透明字形层上再折一次。
+    // 三块镜片各用独立 RuntimeShader，避免 uniform 互相覆盖。API 32 保留旧 Backdrop 路径。
     // API 32 或着色器编译失败仍保留旧 Backdrop 路径。
     val capturedLensBackdrop = LocalFlGlassDockBackdrop.current
+    val capturedLensPage = LocalFlGlassDockCapture.current
+    var dockCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val liquidGlassHost = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             FlLiquidGlassShaderHost().takeIf { it.available }
@@ -446,15 +457,40 @@ internal fun FlGlassDock(
             null
         }
     }
+    val pillHost = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            FlLiquidGlassShaderHost().takeIf { it.available }
+        } else {
+            null
+        }
+    }
     val useAgsLens = capturedLensBackdrop != null && liquidGlassHost != null && lensContentHost != null
+    val useAgsPill = useAgsLens && pillHost != null && capturedLensPage != null
     // 上游 `_lifted = _lift.value > 0`：一抬起就出现 LensContent + GlassLens，静止才回到选中底片。
     // derivedStateOf 只在跨过阈值时改变绘制分支，不随弹簧每帧重组整个底栏。
     val lensRaised by remember { derivedStateOf { lift.value > 0.02f } }
     val staticGlassLayer = rememberGraphicsLayer()
+    val pillSharpLayer = rememberGraphicsLayer()
+    val pillBlurLayer = rememberGraphicsLayer()
+    val pillInputLayer = rememberGraphicsLayer()
+    val pillLensLayer = rememberGraphicsLayer()
+    // 仅在本帧绘制阶段通信：父节点 drawBehind 是否已把 FlClash 外栏画进 staticGlassLayer。
+    val outerPillState = remember { BooleanArray(1) }
     val normalItemsLayer = rememberGraphicsLayer()
     val tintedItemsLayer = rememberGraphicsLayer()
     val liquidLensLayer = rememberGraphicsLayer()
     val contentLensLayer = rememberGraphicsLayer()
+    // LiquidGlassStyle.pill(colorScheme)：dark tint = surfaceContainer 提高 HCT tone 7 后 alpha .48；
+    // light tint = 0x93F4F4F4（#F4F4F4, alpha 147/255）；saturation 1.925/2.1，rim .35/.6。
+    val pillTint = remember(colors.surfaceContainer, tokens.dark) {
+        if (tokens.dark) {
+            val card = Hct.fromInt(colors.surfaceContainer.toArgb())
+            Color(Hct.from(card.hue, card.chroma, (card.tone + 7.0).coerceAtMost(100.0)).toInt())
+                .copy(alpha = 0.48f)
+        } else {
+            Color(0xFFF4F4F4).copy(alpha = 0x93 / 255f)
+        }
+    }
     // FlClash 的 LensContent 在暗色把副本再乘 1.33；Zuto 的浅色主色会直接削顶成白。
     // 不删掉这一步提亮，而是按同一系数预除主色，让完整光路处理后再还原成 Zuto 原主色。
     val lensPrimary = remember(tokens.primary) {
@@ -483,6 +519,7 @@ internal fun FlGlassDock(
                     barWidth = it.width
                     barHeight = it.height
                 }
+                .onGloballyPositioned { dockCoordinates = it }
                 .graphicsLayer {
                     val width = barWidth.coerceAtLeast(1).toFloat()
                     val height = barHeight.coerceAtLeast(1).toFloat()
@@ -614,9 +651,98 @@ internal fun FlGlassDock(
                     }
                 }
                 .drawWithContent {
-                    drawContent()
                     val host = liquidGlassHost
                     val contentHost = lensContentHost
+                    outerPillState[0] = false
+                    // ---- 0) FlClash LiquidGlassStyle.pill 外栏 ------------------------------------
+                    // 输入 = 28% sharp + 72% haze(blur 15.6dp) 的页面捕获；再走正深度 60dp / bevel 20dp
+                    // 的凹面折射、FlClash tint、rim/hairline。子节点已经先把旧 Backdrop 录进 staticGlassLayer
+                    // 作为本帧失败兜底；成功时用最终 pill 替换它，GlassLens 也读取这个最终外栏。
+                    if (useAgsPill) {
+                        val pageLayer = capturedLensPage?.layer
+                        val sourceCoordinates = capturedLensPage?.sourceCoordinates
+                        val barCoordinates = dockCoordinates
+                        val pageOffset = if (
+                            capturedLensPage != null && !capturedLensPage.isRecording &&
+                            pageLayer != null && pageLayer.size.width > 0 &&
+                            sourceCoordinates?.isAttached == true && barCoordinates?.isAttached == true
+                        ) {
+                            runCatching { sourceCoordinates.localPositionOf(barCoordinates) }.getOrNull()
+                        } else {
+                            null
+                        }
+                        val outerHost = pillHost
+                        if (pageLayer != null && pageOffset != null && outerHost != null &&
+                            size.width > 1f && size.height > 1f
+                        ) {
+                            try {
+                                val w = size.width.roundToInt()
+                                val h = size.height.roundToInt()
+                                val layerSize = IntSize(w, h)
+                                val layerDensity = Density(density.density)
+                                // sharp 层不透明先画；blur haze 层用 alpha .72 叠上去，最终正好 .28 sharp + .72 haze。
+                                pillSharpLayer.renderEffect = null
+                                pillSharpLayer.alpha = 1f
+                                pillSharpLayer.record(layerDensity, LayoutDirection.Ltr, layerSize) {
+                                    drawRect(tokens.pageBackground)
+                                    withTransform({ translate(-pageOffset.x, -pageOffset.y) }) {
+                                        drawLayer(pageLayer)
+                                    }
+                                }
+                                pillBlurLayer.renderEffect = null
+                                pillBlurLayer.alpha = 0.72f
+                                pillBlurLayer.record(layerDensity, LayoutDirection.Ltr, layerSize) {
+                                    drawRect(tokens.pageBackground)
+                                    withTransform({ translate(-pageOffset.x, -pageOffset.y) }) {
+                                        drawLayer(pageLayer)
+                                    }
+                                }
+                                val hazeSigma = 15.6f * density.density
+                                pillBlurLayer.renderEffect = RenderEffect.createBlurEffect(
+                                    hazeSigma, hazeSigma, Shader.TileMode.CLAMP
+                                ).asComposeRenderEffect()
+                                pillInputLayer.renderEffect = null
+                                pillInputLayer.record(layerDensity, LayoutDirection.Ltr, layerSize) {
+                                    drawLayer(pillSharpLayer)
+                                    drawLayer(pillBlurLayer)
+                                }
+                                val outer = outerHost.compose(
+                                    lensLayer = pillLensLayer,
+                                    barLayer = pillInputLayer,
+                                    bounds = Rect(0f, 0f, size.width, size.height),
+                                    density = density.density,
+                                    dark = tokens.dark,
+                                    lift = 1f,
+                                    refractionDp = 60f,
+                                    bevelDp = 20f,
+                                    dispersionDp = 0f,
+                                    rimStrength = if (tokens.dark) 0.35f else 0.60f,
+                                    rimWidthDp = 1.3f,
+                                    hairlineShare = if (tokens.dark) 0f else 0.35f,
+                                    endShade = 0f,
+                                    darkBrightness = 1f,
+                                    saturation = if (tokens.dark) 1.925f else 2.1f,
+                                    rimBlurDp = 0f,
+                                    tint = floatArrayOf(pillTint.red, pillTint.green, pillTint.blue, pillTint.alpha),
+                                )
+                                if (outer != null) {
+                                    staticGlassLayer.renderEffect = null
+                                    staticGlassLayer.record(layerDensity, LayoutDirection.Ltr, layerSize) {
+                                        withTransform({ translate(outer.originX.toFloat(), outer.originY.toFloat()) }) {
+                                            drawLayer(pillLensLayer)
+                                        }
+                                    }
+                                    outerPillState[0] = true
+                                }
+                            } catch (_: Throwable) {
+                                outerPillState[0] = false
+                            }
+                        }
+                        // 成功时是最终 FlClash pill；失败时是子节点录制的旧 Backdrop 兜底。
+                        drawLayer(staticGlassLayer)
+                    }
+                    // 外栏（或失败时的旧 Backdrop）已在子树之前画好；现在让 platter/hover/图标等叠上去。
+                    drawContent()
                     if (useAgsLens && lensRaised && host != null && contentHost != null) {
                         val fullW = barWidth.toFloat().takeIf { it > 0f } ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
                         val fullH = barHeight.toFloat().takeIf { it > 0f } ?: with(density) { 62.dp.toPx() }
@@ -634,7 +760,7 @@ internal fun FlGlassDock(
                         val bounds = Rect(g.left, g.top, g.left + g.width, g.top + g.height)
                         // FlClash `_GlassLens`：目的地站在镜片之上，它只弯底栏自身的玻璃。
                         // 正常图标先直接画在底栏上；抬起的 GlassLens 只读取静态玻璃层，不读取页面或图标。
-                        drawLayer(staticGlassLayer)
+                        if (!outerPillState[0]) drawLayer(staticGlassLayer)
                         drawLayer(normalItemsLayer)
                         val placement = host.compose(
                             lensLayer = liquidLensLayer,
@@ -708,8 +834,21 @@ internal fun FlGlassDock(
             Box(
                 modifier = Modifier.matchParentSize()
                     .drawWithContent {
-                        if (useAgsLens && lensRaised) {
-                            // 只录不画：等普通图标层也录完，父节点才能组合“玻璃 + 透镜外正常图标”的 GlassLens 输入。
+                        if (useAgsPill) {
+                            // 父节点 drawBehind 已成功画完 FlClash pill 时，这里不能再画旧 Backdrop；
+                            // 只有父节点本帧失败（例如页面捕获尚未附着）才画旧材质兜底。
+                            if (!outerPillState[0]) {
+                                val source = this
+                                try {
+                                    staticGlassLayer.renderEffect = null
+                                    staticGlassLayer.record(size.toIntSize()) { source.drawContent() }
+                                    drawLayer(staticGlassLayer)
+                                } catch (_: Throwable) {
+                                    source.drawContent()
+                                }
+                            }
+                        } else if (useAgsLens && lensRaised) {
+                            // 无原始页面捕获时：旧 Backdrop 录进 GlassLens 的输入兜底。
                             val source = this
                             staticGlassLayer.record(size.toIntSize()) { source.drawContent() }
                         } else {
@@ -1051,10 +1190,13 @@ internal fun FlGlassDock(
             Row(
                 modifier = Modifier
                     .drawWithContent {
-                        if (useAgsLens && lensRaised) {
+                        if (useAgsLens && (lensRaised || useAgsPill)) {
                             val source = this
                             try {
                                 normalItemsLayer.record(size.toIntSize()) { source.drawContent() }
+                                // 静止但有外栏 AGSL 时，父节点已在 drawBehind 画完 pill；
+                                // 这里立刻把正常图标画在 pill 之上。抬起时由父节点统一排序。
+                                if (!lensRaised) drawLayer(normalItemsLayer)
                             } catch (_: Throwable) {
                                 // 录制失败不黑屏：直接画原图标，父节点仍会画玻璃与透镜。
                                 source.drawContent()
