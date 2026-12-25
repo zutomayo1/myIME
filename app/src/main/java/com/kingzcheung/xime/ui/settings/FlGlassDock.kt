@@ -77,6 +77,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
@@ -93,6 +94,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toIntSize
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
+import com.google.android.material.color.utilities.Hct
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
@@ -272,6 +274,14 @@ internal fun FlGlassDock(
     val haptic = LocalHapticFeedback.current
     val bottomMargin = maxOf(21.dp, bottomInset)
     val shape = RoundedCornerShape(31.dp)
+    // FlClash `_Lens` 静止底片：secondary 的 HCT tone，暗色 4 / 浅色 90，alpha .85；随 lift 淡出。
+    // 旧 Backdrop 透镜那种暖白反光和折射不是上游静止态。
+    val restPlatter = remember(colors.secondary, tokens.dark) {
+        val secondary = Hct.fromInt(colors.secondary.toArgb())
+        Color(
+            Hct.from(secondary.hue, secondary.chroma, if (tokens.dark) 4.0 else 90.0).toInt()
+        ).copy(alpha = 0.85f)
+    }
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentSelected by rememberUpdatedState(safeSelected)
     var barWidth by remember { mutableIntStateOf(0) }
@@ -691,7 +701,35 @@ internal fun FlGlassDock(
                     Path().apply { addRoundRect(RoundRect(mainRect, CornerRadius(lensHeight / 2f))) }
                 }
             }
-            if (capturedLensBackdrop != null && (!useAgsLens || !lensRaised)) {
+            if (useAgsLens) {
+                // FlClash `_Lens`（glass 分支）：secondary-tone 胶囊底片，alpha .85 * (1 - lift)。
+                // 它位于 GlassLens 之下，随抬起淡出；此前 Zuto 用旧 Backdrop 透镜充当静止态，带暖色反光。
+                val fullW = barWidth.toFloat().takeIf { it > 0f }
+                    ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
+                val fullH = barHeight.toFloat().takeIf { it > 0f }
+                    ?: with(density) { 62.dp.toPx() }
+                val lensPx = movingLensRect(fullW, fullH)
+                val platterLeft = with(density) { lensPx.left.toDp() }
+                val platterTop = with(density) { lensPx.top.toDp() }
+                val platterWidth = with(density) { lensPx.width.toDp() }
+                val platterHeight = with(density) { lensPx.height.toDp() }
+                Box(
+                    modifier = Modifier
+                        .offset(x = platterLeft, y = platterTop)
+                        .size(width = platterWidth, height = platterHeight)
+                        .drawBehind {
+                            val alpha = restPlatter.alpha * (1f - lift.value.coerceIn(0f, 1f))
+                            if (alpha > 0.002f) {
+                                drawRoundRect(
+                                    color = restPlatter.copy(alpha = alpha),
+                                    cornerRadius = CornerRadius(size.height / 2f),
+                                )
+                            }
+                        }
+                )
+            }
+            // 旧 Backdrop 透镜仅在没有 AGSL 的 API 32 / 初始化失败时保留为降级路径。
+            if (capturedLensBackdrop != null && !useAgsLens) {
                 // 关键：折射节点必须真正等于移动胶囊的布局边界，AGSL lens 的 SDF 才会贴合它的弧边。
                 // 之前节点是整条底栏，移动胶囊只是裁出来的中央区域，离 lens 边界很远，所以几乎不弯。
                 val fullW = barWidth.toFloat().takeIf { it > 0f } ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
