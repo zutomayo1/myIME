@@ -129,6 +129,13 @@ private const val HOVER_SWELL = 0.4f
 private const val HOVER_ALPHA = 0.08f
 
 /**
+ * 用户实机反馈：FlClash 默认的 6.5dp / 3.6dp 三通道色散在 Zuto 的文字与图标上会呈现明显黄绿/青边。
+ * 保留折射几何、霜化与受光，关闭底栏两块镜片的色散。
+ */
+private const val LENS_DISPERSION_DP = 0f
+private const val LENS_CONTENT_DISPERSION_DP = 0f
+
+/**
  * 上游 _hoverSpring(260ms, bounce .18)、_fadeSpring(200ms, bounce 0)、
  * _settleSpring(500ms, bounce .32) 换算成的质量 1 弹簧参数。
  */
@@ -361,13 +368,13 @@ internal fun FlGlassDock(
         jobs[2] = scope.launch {
             if (motion) {
                 spread.snapTo(0f)
-                glow.animateTo(1f, FlGlassMotion.glowIn)
+                glow.animateTo(1f, FlGlassMotion.dockGlowIn)
             } else {
                 glow.snapTo(1f)
             }
         }
         jobs[3]?.cancel()
-        jobs[3] = scope.launch { lift.animateTo(1f, if (motion) FlGlassMotion.lift else snapSpring()) }
+        jobs[3] = scope.launch { lift.animateTo(1f, if (motion) FlGlassMotion.dockLift else snapSpring()) }
     }
 
     fun dragTo(x: Float) {
@@ -419,10 +426,10 @@ internal fun FlGlassDock(
                 lift.snapTo(0f)
                 return@launch
             }
-            if (lift.value < 0.975f) lift.animateTo(1f, FlGlassMotion.lift)
+            if (lift.value < 0.975f) lift.animateTo(1f, FlGlassMotion.dockLift)
             // FlClash：透镜完全抬起并滑到目的地后才放下，轻点也会先弹起来再落回。
             while (lift.value < 0.975f || abs(lens.value - lensTarget.value) > 0.04f) delay(16)
-            lift.animateTo(0f, FlGlassMotion.lift)
+            lift.animateTo(0f, FlGlassMotion.dockLift)
         }
     }
 
@@ -543,18 +550,18 @@ internal fun FlGlassDock(
                             ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
                         val fullH = barHeight.toFloat().takeIf { it > 0f }
                             ?: with(density) { 62.dp.toPx() }
+                        val amount = liquidGlassAmount(lift.value)
                         val g = dockLensGeometry(
                             barWidth = fullW,
                             barHeight = fullH,
                             position = lens.value,
                             target = lensTarget.value,
-                            lift = lift.value,
+                            lift = amount,
                             cellPx = cellPx(),
                             padPx = padPx(),
                             density = density.density,
                             lastIndex = lastIndex,
                         )
-                        val amount = lift.value.coerceIn(0f, 1f)
                         val alpha = ((if (tokens.dark) 0.165f else 0.055f) * amount * 255f)
                             .roundToInt().coerceIn(0, 255)
                         if (alpha > 0) {
@@ -771,12 +778,13 @@ internal fun FlGlassDock(
                     if (useAgsLens && lensRaised && host != null && contentHost != null) {
                         val fullW = barWidth.toFloat().takeIf { it > 0f } ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
                         val fullH = barHeight.toFloat().takeIf { it > 0f } ?: with(density) { 62.dp.toPx() }
+                        val amount = liquidGlassAmount(lift.value)
                         val g = dockLensGeometry(
                             barWidth = fullW,
                             barHeight = fullH,
                             position = lens.value,
                             target = lensTarget.value,
-                            lift = lift.value,
+                            lift = amount,
                             cellPx = cellPx(),
                             padPx = padPx(),
                             density = density.density,
@@ -794,6 +802,7 @@ internal fun FlGlassDock(
                             density = density.density,
                             dark = tokens.dark,
                             lift = lift.value,
+                            dispersionDp = LENS_DISPERSION_DP,
                         )
                         if (placement != null) {
                             withTransform({ translate(placement.originX.toFloat(), placement.originY.toFloat()) }) {
@@ -811,7 +820,7 @@ internal fun FlGlassDock(
                             lift = lift.value,
                             refractionDp = 14f,
                             bevelDp = 11.2f,
-                            dispersionDp = 3.6f,
+                            dispersionDp = LENS_CONTENT_DISPERSION_DP,
                             rimStrength = 0f,
                             rimWidthDp = 1.1f,
                             hairlineShare = 0f,
@@ -956,7 +965,7 @@ internal fun FlGlassDock(
                         .offset(x = platterLeft, y = platterTop)
                         .size(width = platterWidth, height = platterHeight)
                         .drawBehind {
-                            val alpha = restPlatter.alpha * (1f - lift.value.coerceIn(0f, 1f))
+                            val alpha = restPlatter.alpha * (1f - liquidGlassAmount(lift.value))
                             if (alpha > 0.002f) {
                                 drawRoundRect(
                                     color = restPlatter.copy(alpha = alpha),
@@ -1308,7 +1317,7 @@ internal fun FlGlassDock(
                             .weight(1f)
                             .fillMaxHeight()
                             .graphicsLayer {
-                                val s = 1f + 0.16f * lift.value.coerceIn(0f, 1f)
+                                val s = 1f + 0.16f * liquidGlassAmount(lift.value)
                                 scaleX = s
                                 scaleY = s
                                 // FlClash `_RenderLensTint._motion` 的 hover parallax：

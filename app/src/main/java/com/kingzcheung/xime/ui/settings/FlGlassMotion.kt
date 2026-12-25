@@ -33,12 +33,18 @@ internal object FlGlassMotion {
     /** _liftSpring：250 ms 无回弹。透镜抬起/放下。 */
     val lift = spring<Float>(dampingRatio = 1f, stiffness = 1400f)
 
+    /** 底栏专用抬起：比上游更快更硬的手感放慢，避免静止底片到液态镜片在一两帧内突变。 */
+    val dockLift = spring<Float>(dampingRatio = 0.9f, stiffness = 240f)
+
     /** _trackSpring：约 120 ms 无回弹。指针拖动拉伸的跟踪。 */
     val track = spring<Float>(dampingRatio = 1f, stiffness = 1200f)
     val trackOffset = spring<Offset>(dampingRatio = 1f, stiffness = 1200f)
 
     /** _glowInSpring：手指按下时柔光快速点亮。 */
     val glowIn = spring<Float>(dampingRatio = 1f, stiffness = 1800f)
+
+    /** 底栏洗光与抬起同步渐入，不再先于镜片瞬间点亮。 */
+    val dockGlowIn = spring<Float>(dampingRatio = 1f, stiffness = 420f)
 
     /** _glowOutSpring：松手后 500 ms 左右扩散淡出。 */
     val glowOut = spring<Float>(dampingRatio = 1f, stiffness = 180f)

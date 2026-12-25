@@ -39,6 +39,15 @@ import kotlin.math.floor
 private const val LENS_PADDING_DP = 12f
 
 /**
+ * 静止底片到液态镜片的连续过渡量（0..1）：先慢后快再收住，
+ * 让 shader 光学、轮廓生长、主色副本放大与底片淡出共用同一条曲线。
+ */
+internal fun liquidGlassAmount(lift: Float): Float {
+    val x = lift.coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
+}
+
+/**
  * API 33+ 的原生 FlClash 玻璃镜片。同一支 AGSL 同时承载：
  *  - 抬起的 `GlassLens`（负深度，向外取景，6.5dp 色散、rim、hairline）；
  *  - 选中项覆盖层的 `LensContent`（正深度 14dp、bevel 11.2dp、3.6dp 色散，超级采样底图透明通道）。
@@ -103,7 +112,7 @@ internal class FlLiquidGlassShaderHost {
                     drawLayer(barLayer)
                 }
             }
-            val amount = lift.coerceIn(0f, 1f)
+            val amount = liquidGlassAmount(lift)
             val refractionPx = refractionDp * amount * density
             val brightness = 1f + ((if (dark) darkBrightness else 1f) - 1f) * amount
             shader.setFloatUniform("layerSize", layerW.toFloat(), layerH.toFloat())
