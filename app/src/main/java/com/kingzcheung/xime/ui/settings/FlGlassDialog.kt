@@ -135,6 +135,12 @@ fun AlertDialog(
             translationX = px.x
             translationY = px.y
         }
+        // FlClash LiquidGlassRim.alert：比普通面板更集中的边缘加光，随入场一起显现。
+        .flClashRimShine(
+            rim = FlClashRim.alert(tokens.dark),
+            corner = 28.dp,
+            reveal = appearNow,
+        )
         .observeGlassPress(
             enabled = !closing,
             onDown = { pos ->

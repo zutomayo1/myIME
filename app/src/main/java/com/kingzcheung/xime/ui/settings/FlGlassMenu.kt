@@ -94,6 +94,12 @@ fun DropdownMenu(
     // 文字不跟玻璃轮廓一起被硬切：等主体轮廓基本成形后再淡入并轻轻上移，避免入场中段出现半截字。
     val contentAlpha = if (motion) ((appearNow - 0.58f) / 0.34f).coerceIn(0f, 1f) else 1f
     val animated = modifier
+        // FlClash LiquidGlassRim.menu：外层加光而非白膜，随液滴长成同步渐强。
+        .flClashRimShine(
+            rim = FlClashRim.menu(tokens.dark),
+            corner = 18.dp,
+            reveal = appearNow,
+        )
         // 每帧直接按进度裁剪整层（外部玻璃背景 + 内部菜单内容）。Backdrop 本身用稳定的圆角
         // 玻璃路径生成材质，这里只决定最终显示哪些像素；因此不需要自定义 Surface Outline，
         // 也不会出现通用 Outline 被 RenderNode 缓存为成长中胶囊的问题。
