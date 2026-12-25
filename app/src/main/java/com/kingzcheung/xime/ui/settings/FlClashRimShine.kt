@@ -127,6 +127,7 @@ internal fun Modifier.flClashRimShine(
         if (w <= 2f || h <= 2f || host == null) {
             drawContent()
             drawFallbackRimShine(w, h, radiusPx, densityNow, effective)
+            drawRimHairline(w, h, radiusPx, densityNow, effective)
             return@drawWithContent
         }
         val drawn = host.draw(
@@ -143,6 +144,7 @@ internal fun Modifier.flClashRimShine(
             drawContent()
             drawFallbackRimShine(w, h, radiusPx, densityNow, effective)
         }
+        drawRimHairline(w, h, radiusPx, densityNow, effective)
     }
 }
 
@@ -357,4 +359,46 @@ private fun DrawScope.drawFallbackRimShine(
             drawRect(brush = brush, blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
         }
     }
+}
+
+/**
+ * LiquidGlassRim.paintLine：沿玻璃外轮廓的 0.67dp 暗线。
+ * FlClash 把线画在玻璃外侧；Compose 的窗口层会在边界裁切，这里把线居中压到边界内半像素，
+ * 颜色按侧边 side → 圆角 corner → 平边 flat 的六点线性渐变。暗色弹窗两侧更重，浅色更轻。
+ */
+private fun DrawScope.drawRimHairline(
+    width: Float,
+    height: Float,
+    radiusPx: Float,
+    density: Float,
+    rim: FlClashRim,
+) {
+    if (rim.side <= 0.0001f && rim.corner <= 0.0001f && rim.flat <= 0.0001f) return
+    val stroke = 0.67f * density
+    val half = stroke * 0.5f
+    val r = min(radiusPx, min(width, height) * 0.5f)
+    val across = (r / width.coerceAtLeast(1f)).coerceAtMost(0.4f)
+    val dark = { alpha: Float -> Color.Black.copy(alpha = alpha.coerceIn(0f, 1f)) }
+    val brush = Brush.linearGradient(
+        *arrayOf(
+            0f to dark(rim.side),
+            (across * 0.25f).coerceIn(0f, 1f) to dark(rim.corner),
+            across.coerceIn(0f, 1f) to dark(rim.flat),
+            (1f - across).coerceIn(0f, 1f) to dark(rim.flat),
+            (1f - across * 0.25f).coerceIn(0f, 1f) to dark(rim.corner),
+            1f to dark(rim.side),
+        ),
+        start = Offset(0f, 0f),
+        end = Offset(width, 0f),
+    )
+    drawRoundRect(
+        brush = brush,
+        topLeft = Offset(half, half),
+        size = androidx.compose.ui.geometry.Size(
+            (width - stroke).coerceAtLeast(0f),
+            (height - stroke).coerceAtLeast(0f),
+        ),
+        cornerRadius = CornerRadius((r - half).coerceAtLeast(0f)),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+    )
 }
