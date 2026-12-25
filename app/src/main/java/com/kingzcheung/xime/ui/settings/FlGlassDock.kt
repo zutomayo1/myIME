@@ -112,6 +112,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -691,20 +692,36 @@ internal fun FlGlassDock(
                                 }
                                 pillBlurLayer.renderEffect = null
                                 pillBlurLayer.alpha = 0.72f
-                                pillBlurLayer.record(layerDensity, LayoutDirection.Ltr, layerSize) {
+                                // FlClash `_place`：haze 捕获缩到 sigma 还有 2 texel，但最多缩 8 倍；
+                                // divisor = clamp(floor(hazeBlur*density/2),1,8)，softness=.5 从 sigma 中平方扣除。
+                                val divisor = (15.6f * density.density / 2f).toInt().coerceIn(1, 8)
+                                val hazeScale = 1f / divisor
+                                val atlasW = ceil(size.width * hazeScale).toInt().coerceAtLeast(1)
+                                val atlasH = ceil(size.height * hazeScale).toInt().coerceAtLeast(1)
+                                val hazeFrost = 15.6f * density.density * hazeScale
+                                val softness = if (divisor > 1) 0.5f else 0f
+                                val hazeSigma = sqrt((hazeFrost * hazeFrost - softness * softness).coerceAtLeast(0f))
+                                pillBlurLayer.record(layerDensity, LayoutDirection.Ltr, IntSize(atlasW, atlasH)) {
                                     drawRect(tokens.pageBackground)
-                                    withTransform({ translate(-pageOffset.x, -pageOffset.y) }) {
+                                    withTransform({
+                                        scale(hazeScale, hazeScale, pivot = Offset.Zero)
+                                        translate(-pageOffset.x, -pageOffset.y)
+                                    }) {
                                         drawLayer(pageLayer)
                                     }
                                 }
-                                val hazeSigma = 15.6f * density.density
-                                pillBlurLayer.renderEffect = RenderEffect.createBlurEffect(
-                                    hazeSigma, hazeSigma, Shader.TileMode.CLAMP
-                                ).asComposeRenderEffect()
+                                if (hazeSigma > 0.01f) {
+                                    pillBlurLayer.renderEffect = RenderEffect.createBlurEffect(
+                                        hazeSigma, hazeSigma, Shader.TileMode.CLAMP
+                                    ).asComposeRenderEffect()
+                                }
                                 pillInputLayer.renderEffect = null
                                 pillInputLayer.record(layerDensity, LayoutDirection.Ltr, layerSize) {
                                     drawLayer(pillSharpLayer)
-                                    drawLayer(pillBlurLayer)
+                                    // 低分辨率 haze atlas 以双线性上采样回整条底栏；alpha .72 叠在不透明 sharp 上。
+                                    withTransform({ scale(divisor.toFloat(), divisor.toFloat(), pivot = Offset.Zero) }) {
+                                        drawLayer(pillBlurLayer)
+                                    }
                                 }
                                 val outer = outerHost.compose(
                                     lensLayer = pillLensLayer,
