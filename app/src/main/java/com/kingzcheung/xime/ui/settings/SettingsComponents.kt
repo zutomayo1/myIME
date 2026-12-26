@@ -219,7 +219,9 @@ fun SettingsItem(
                     )
                     .then(
                         if (tokens.glassSurfaces) {
-                            Modifier.backdropGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = BackdropGlassKind.Tile, corner = tokens.tileCorner)
+                            Modifier
+                                .flClashRegularRim(corner = tokens.tileCorner, dark = tokens.dark)
+                                .backdropGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = BackdropGlassKind.Tile, corner = tokens.tileCorner)
                         } else {
                             Modifier.background(accent?.container ?: tokens.secondaryContainer)
                         }
@@ -351,7 +353,9 @@ fun SettingsToggleItem(
                     )
                     .then(
                         if (tokens.glassSurfaces) {
-                            Modifier.backdropGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = BackdropGlassKind.Tile, corner = tokens.tileCorner)
+                            Modifier
+                                .flClashRegularRim(corner = tokens.tileCorner, dark = tokens.dark)
+                                .backdropGlass(fill = accent?.container ?: tokens.secondaryContainer, dark = tokens.dark, kind = BackdropGlassKind.Tile, corner = tokens.tileCorner)
                         } else {
                             Modifier.background(accent?.container ?: tokens.secondaryContainer)
                         }
