@@ -869,18 +869,36 @@ internal fun FlGlassDock(
                         )
                         val bounds = Rect(g.left, g.top, g.left + g.width, g.top + g.height)
                         // FlClash `_GlassLens`：目的地站在镜片之上，它只弯底栏自身的玻璃。
-                        // 正常图标先直接画在底栏上；抬起的 GlassLens 只读取静态玻璃层，不读取页面或图标。
+                        // 正常图标先直接画在底栏上；GlassLens 读取底栏材质输入，不读取图标或字形。
                         if (!outerPillState[0]) drawLayer(staticGlassLayer)
                         drawLayer(normalItemsLayer)
+                        // 外栏 AGSL 成功时，GlassLens 直接读取外栏的原始 sharp/haze 输入并自行染 tint/调饱和，
+                        // 不再读取已经画好 rim/hairline 的最终外栏像素；否则外栏的上下描边会被二次折射成两条横线。
+                        val cleanLensInput = useAgsPill && outerPillState[0]
                         val placement = host.compose(
                             lensLayer = liquidLensLayer,
-                            barLayer = staticGlassLayer,
+                            barLayer = if (cleanLensInput) pillInputLayer else staticGlassLayer,
                             bounds = bounds,
                             density = density.density,
                             dark = tokens.dark,
                             lift = lift.value,
                             restAmount = REST_LIQUID_AMOUNT,
                             dispersionDp = LENS_DISPERSION_DP,
+                            saturation = if (cleanLensInput) {
+                                if (tokens.dark) 1.925f else 2.1f
+                            } else {
+                                1f
+                            },
+                            tint = if (cleanLensInput) {
+                                floatArrayOf(pillTint.red, pillTint.green, pillTint.blue, pillTint.alpha)
+                            } else {
+                                null
+                            },
+                            tintContrast = if (cleanLensInput) {
+                                if (tokens.dark) -0.4f else 0.4f
+                            } else {
+                                0f
+                            },
                         )
                         if (placement != null) {
                             withTransform({ translate(placement.originX.toFloat(), placement.originY.toFloat()) }) {
