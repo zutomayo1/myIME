@@ -1,23 +1,29 @@
 /*
  * 底部导航栏 · 夏夏的 AI 灵感开源动效库（xiaxia-motion/xiaxia-motion-library，MIT）
  *
- * 将 37-bottom-nav 的 10 款原生移植为 Compose：保留各款标志性的外形、统计色和动作逻辑
- * （伸缩标签 / 浮岛让位 / 弹线落点 / 磨砂透镜 / 翻面选中 / 环轨居中 / 抽屉书签 / 聚光追踪 / 双岛开合 / 墨滴相连），
- * 从原演示的 5 个入口适配到本应用「输入 / 外观 / 智能 / 系统」4 个入口。
- * 动效在 Canvas / graphicsLayer 绘制阶段读取 Animatable；文字图标仍走 Compose 可点击、读屏与主题。
+ * 本文件是 10 款底栏共用的“引擎 + 画布”层：
+ *  · XiaxiaNavMotion —— 移植原库 travel() / step() / state()：连续槽位坐标 + 每槽权重，
+ *    落点后按 PULSE_T 走余振，任何一次新位移都从当前可见位置接着走（不吸附到整数索引）。
+ *  · 绘制辅助 —— 移植 navBase() / dropShadow() / focus()，并按原库的“设计单位”坐标作画。
+ *  · XiaxiaNavScaffold —— 统一换算（16dp 边距、最宽 420dp、总高 104dp）、横向拖拽、
+ *    无障碍点击层、可选标题。
+ *  · XiaxiaNavDock —— styleId 到各款实现的分发。
+ *
+ * 各款几何分别落在 XiaxiaNavStylesA.kt（01-05）与 XiaxiaNavStylesB.kt（06-10）。
+ * 画布内的坐标一律是原库的设计单位；脚手架负责把设计单位换算成像素（u = 像素/设计单位）。
  */
+// 底部导航栏（夏夏动效库移植）
 package com.kingzcheung.xime.ui.settings
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,61 +32,865 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.exp
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+// ───────────────────────────── 数学辅助（原库 sat / mix / intv / sm / wave / bump / hot / cyclic / out） ─────────────────────────────
+
+internal fun xsat(v: Float): Float = if (v < 0f) 0f else if (v > 1f) 1f else v
+
+internal fun xmix(a: Float, b: Float, t: Float): Float = a + (b - a) * t
+
+internal fun xintv(a: Float, b: Float, t: Float): Float = xsat((t - a) / (b - a))
+
+internal fun xsm(a: Float, b: Float, t: Float): Float {
+    val u = xintv(a, b, t)
+    return u * u * (3f - 2f * u)
+}
+
+internal fun xwave(t: Float, w: Float, d: Float): Float =
+    if (t < 0f) 0f else sin(w * t) * exp(-d * t)
+
+internal fun xbump(t: Float, mid: Float, lo: Float, hi: Float): Float {
+    val span = if (t < mid) lo else hi
+    val k = (t - mid) / span
+    return exp(-k * k)
+}
+
+internal fun xhot(z: Float, n: Float, eps: Float): Float = 1f - xsm(0f, eps, abs(z - n))
+
+/** 环形最短带符号距离：把 v 折到 [-count/2, count/2)，与原库 mod(v+2.5,5)-2.5 同构。 */
+internal fun xcyclic(v: Float, count: Int): Float {
+    if (count <= 0) return 0f
+    val c = count.toFloat()
+    return ((v + c / 2f) % c + c) % c - c / 2f
+}
+
+internal fun xout(t: Float): Float {
+    val k = 1f - xsat(t)
+    return 1f - k * k * k
+}
+
+/**
+ * Compose 的 Brush 只提供「Pair<Float, Color> 色标」与「List<Color> 纯色列表」两种构造。
+ * 这里补上一串纯色的便捷写法：色标按位置均匀分布，与原库 canvas createLinearGradient
+ * 传色数组的行为一致。
+ */
+/**
+ * Compose 的 Brush 只提供「Pair<Float, Color> 色标」与「List<Color> 纯色列表」两种构造。
+ * 这里补上一串纯色的便捷写法：色标按位置均匀分布，与原库 canvas createLinearGradient
+ * 传色数组的行为一致。
+ * 注意：Color 是 inline class，Kotlin 不允许用 vararg Color，因此按元数拆成固定重载。
+ */
+internal fun Brush.Companion.linearGradient(
+    c0: Color, c1: Color,
+    start: Offset = Offset.Unspecified, end: Offset = Offset.Unspecified,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = linearGradient(listOf(c0, c1), start = start, end = end, tileMode = tileMode)
+internal fun Brush.Companion.linearGradient(
+    c0: Color, c1: Color, c2: Color,
+    start: Offset = Offset.Unspecified, end: Offset = Offset.Unspecified,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = linearGradient(listOf(c0, c1, c2), start = start, end = end, tileMode = tileMode)
+internal fun Brush.Companion.linearGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color,
+    start: Offset = Offset.Unspecified, end: Offset = Offset.Unspecified,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = linearGradient(listOf(c0, c1, c2, c3), start = start, end = end, tileMode = tileMode)
+internal fun Brush.Companion.linearGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color,
+    start: Offset = Offset.Unspecified, end: Offset = Offset.Unspecified,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = linearGradient(listOf(c0, c1, c2, c3, c4), start = start, end = end, tileMode = tileMode)
+
+internal fun Brush.Companion.verticalGradient(
+    c0: Color, c1: Color,
+    startY: Float = 0f, endY: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = verticalGradient(listOf(c0, c1), startY = startY, endY = endY, tileMode = tileMode)
+internal fun Brush.Companion.verticalGradient(
+    c0: Color, c1: Color, c2: Color,
+    startY: Float = 0f, endY: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = verticalGradient(listOf(c0, c1, c2), startY = startY, endY = endY, tileMode = tileMode)
+internal fun Brush.Companion.verticalGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color,
+    startY: Float = 0f, endY: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = verticalGradient(listOf(c0, c1, c2, c3), startY = startY, endY = endY, tileMode = tileMode)
+internal fun Brush.Companion.verticalGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color,
+    startY: Float = 0f, endY: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = verticalGradient(listOf(c0, c1, c2, c3, c4), startY = startY, endY = endY, tileMode = tileMode)
+
+internal fun Brush.Companion.radialGradient(
+    c0: Color, c1: Color,
+    center: Offset = Offset.Unspecified, radius: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = radialGradient(listOf(c0, c1), center = center, radius = radius, tileMode = tileMode)
+internal fun Brush.Companion.radialGradient(
+    c0: Color, c1: Color, c2: Color,
+    center: Offset = Offset.Unspecified, radius: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = radialGradient(listOf(c0, c1, c2), center = center, radius = radius, tileMode = tileMode)
+internal fun Brush.Companion.radialGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color,
+    center: Offset = Offset.Unspecified, radius: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = radialGradient(listOf(c0, c1, c2, c3), center = center, radius = radius, tileMode = tileMode)
+internal fun Brush.Companion.radialGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color,
+    center: Offset = Offset.Unspecified, radius: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = radialGradient(listOf(c0, c1, c2, c3, c4), center = center, radius = radius, tileMode = tileMode)
+
+internal fun Brush.Companion.horizontalGradient(
+    c0: Color, c1: Color,
+    startX: Float = 0f, endX: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = horizontalGradient(listOf(c0, c1), startX = startX, endX = endX, tileMode = tileMode)
+internal fun Brush.Companion.horizontalGradient(
+    c0: Color, c1: Color, c2: Color,
+    startX: Float = 0f, endX: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = horizontalGradient(listOf(c0, c1, c2), startX = startX, endX = endX, tileMode = tileMode)
+internal fun Brush.Companion.horizontalGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color,
+    startX: Float = 0f, endX: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = horizontalGradient(listOf(c0, c1, c2, c3), startX = startX, endX = endX, tileMode = tileMode)
+internal fun Brush.Companion.horizontalGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color,
+    startX: Float = 0f, endX: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = horizontalGradient(listOf(c0, c1, c2, c3, c4), startX = startX, endX = endX, tileMode = tileMode)
+
+internal fun Brush.Companion.linearGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color, c5: Color,
+    start: Offset = Offset.Unspecified, end: Offset = Offset.Unspecified,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = linearGradient(listOf(c0, c1, c2, c3, c4, c5), start = start, end = end, tileMode = tileMode)
+
+internal fun Brush.Companion.linearGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color, c5: Color, c6: Color,
+    start: Offset = Offset.Unspecified, end: Offset = Offset.Unspecified,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = linearGradient(listOf(c0, c1, c2, c3, c4, c5, c6), start = start, end = end, tileMode = tileMode)
+
+internal fun Brush.Companion.verticalGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color, c5: Color,
+    startY: Float = 0f, endY: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = verticalGradient(listOf(c0, c1, c2, c3, c4, c5), startY = startY, endY = endY, tileMode = tileMode)
+
+internal fun Brush.Companion.verticalGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color, c5: Color, c6: Color,
+    startY: Float = 0f, endY: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = verticalGradient(listOf(c0, c1, c2, c3, c4, c5, c6), startY = startY, endY = endY, tileMode = tileMode)
+
+internal fun Brush.Companion.radialGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color, c5: Color,
+    center: Offset = Offset.Unspecified, radius: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = radialGradient(listOf(c0, c1, c2, c3, c4, c5), center = center, radius = radius, tileMode = tileMode)
+
+internal fun Brush.Companion.radialGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color, c5: Color, c6: Color,
+    center: Offset = Offset.Unspecified, radius: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = radialGradient(listOf(c0, c1, c2, c3, c4, c5, c6), center = center, radius = radius, tileMode = tileMode)
+
+internal fun Brush.Companion.horizontalGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color, c5: Color,
+    startX: Float = 0f, endX: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = horizontalGradient(listOf(c0, c1, c2, c3, c4, c5), startX = startX, endX = endX, tileMode = tileMode)
+
+internal fun Brush.Companion.horizontalGradient(
+    c0: Color, c1: Color, c2: Color, c3: Color, c4: Color, c5: Color, c6: Color,
+    startX: Float = 0f, endX: Float = Float.POSITIVE_INFINITY,
+    tileMode: TileMode = TileMode.Clamp,
+): Brush = horizontalGradient(listOf(c0, c1, c2, c3, c4, c5, c6), startX = startX, endX = endX, tileMode = tileMode)
+
+
+
+/** 两色线性插值（原库 hue / blend）。 */
+internal fun xBlendColors(a: Color, b: Color, t: Float): Color {
+    val u = xsat(t)
+    return Color(
+        red = xmix(a.red, b.red, u),
+        green = xmix(a.green, b.green, u),
+        blue = xmix(a.blue, b.blue, u),
+        alpha = xmix(a.alpha, b.alpha, u),
+    )
+}
+
+/**
+ * 原库 glow()：以 (cx,cy) 为心、半径 (rx,ry) 的柔光椭圆。
+ * 四段径向渐变（100% / 53% / 13.5% / 0）与原库一致。
+ */
+internal fun DrawScope.xGlowEllipse(
+    cx: Float,
+    cy: Float,
+    rx: Float,
+    ry: Float,
+    color: Color,
+    alpha: Float,
+    rotation: Float = 0f,
+) {
+    if (rx < 1f || ry < 1f || alpha < 0.002f) return
+    // Compose 的 withTransform 按书写顺序作用到点上，与 Canvas 2D 相反，故这里先缩放后平移。
+    withTransform({
+        scale(rx, ry, Offset.Zero)
+        rotate(rotation * 180f / PI.toFloat(), Offset.Zero)
+        translate(cx, cy)
+    }) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                color.copy(alpha = alpha),
+                color.copy(alpha = alpha * 0.53f),
+                color.copy(alpha = alpha * 0.135f),
+                Color.Transparent,
+                center = Offset.Zero,
+                radius = 1f,
+            ),
+            radius = 1f,
+            center = Offset.Zero,
+        )
+    }
+}
+
+// ───────────────────────────── 运动引擎 ─────────────────────────────
+
+/**
+ * 底栏的连续位移模型，移植自原库 travel() / step() / state()：
+ *  · 目标位置是连续的“槽位坐标”（0..count-1），中途绝不做整数吸附；
+ *  · 位移时长 = 0.194 + 0.032 * |目标-起点| 秒；原地重按 0.059 秒；拖拽预览 0.108 秒；
+ *  · 每槽权重在位移期间由起始快照平滑走向“目标是 1，其余是 0”；
+ *  · 落点后 h 以 PULSE_T 为单位推进，ring/hit 是落点余振与按压鼓包，1.45 个 PULSE_T 后归位。
+ */
+@Stable
+internal class XiaxiaNavMotion(count: Int, selected: Int) {
+    companion object {
+        /** 原库脉冲时长（秒）：60/128。 */
+        const val PULSE_T: Float = 60f / 128f
+    }
+
+    val count: Int = count.coerceAtLeast(1)
+    private val lastIndex: Int = this.count - 1
+
+    /** 正在前往的槽位索引（落点后即当前选中项）。 */
+    var tapIdx: Int = selected.coerceIn(0, lastIndex)
+
+    /** 本次位移离开的槽位索引（起始权重的最大值）。 */
+    var firstIdx: Int = selected.coerceIn(0, lastIndex)
+
+    /** 位移起点（连续槽位坐标）。 */
+    var fromV: Float = selected.coerceIn(0, lastIndex).toFloat()
+
+    /** 位移目标（连续槽位坐标）。 */
+    var toV: Float = fromV
+
+    /** 方向：+1 / -1。 */
+    var dir: Int = 0
+
+    /** 是否为原地重按（原地重按时没有中段鼓包）。 */
+    var isRepeat: Boolean = false
+
+    private var job: Job? = null
+    private var weightsState by mutableStateOf(FloatArray(this.count) { if (it == tapIdx) 1f else 0f })
+    private var rawA by mutableStateOf(1f)
+    private var easedState by mutableStateOf(1f)
+    private var clockH by mutableStateOf(3f)
+
+    /** 位移原始进度 0..1。 */
+    fun a(): Float = rawA
+
+    /** 位移缓动进度 0..1（smoothstep）。 */
+    fun u(): Float = easedState
+
+    /** 当前连续槽位坐标。 */
+    fun pos(): Float = fromV + (toV - fromV) * easedState
+
+    /** 落点后的时间，单位为 PULSE_T。 */
+    fun h(): Float = clockH
+
+    /** 落点余振。 */
+    fun ring(): Float = xwave(clockH, 13f, 5.6f)
+
+    /** 落点按压鼓包。 */
+    fun hit(): Float = xbump(clockH, 0f, 0.119f, 0.111f)
+
+    /** 位移中段的鼓包（原地重按为 0）。 */
+    fun flow(): Float = if (isRepeat) 0f else sin(PI.toFloat() * rawA)
+
+    /** 带方向的鼓包。 */
+    fun speed(): Float = dir * flow()
+
+    /** 单槽权重 0..1。 */
+    fun weight(j: Int): Float = if (j in 0 until count) weightsState[j] else 0f
+
+    /** 余振只作用在被点中的那一槽。 */
+    fun bounce(j: Int): Float = if (j == tapIdx) ring() else 0f
+
+    /**
+     * 开始一次位移。中途被打断时从当前可见位置继续，并保留此刻每槽的实际权重。
+     */
+    fun travel(scope: CoroutineScope, goalV: Float, goalIdx: Int, fast: Boolean) {
+        val start = pos()
+        val goal = goalV
+        val target = goalIdx.coerceIn(0, lastIndex)
+        val repeat = abs(goal - start) < 0.001f
+        val length = when {
+            repeat -> 0.059f
+            fast -> 0.108f
+            else -> 0.194f + 0.032f * abs(goal - start)
+        }
+        val snapshot = weightsState.copyOf()
+        var bestIdx = 0
+        var bestValue = -1f
+        for (j in snapshot.indices) {
+            if (snapshot[j] > bestValue) {
+                bestValue = snapshot[j]
+                bestIdx = j
+            }
+        }
+        firstIdx = bestIdx
+        fromV = start
+        toV = goal
+        dir = when {
+            goal > start -> 1
+            goal < start -> -1
+            else -> 0
+        }
+        tapIdx = target
+        isRepeat = repeat
+        rawA = 0f
+        easedState = 0f
+        clockH = -length / PULSE_T
+        job?.cancel()
+        job = scope.launch {
+            var elapsed = 0f
+            var last = System.nanoTime()
+            while (isActive) {
+                val now = System.nanoTime()
+                var dt = (now - last) / 1_000_000_000f
+                last = now
+                if (dt < 0f) dt = 0f
+                if (dt > 0.064f) dt = 0.064f
+                elapsed += dt
+                val a = xsat(elapsed / length)
+                val u = xsm(0f, 1f, a)
+                rawA = a
+                easedState = u
+                weightsState = FloatArray(count) { j ->
+                    xmix(snapshot[j], if (j == target) 1f else 0f, u)
+                }
+                val h = (elapsed - length) / PULSE_T
+                clockH = h
+                if (h > 1.45f) {
+                    settle(target)
+                    break
+                }
+                awaitTick()
+            }
+        }
+    }
+
+    private fun settle(idx: Int) {
+        fromV = idx.toFloat()
+        toV = idx.toFloat()
+        dir = 0
+        isRepeat = false
+        rawA = 1f
+        easedState = 1f
+        clockH = 3f
+        weightsState = FloatArray(count) { if (it == idx) 1f else 0f }
+        firstIdx = idx
+        tapIdx = idx
+    }
+}
+
+/** 优先跟随帧时钟；没有帧时钟时退回 60Hz 定时器。 */
+private suspend fun awaitTick() {
+    val clock = kotlin.coroutines.coroutineContext[MonotonicFrameClock]
+    if (clock != null) withFrameNanos { } else delay(16)
+}
+
+// ───────────────────────────── 绘制辅助 ─────────────────────────────
+
+/**
+ * 在设计坐标系里画一个矢量图标。
+ * cx / cy / sizeDesign 都是设计单位；u 是“像素/设计单位”，内部换算成最终像素尺寸。
+ * rotation 用弧度（与原库一致）。
+ */
+internal fun DrawScope.drawNavIcon(
+    painter: Painter,
+    cx: Float,
+    cy: Float,
+    sizeDesign: Float,
+    color: Color,
+    u: Float,
+    alpha: Float = 1f,
+    scaleXY: Float = 1f,
+    rotation: Float = 0f,
+) {
+    if (alpha <= 0.001f || sizeDesign <= 0f) return
+    val scope = this
+    // 脚手架已经把画布换算进设计坐标系，所以这里的方框边长直接用设计单位，
+    // 由画布变换负责换算成像素；矢量在方框内居中，因此把方框左上角挪到 (cx,cy) 的半格之前。
+    withTransform({
+        translate(cx - sizeDesign / 2f, cy - sizeDesign / 2f)
+        scale(scaleXY, scaleXY, Offset(cx, cy))
+        rotate(rotation * 180f / PI.toFloat(), Offset(cx, cy))
+    }) {
+        scope.paintIcon(painter, sizeDesign, alpha, color)
+    }
+}
+
+/**
+ * Painter.draw 是 Painter 里声明的 DrawScope 扩展，必须在 DrawScope 上下文里调用；
+ * 放进变换块时外层 DrawScope 拿不到隐式接收者，所以包一层。
+ */
+private fun DrawScope.paintIcon(painter: Painter, size: Float, alpha: Float, color: Color) {
+    // 与 Compose 自身 Image/Icon 的画法一致：在 with(painter) 块里调用 DrawScope.draw 成员扩展。
+    with(painter) {
+        draw(
+            size = Size(size, size),
+            alpha = alpha,
+            colorFilter = ColorFilter.tint(color),
+        )
+    }
+}
+
+/**
+ * 在设计坐标系里画一行字。x / y / fontDesign 都是设计单位；
+ * center = true 时 x 是水平中心，false 时 x 是左边缘；y 始终是垂直中心。
+ */
+internal fun DrawScope.drawNavText(
+    measurer: TextMeasurer,
+    text: String,
+    x: Float,
+    y: Float,
+    fontDesign: Float,
+    color: Color,
+    u: Float,
+    density: Density,
+    weight: FontWeight = FontWeight.Medium,
+    center: Boolean = true,
+    alpha: Float = 1f,
+) {
+    if (text.isEmpty() || alpha <= 0.001f || fontDesign <= 0f) return
+    val sizePx = fontDesign * u
+    val style = TextStyle(fontSize = with(density) { sizePx.toSp() }, fontWeight = weight)
+    val layout = measurer.measure(AnnotatedString(text), style)
+    // 排版结果是像素尺寸，画布此刻是设计坐标系：先把像素换算回设计单位定位，
+    // 再在内部抵消画布的 u 缩放，文字才不会被缩成一团。
+    val left = if (center) x - layout.size.width / u / 2f else x
+    val top = y - layout.size.height / u / 2f
+    withTransform({
+        translate(left, top)
+        scale(1f / u, 1f / u, Offset.Zero)
+    }) {
+        drawText(
+            textLayoutResult = layout,
+            color = color.copy(alpha = color.alpha * alpha),
+            topLeft = Offset.Zero,
+        )
+    }
+}
+
+/** 圆角矩形路径（设计单位）。 */
+internal fun navRoundRectPath(l: Float, t: Float, r: Float, b: Float, radius: Float): Path {
+    val left = min(l, r)
+    val right = max(l, r)
+    val top = min(t, b)
+    val bottom = max(t, b)
+    val rad = radius.coerceAtMost(min(right - left, bottom - top) / 2f).coerceAtLeast(0f)
+    return Path().apply { addRoundRect(RoundRect(left, top, right, bottom, rad, rad)) }
+}
+
+/**
+ * 原库 navBase()：以原点为中心的圆角底板 + 竖向渐变 + 发丝渐变描边 + 下方柔和椭圆投影。
+ * 尺寸都是设计单位。
+ */
+internal fun DrawScope.navBase(dw: Float, dh: Float, r: Float, dark: Boolean) {
+    val l = -dw / 2f
+    val t = -dh / 2f
+    val rr = dw / 2f
+    val bb = dh / 2f
+    val top = if (dark) Color(0xFF131519) else Color(0xFFFFFFFF)
+    val bottom = if (dark) Color(0xFF212328) else Color(0xFFF6F7F8)
+    val shadowColor = if (dark) Color(0xFF020406) else Color(0xFF1F2F4D)
+    val shadowAlpha = if (dark) 0.48f else 0.16f
+
+    // 投影：原库 dropShadow() 的两段柔光。
+    xGlowEllipse(0f, dh * 0.49f + 16f, dw * 0.62f, dh * 0.51f, shadowColor, shadowAlpha)
+    xGlowEllipse(
+        0f,
+        dh * 0.49f + 13f,
+        dw * 0.62f * 0.64f,
+        dh * 0.51f * 0.36f,
+        shadowColor,
+        shadowAlpha * 0.61f,
+    )
+
+    // 原库 shade()：先铺一层带 alpha 的底色，再用一圈渐宽的描边做出柔边。
+    val shadeColor = if (dark) Color(0xFF000000) else Color(0xFF1F3054)
+    val shadeAlpha = if (dark) 0.282f else 0.102f
+    withTransform({ translate(0f, 10f) }) {
+        drawRoundRect(
+            color = shadeColor.copy(alpha = shadeAlpha * 0.68f),
+            topLeft = Offset(l, t),
+            size = Size(dw, dh),
+            cornerRadius = CornerRadius(r),
+        )
+        val steps = 18
+        for (j in 0 until steps) {
+            val u = (j + 0.5f) / steps
+            val edge = 2.6f * u
+            val weight = exp(-edge * edge * 0.5f)
+            val alpha = min(1f, shadeAlpha * 1.27f * weight / steps)
+            drawRoundRect(
+                color = shadeColor.copy(alpha = alpha),
+                topLeft = Offset(l, t),
+                size = Size(dw, dh),
+                cornerRadius = CornerRadius(r),
+                style = Stroke(width = 19f * edge),
+            )
+        }
+    }
+
+    // 底板本体与发丝描边。
+    drawRoundRect(
+        brush = Brush.verticalGradient(top, bottom, startY = t, endY = bb),
+        topLeft = Offset(l, t),
+        size = Size(dw, dh),
+        cornerRadius = CornerRadius(r),
+    )
+    val strokeTop = Color.White.copy(alpha = if (dark) 0.26f else 0.93f)
+    val strokeBottom = (if (dark) Color.White else Color.Black).copy(alpha = 0.063f)
+    drawRoundRect(
+        brush = Brush.verticalGradient(strokeTop, strokeBottom, startY = t, endY = bb),
+        topLeft = Offset(l, t),
+        size = Size(dw, dh),
+        cornerRadius = CornerRadius(r),
+        style = Stroke(width = 2.7f),
+    )
+}
+
+/** 原库 focus()：落点时的一圈柔光。h 是落点后的时间（单位 PULSE_T）。 */
+internal fun DrawScope.navFocus(
+    cx: Float,
+    cy: Float,
+    r: Float,
+    h: Float,
+    color: Color,
+    amp: Float,
+) {
+    if (h < -0.19f || h > 0.517f) return
+    val fade = xsm(-0.19f, -0.02f, h) * (1f - xsm(0.02f, 0.49f, h)) * amp
+    if (fade <= 0.001f) return
+    val u = xout(xintv(-0.032f, 0.57f, h))
+    val radius = (0.63f + u * 0.81f) * r
+    drawCircle(
+        color = color.copy(alpha = 0.078f * (1f - u) * fade),
+        radius = radius,
+        center = Offset(cx, cy),
+    )
+    drawCircle(
+        color = color.copy(alpha = 0.44f * (1f - u) * fade),
+        radius = radius,
+        center = Offset(cx, cy),
+        style = Stroke(width = 4.5f - 2f * u),
+    )
+}
+
+// ───────────────────────────── 脚手架 ─────────────────────────────
+
+private fun defaultSlotCenters(count: Int, halfSpan: Float): FloatArray {
+    if (count <= 1) return FloatArray(count) { 0f }
+    val step = 2f * halfSpan / (count - 1)
+    return FloatArray(count) { (it - (count - 1) / 2f) * step }
+}
+
+/**
+ * 所有款式共用的画布：统一换算、拖拽手势、无障碍点击层与可选标题。
+ *
+ * @param designWidth 设计宽度（设计单位）
+ * @param designHeight 设计高度（设计单位）
+ * @param yOffset 图形竖向中心相对原点的偏移（设计单位）
+ * @param halfSpan 中心到最外侧槽位的距离（设计单位）
+ * @param slotCenters 覆盖默认槽位排布，返回每个槽位的 x（设计单位）
+ * @param draw 绘制回调：坐标一律是设计单位
+ */
+@Composable
+internal fun XiaxiaNavScaffold(
+    designWidth: Float,
+    designHeight: Float,
+    yOffset: Float,
+    halfSpan: Float,
+    items: List<DockTabItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    bottomInset: Dp,
+    draggable: Boolean,
+    modifier: Modifier = Modifier,
+    caption: Boolean = false,
+    captionColor: Color = Color(0xFF8A909E),
+    slotCenters: ((XiaxiaNavMotion) -> FloatArray)? = null,
+    onCanvasTap: ((x: Float, y: Float) -> Boolean)? = null,
+    onCanvasGesture: ((phase: Int, x: Float) -> Unit)? = null,
+    draw: DrawScope.(motion: XiaxiaNavMotion, u: Float, painters: List<Painter>, measurer: TextMeasurer) -> Unit,
+) {
+    if (items.isEmpty()) return
+    val count = items.size
+    val safeSelected = selected.coerceIn(0, count - 1)
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val motion = remember(count) { XiaxiaNavMotion(count, safeSelected) }
+    val measurer = rememberTextMeasurer()
+    val painters = items.map { rememberVectorPainter(it.icon) }
+    val drawState = rememberUpdatedState(draw)
+    // 容器实际宽度（个别外层约束与实际测量值不一致，按实测值换算比例才不会让底板溢出）。
+    var measuredWidth by remember { mutableStateOf(0) }
+    val slotCentersState = rememberUpdatedState(slotCenters)
+    val halfSpanState = rememberUpdatedState(halfSpan)
+    val onSelectState = rememberUpdatedState(onSelect)
+
+    LaunchedEffect(safeSelected, count) {
+        if (safeSelected != motion.tapIdx) {
+            motion.travel(scope, safeSelected.toFloat(), safeSelected, false)
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = maxOf(bottomInset, 10.dp)),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            // 左右各留 16dp，但画布本身按整屏居中，设计原点才落在屏幕正中。
+            val sideMarginPx = with(density) { 32.dp.toPx() }
+            val constraintPx = with(density) { maxWidth.toPx() }
+            val boxWidthPx = if (measuredWidth > 0) measuredWidth.toFloat() else constraintPx
+            val available = min(boxWidthPx - sideMarginPx, with(density) { 420.dp.toPx() })
+            val maxHeightPx = with(density) { 104.dp.toPx() }
+            val u = min(available / designWidth, maxHeightPx / designHeight)
+            val graphicWidth = designWidth * u
+            val graphicHeight = designHeight * u
+            // 额外的上下留白留给“浮出底板”的元素（例如 02 的浮岛按钮）。
+            val boxHeight = graphicHeight + with(density) { 24.dp.toPx() }
+            val centers = slotCentersState.value?.invoke(motion)
+                ?: defaultSlotCenters(count, halfSpanState.value)
+
+            fun slotAt(x: Float): Int {
+                val cs = slotCentersState.value?.invoke(motion)
+                    ?: defaultSlotCenters(count, halfSpanState.value)
+                var best = 0
+                var bestDistance = Float.MAX_VALUE
+                for (j in cs.indices) {
+                    val d = abs(boxWidthPx / 2f + cs[j] * u - x)
+                    if (d < bestDistance) {
+                        bestDistance = d
+                        best = j
+                    }
+                }
+                return best
+            }
+
+            val tapState = rememberUpdatedState(onCanvasTap)
+            val gestureState = rememberUpdatedState(onCanvasGesture)
+            // 自定义手势：phase 0=按下 1=移动 2=抬起，x 是设计坐标（原点在画布中心）。
+            // 传入后不再装默认的点击层与按槽拖拽，由款式自己在画布坐标里处理命中与吸附。
+            val gestureModifier = if (onCanvasGesture == null) {
+                Modifier
+            } else {
+                Modifier.pointerInput(u, count) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val ox = size.width / 2f
+                        var lastX = (down.position.x - ox) / u
+                        gestureState.value?.invoke(0, lastX)
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                gestureState.value?.invoke(2, lastX)
+                                change.consume()
+                                break
+                            }
+                            val nx = (change.position.x - ox) / u
+                            if (nx != lastX) {
+                                lastX = nx
+                                gestureState.value?.invoke(1, nx)
+                                change.consume()
+                            }
+                        }
+                    }
+                }
+            }
+            val tapModifier = if (onCanvasTap == null) {
+                Modifier
+            } else {
+                Modifier.pointerInput(Unit) {
+                    detectTapGestures { pos ->
+                        val ox = size.width / 2f
+                        val oy = size.height / 2f - yOffset * u
+                        tapState.value?.invoke((pos.x - ox) / u, (pos.y - oy) / u)
+                    }
+                }
+            }
+            val dragModifier = if (!draggable) {
+                Modifier
+            } else {
+                Modifier.pointerInput(count, u, graphicWidth) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var dragging = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                if (dragging) onSelectState.value(slotAt(change.position.x))
+                                change.consume()
+                                break
+                            }
+                            if (!dragging &&
+                                abs(change.position.x - down.position.x) > viewConfiguration.touchSlop
+                            ) {
+                                dragging = true
+                                change.consume()
+                            }
+                            if (dragging) {
+                                val idx = slotAt(change.position.x)
+                                if (idx != motion.tapIdx) {
+                                    motion.travel(scope, idx.toFloat(), idx, true)
+                                }
+                                change.consume()
+                            }
+                        }
+                    }
+                }
+            }
+
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(with(density) { boxHeight.toDp() })
+                        .onSizeChanged { measuredWidth = it.width }
+                        .then(gestureModifier)
+                        .then(tapModifier)
+                        .then(dragModifier),
+                ) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        withTransform({
+                            // 先 translate 再 scale：画布操作是右乘，写在 scale 后面的平移会被 u 一起放大。
+                            translate(size.width / 2f, size.height / 2f - yOffset * u)
+                            scale(u, u, Offset.Zero)
+                        }) {
+                            drawState.value(this, motion, u, painters, measurer)
+                        }
+                    }
+                    if (onCanvasTap == null && onCanvasGesture == null) items.forEachIndexed { index, item ->
+                        val cx = boxWidthPx / 2f + centers[index] * u
+                        val leftGap = if (index > 0) abs(centers[index] - centers[index - 1]) else 1e6f
+                        val rightGap = if (index < count - 1) abs(centers[index + 1] - centers[index]) else 1e6f
+                        val tapWidth = min(min(leftGap, rightGap) * u * 0.9f, with(density) { 64.dp.toPx() })
+                        val interaction = remember { MutableInteractionSource() }
+                        Box(
+                            modifier = Modifier
+                                .offset { IntOffset((cx - tapWidth / 2f).roundToInt(), 0) }
+                                .width(with(density) { tapWidth.toDp() })
+                                .fillMaxHeight()
+                                .selectable(
+                                    selected = index == safeSelected,
+                                    interactionSource = interaction,
+                                    // 不要系统水波纹：底栏各款自己画按压反馈，透明点击层上的水波会变成一块黑框。
+                                    indication = null,
+                                    onClick = { onSelectState.value(index) },
+                                    role = Role.Tab,
+                                )
+                                .semantics { contentDescription = item.label },
+                        )
+                    }
+                }
+                if (caption) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = items[safeSelected].label,
+                        color = captionColor,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ───────────────────────────── 分发 ─────────────────────────────
 
 @Composable
 internal fun XiaxiaNavDock(
@@ -91,9 +901,8 @@ internal fun XiaxiaNavDock(
     bottomInset: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val tokens = LocalSettingsTokens.current
     when (styleId) {
-        "label" -> LabelNavDock(selected, onSelect, items, bottomInset, modifier, tokens.dark)
+        "label" -> LabelNavDock(selected, onSelect, items, bottomInset, modifier)
         "island" -> IslandNavDock(selected, onSelect, items, bottomInset, modifier)
         "spring" -> SpringNavDock(selected, onSelect, items, bottomInset, modifier)
         "lens" -> LensNavDock(selected, onSelect, items, bottomInset, modifier)
@@ -103,885 +912,15 @@ internal fun XiaxiaNavDock(
         "spotlight" -> SpotlightNavDock(selected, onSelect, items, bottomInset, modifier)
         "split" -> SplitNavDock(selected, onSelect, items, bottomInset, modifier)
         "ink" -> InkNavDock(selected, onSelect, items, bottomInset, modifier)
-    }
-}
-
-// ───────────────────────────── shared motion / gesture ─────────────────────────────
-
-@androidx.compose.runtime.Stable
-private class NavMotion(
-    initial: Float,
-    val scope: CoroutineScope,
-) {
-    val anim = Animatable(initial)
-    var drag by mutableStateOf<Float?>(null)
-    val value: Float get() = drag ?: anim.value
-}
-
-@Composable
-private fun rememberNavMotion(
-    selected: Int,
-    count: Int,
-    draggable: Boolean,
-    onSelect: (Int) -> Unit,
-    spec: androidx.compose.animation.core.AnimationSpec<Float> = spring(dampingRatio = 0.78f, stiffness = 380f),
-): Pair<NavMotion, Modifier> {
-    val scope = rememberCoroutineScope()
-    val state = remember(count) { NavMotion(selected.toFloat(), scope) }
-    val onChange by rememberUpdatedState(onSelect)
-    LaunchedEffect(selected, count) {
-        if (state.drag == null) state.anim.animateTo(selected.coerceIn(0, count - 1).toFloat(), spec)
-    }
-    val gesture = if (!draggable) Modifier else Modifier.pointerInput(count, spec) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            var dragging = false
-            var finished = false
-            try {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) {
-                        if (dragging) {
-                            val start = state.value.coerceIn(0f, (count - 1).toFloat())
-                            val target = start.roundToInt().coerceIn(0, count - 1)
-                            state.drag = null
-                            state.scope.launch(start = CoroutineStart.UNDISPATCHED) { state.anim.snapTo(start) }
-                            state.scope.launch { state.anim.animateTo(target.toFloat(), spec) }
-                            onChange(target)
-                            finished = true
-                            change.consume()
-                        }
-                        dragging = false
-                        break
-                    }
-                    if (!dragging && abs(change.position.x - down.position.x) > viewConfiguration.touchSlop) {
-                        dragging = true
-                    }
-                    if (dragging) {
-                        val width = size.width.coerceAtLeast(1).toFloat()
-                        state.drag = (change.position.x / width * count - 0.5f).coerceIn(0f, count - 1f)
-                        change.consume()
-                    }
-                }
-            } finally {
-                if (dragging && !finished && state.drag != null) {
-                    val start = state.value
-                    state.drag = null
-                    state.scope.launch(start = CoroutineStart.UNDISPATCHED) { state.anim.snapTo(start) }
-                    state.scope.launch {
-                        state.anim.animateTo(start.roundToInt().coerceIn(0, count - 1).toFloat(), spec)
-                    }
-                }
-            }
-        }
-    }
-    return state to gesture
-}
-
-@Composable
-private fun DockFrame(
-    height: Dp,
-    bottomInset: Dp,
-    modifier: Modifier,
-    tag: String,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    Box(
-        modifier = modifier.fillMaxWidth().padding(
-            start = 16.dp,
-            end = 16.dp,
-            bottom = maxOf(bottomInset, 10.dp),
-        ).height(height),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().fillMaxHeight().testTag("xiaxia-dock:$tag"),
-            content = content,
-        )
-    }
-}
-
-private fun DrawScope.tabCenter(index: Int, count: Int, width: Float = size.width) =
-    width * (index + 0.5f) / count
-
-@Composable
-private fun NavLabel(
-    text: String,
-    color: Color,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    fontSize: Int = 11,
-) {
-    Text(
-        text = text,
-        modifier = modifier,
-        color = color,
-        fontSize = fontSize.sp,
-        lineHeight = (fontSize + 2).sp,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-        maxLines = 1,
-        textAlign = TextAlign.Center,
-    )
-}
-
-private fun Modifier.tabSelectable(selected: Boolean, index: Int, onSelect: (Int) -> Unit): Modifier =
-    this.selectable(
-        selected = selected,
-        onClick = { onSelect(index) },
-        role = Role.Tab,
-    )
-
-// ───────────────────────────── 01 伸缩标签 ─────────────────────────────
-
-@Composable
-private fun LabelNavDock(
-    selected: Int, onSelect: (Int) -> Unit, items: List<DockTabItem>,
-    bottomInset: Dp, modifier: Modifier, dark: Boolean,
-) {
-    val n = items.size
-    val motion = rememberNavMotion(selected, n, false, onSelect, spring(0.76f, 380f)).first
-    val active = motion.value.roundToInt().coerceIn(0, n - 1)
-    val baseA = if (dark) Color(0xFF24262C) else Color(0xFFFBFAF8)
-    val baseB = if (dark) Color(0xFF17181D) else Color(0xFFF0EEEB)
-    val idle = if (dark) Color(0xFFA8ACB8) else Color(0xFF525866)
-    DockFrame(70.dp, bottomInset, modifier, "label") {
-        Box(
-            Modifier.fillMaxSize()
-                .shadow(14.dp, RoundedCornerShape(32.dp), false, ambientColor = Color.Black.copy(0.12f), spotColor = Color.Black.copy(0.16f))
-                .graphicsLayer { scaleX = 1f + 0.012f * motionDragPulse(motion); scaleY = scaleX }
-                .drawBehind {
-                    val r = CornerRadius(size.height * 0.5f)
-                    drawRoundRect(Brush.verticalGradient(listOf(baseA, baseB)), cornerRadius = r)
-                    drawRoundRect(Color.White.copy(alpha = if (dark) 0.12f else 0.76f), cornerRadius = r, style = Stroke(0.8.dp.toPx()))
-                    val slot = size.width / n
-                    val cx = (motion.value + 0.5f).coerceIn(0.5f, n - 0.5f) * slot
-                    val w = slot * 1.08f
-                    // 选中黑色标签展开，宽度随弹簧微呼吸；内部白色文字由下方 Row 提供。
-                    drawRoundRect(Color.Black.copy(alpha = 0.16f), Offset(cx - w / 2f + 2.dp.toPx(), 9.dp.toPx()), Size(w, size.height - 12.dp.toPx()), CornerRadius(30.dp.toPx()))
-                    drawRoundRect(
-                        Brush.verticalGradient(listOf(Color(0xFF34373F), Color(0xFF14161B)), startY = 0f, endY = size.height),
-                        Offset(cx - w / 2f, 5.dp.toPx()), Size(w, size.height - 10.dp.toPx()), CornerRadius(30.dp.toPx())
-                    )
-                    drawRoundRect(Color.White.copy(alpha = 0.15f), Offset(cx - w / 2f + 8.dp.toPx(), 6.3.dp.toPx()), Size(w - 16.dp.toPx(), 0.8.dp.toPx()), CornerRadius(1f))
-                },
-        ) {
-            Row(Modifier.fillMaxSize()) {
-                items.forEachIndexed { i, item ->
-                    val on = i == active
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight().tabSelectable(i == selected, i, onSelect),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (on) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Icon(item.icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                                NavLabel(item.label, Color.White, true, fontSize = 11)
-                            }
-                        } else {
-                            Icon(item.icon, null, tint = idle, modifier = Modifier.size(22.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** 真实手势中由 drag 状态提供轻压反馈；非拖动时 0。 */
-private fun motionDragPulse(motion: NavMotion): Float = if (motion.drag != null) 1f else 0f
-
-// ───────────────────────────── 02 浮岛让位 ─────────────────────────────
-
-@Composable
-private fun IslandNavDock(
-    selected: Int, onSelect: (Int) -> Unit, items: List<DockTabItem>,
-    bottomInset: Dp, modifier: Modifier,
-) {
-    val n = items.size
-    val motion = rememberNavMotion(selected, n, false, onSelect, spring(0.72f, 320f)).first
-    DockFrame(94.dp, bottomInset, modifier, "island") {
-        Box(Modifier.fillMaxSize()) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val top = 24.dp.toPx()
-                val bottom = size.height - 4.dp.toPx()
-                val r = CornerRadius(32.dp.toPx())
-                val p = motion.value.coerceIn(0f, (n - 1).toFloat())
-                val cx = tabCenterFloat(p, n)
-                // 浮动圆下方的投影 + 底座凹口；底座本身仍是完整连续曲线胶囊。
-                drawRoundRect(Color(0xFF030E0F).copy(alpha = 0.34f), Offset(0f, top + 5.dp.toPx()), Size(size.width, bottom - top), r)
-                drawRoundRect(
-                    Brush.verticalGradient(listOf(Color(0xFF3A5956), Color(0xFF1A3335), Color(0xFF102426)), startY = top, endY = bottom),
-                    Offset(0f, top), Size(size.width, bottom - top), r,
-                )
-                drawRoundRect(Color.White.copy(alpha = 0.32f), Offset(0f, top + 0.6.dp.toPx()), Size(size.width, bottom - top - 1.dp.toPx()), r, style = Stroke(0.9.dp.toPx()))
-                // 凹槽：中心椭圆压暗 + 两肩柔光，让薄荷按钮看起来从底座里让出来。
-                drawOval(Color(0xFF071C1D), Offset(cx - 34.dp.toPx(), top - 3.dp.toPx()), Size(68.dp.toPx(), 20.dp.toPx()))
-                drawOval(Color(0xFF9EFFCF).copy(alpha = 0.09f), Offset(cx - 55.dp.toPx(), top - 4.dp.toPx()), Size(110.dp.toPx(), 32.dp.toPx()), style = Stroke(2.dp.toPx()))
-                val cy = top + 7.dp.toPx()
-                val orbR = 23.dp.toPx()
-                drawCircle(Color(0xFF020B0B).copy(alpha = 0.44f), orbR + 4.dp.toPx(), Offset(cx, cy + 5.dp.toPx()))
-                drawCircle(Color(0xFF6DFFBD).copy(alpha = 0.22f), orbR + 8.dp.toPx(), Offset(cx, cy))
-                drawCircle(
-                    Brush.linearGradient(listOf(Color(0xFFE2FFF1), Color(0xFF9EFFCF), Color(0xFF51C59E)), Offset(cx - orbR, cy - orbR), Offset(cx + orbR, cy + orbR)),
-                    orbR, Offset(cx, cy),
-                )
-                drawCircle(Color(0xFFC1FEE6).copy(alpha = 0.9f), orbR, Offset(cx, cy), style = Stroke(1.2.dp.toPx()))
-            }
-            Row(Modifier.fillMaxSize()) {
-                items.forEachIndexed { i, item ->
-                    val on = i == selected
-                    Box(Modifier.weight(1f).fillMaxHeight().tabSelectable(on, i, onSelect)) {
-                        if (on) {
-                            Icon(
-                                item.icon, null, tint = Color(0xFF0A342E),
-                                modifier = Modifier.align(Alignment.Center).offset(y = (-15).dp).size(25.dp),
-                            )
-                        } else {
-                            Icon(
-                                item.icon, null, tint = Color(0xFFC4D5D1).copy(alpha = 0.86f),
-                                modifier = Modifier.align(Alignment.Center).offset(y = 10.dp).size(22.dp),
-                            )
-                        }
-                        NavLabel(
-                            item.label,
-                            if (on) Color(0xFF9EFFCF) else Color(0xFFC4D5D1).copy(alpha = 0.72f),
-                            on,
-                            Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp),
-                            fontSize = 10,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun DrawScope.tabCenterFloat(p: Float, count: Int): Float =
-    size.width * (p + 0.5f) / count
-
-// ───────────────────────────── 03 弹线落点 ─────────────────────────────
-
-@Composable
-private fun SpringNavDock(
-    selected: Int, onSelect: (Int) -> Unit, items: List<DockTabItem>,
-    bottomInset: Dp, modifier: Modifier,
-) {
-    val n = items.size
-    val (motion, drag) = rememberNavMotion(selected, n, true, onSelect, spring(0.66f, 340f))
-    val verm = Color(0xFFED4A2E)
-    DockFrame(84.dp, bottomInset, modifier, "spring") {
-        Box(Modifier.fillMaxSize().then(drag)) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val top = 10.dp.toPx()
-                val h = size.height - 16.dp.toPx()
-                val r = CornerRadius(26.dp.toPx())
-                drawRoundRect(Color(0xFF6B3B2A).copy(alpha = 0.16f), Offset(0f, top + 5.dp.toPx()), Size(size.width, h), r)
-                drawRoundRect(
-                    Brush.verticalGradient(listOf(Color(0xFFFFFAF4), Color(0xFFFFF8F2), Color(0xFFF3E4DA)), startY = top, endY = top + h),
-                    Offset(0f, top), Size(size.width, h), r,
-                )
-                drawRoundRect(Color.White.copy(alpha = 0.88f), Offset(0f, top + 0.5.dp.toPx()), Size(size.width, h - 1.dp.toPx()), r, style = Stroke(1.dp.toPx()))
-                val p = motion.value.coerceIn(0f, (n - 1).toFloat())
-                val cx = tabCenterFloat(p, n)
-                val slot = size.width / n
-                val travel = (p - selected.coerceIn(0, n - 1)).coerceIn(-1f, 1f)
-                val lift = sin(PI.toFloat() * abs(travel)).coerceAtLeast(0f) * 9.dp.toPx()
-                // 余震：拖动靠近整数吸附点时线轻微下压。
-                val settle = exp(-((abs(p - p.roundToInt()) / 0.18f).pow(2))) * 1.8.dp.toPx()
-                val cordY = 18.dp.toPx() - lift + settle
-                fun cord(x: Float): Float {
-                    val d = (x - cx) / (slot * 0.66f)
-                    return cordY + 2.9.dp.toPx() * exp(-(d * d)) * (1f - lift / (11.dp.toPx()))
-                }
-                val samples = 64
-                val path = Path()
-                for (i in 0..samples) {
-                    val x = size.width * i / samples
-                    if (i == 0) path.moveTo(x, cord(x)) else path.lineTo(x, cord(x))
-                }
-                drawPath(path, Color(0xFFE2B7A9).copy(alpha = 0.9f), style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawPath(
-                    path,
-                    Brush.horizontalGradient(listOf(Color(0x00ED4A2E), Color(0xFFED4A2E).copy(alpha = 0.66f), verm, Color(0x00ED4A2E)), startX = 0f, endX = size.width),
-                    style = Stroke(1.35.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
-                drawCircle(Color(0xFFE2B7A9), 3.dp.toPx(), Offset(8.dp.toPx(), cordY + 1.dp.toPx()))
-                drawCircle(Color(0xFFE2B7A9), 3.dp.toPx(), Offset(size.width - 8.dp.toPx(), cordY + 1.dp.toPx()))
-                val by = cord(cx) - 3.2.dp.toPx()
-                drawCircle(Color(0xFF9E2D1A).copy(alpha = 0.25f), 7.dp.toPx(), Offset(cx + 1.dp.toPx(), by + 2.5.dp.toPx()))
-                drawCircle(verm, 5.6.dp.toPx() + settle * 0.35f, Offset(cx, by))
-                drawCircle(Color(0xFFFFE6DC).copy(alpha = 0.82f), 5.6.dp.toPx() + settle * 0.35f, Offset(cx, by), style = Stroke(1.dp.toPx()))
-            }
-            Row(Modifier.fillMaxSize()) {
-                items.forEachIndexed { i, item ->
-                    val on = i == selected
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().tabSelectable(on, i, onSelect)
-                            .graphicsLayer { translationY = if (on) (-5).dp.toPx() else 0f }
-                            .padding(top = 17.dp, bottom = 5.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(item.icon, null, tint = if (on) verm else Color(0xFF2F2A28), modifier = Modifier.size(if (on) 24.dp else 22.dp))
-                        NavLabel(
-                            item.label,
-                            if (on) verm else Color(0xFF806A60).copy(alpha = 0.78f),
-                            on, fontSize = 10,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ───────────────────────────── 04 磨砂透镜 ─────────────────────────────
-
-@Composable
-private fun LensNavDock(
-    selected: Int, onSelect: (Int) -> Unit, items: List<DockTabItem>,
-    bottomInset: Dp, modifier: Modifier,
-) {
-    val n = items.size
-    val (motion, drag) = rememberNavMotion(selected, n, true, onSelect, spring(0.80f, 430f))
-    val active = motion.value.roundToInt().coerceIn(0, n - 1)
-    DockFrame(84.dp, bottomInset, modifier, "lens") {
-        Box(Modifier.fillMaxSize().then(drag)) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val top = 5.dp.toPx(); val bottom = size.height - 7.dp.toPx()
-                val r = CornerRadius(33.dp.toPx())
-                // 冷蓝底栏 + 低饱和蓝紫环境光带，来自 37-nav-lens 的蓝晕。
-                drawRoundRect(Color(0xFF010724).copy(alpha = 0.34f), Offset(0f, top + 4.dp.toPx()), Size(size.width, bottom - top), r)
-                drawRoundRect(
-                    Brush.linearGradient(listOf(Color(0xFF2C436D), Color(0xFF16294D), Color(0xFF0B1331)), Offset(0f, top), Offset(size.width, bottom)),
-                    Offset(0f, top), Size(size.width, bottom - top), r,
-                )
-                drawCircle(Brush.radialGradient(listOf(Color(0xFF579EFF).copy(alpha = 0.24f), Color.Transparent), center = Offset(size.width * 0.22f, top + 6.dp.toPx()), radius = size.width * 0.56f), size.width * 0.56f, Offset(size.width * 0.22f, top + 6.dp.toPx()))
-                drawCircle(Brush.radialGradient(listOf(Color(0xFF8977FB).copy(alpha = 0.22f), Color.Transparent), center = Offset(size.width * 0.78f, top + 28.dp.toPx()), radius = size.width * 0.38f), size.width * 0.38f, Offset(size.width * 0.78f, top + 28.dp.toPx()))
-                drawRoundRect(
-                    Brush.linearGradient(listOf(Color(0xFFEFFAFF).copy(alpha = 0.76f), Color(0xFF95A6E3).copy(alpha = 0.28f), Color(0xFFDFDDFF).copy(alpha = 0.38f), Color(0xFFCCEEFF).copy(alpha = 0.42f), Color.White.copy(alpha = 0.64f)), Offset(0f, top), Offset(size.width, bottom)),
-                    Offset(0f, top + 0.5.dp.toPx()), Size(size.width, bottom - top - 1.dp.toPx()), r, style = Stroke(1.15.dp.toPx()),
-                )
-                drawRoundRect(Color.White.copy(alpha = 0.20f), Offset(5.dp.toPx(), top + 1.7.dp.toPx()), Size(size.width - 10.dp.toPx(), 1.dp.toPx()), CornerRadius(2f))
-                // 磨砂折射透镜：蓝白径向渐变 + 柔和冷边，镜片随手指连续滑行。
-                val p = motion.value.coerceIn(0f, (n - 1).toFloat())
-                val cx = tabCenterFloat(p, n)
-                val cy = 34.dp.toPx()
-                val radius = 24.5.dp.toPx()
-                drawCircle(Color(0xFF01092A).copy(alpha = 0.30f), radius + 1.5.dp.toPx(), Offset(cx + 1.5.dp.toPx(), cy + 3.dp.toPx()))
-                drawCircle(
-                    Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0f to Color(0xFFF8FFFF), 0.34f to Color(0xFFD7EAFF), 0.68f to Color(0xFFA6C9FE),
-                            0.90f to Color(0xFFB7C8FF), 1f to Color(0xFFEFFBFF),
-                        ),
-                        center = Offset(cx - radius * 0.30f, cy - radius * 0.32f), radius = radius * 1.55f,
-                    ),
-                    radius, Offset(cx, cy),
-                )
-                drawCircle(Color.White.copy(alpha = 0.92f), radius, Offset(cx, cy), style = Stroke(1.3.dp.toPx()))
-                drawCircle(Color(0xFF6598FE).copy(alpha = 0.26f), radius + 1.5.dp.toPx(), Offset(cx, cy), style = Stroke(1.1.dp.toPx()))
-            }
-            Row(Modifier.fillMaxSize()) {
-                items.forEachIndexed { i, item ->
-                    val on = i == active
-                    val inside = on
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().tabSelectable(i == selected, i, onSelect)
-                            .padding(top = 17.dp, bottom = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(
-                            item.icon, null,
-                            tint = if (inside) Color(0xFF142D58) else Color(0xFFEFF5FF).copy(alpha = 0.88f),
-                            modifier = Modifier
-                                .size(23.dp)
-                                .graphicsLayer {
-                                    if (inside) {
-                                        scaleX = 1.30f; scaleY = 1.30f; translationY = (-9).dp.toPx()
-                                    }
-                                },
-                        )
-                        NavLabel(
-                            item.label,
-                            if (inside) Color(0xFF142D58) else Color(0xFFEFF5FF).copy(alpha = 0.72f),
-                            inside, fontSize = 10,
-                            modifier = if (inside) Modifier.graphicsLayer { translationY = (-9).dp.toPx() } else Modifier,
-                        )
-                    }
-                }
-            }
-            // 透镜最上层只画高光弧，不遮住文字图标。
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val p = motion.value.coerceIn(0f, (n - 1).toFloat())
-                val cx = tabCenterFloat(p, n)
-                val cy = 34.dp.toPx()
-                val radius = 24.5.dp.toPx()
-                drawArc(Color.White.copy(alpha = 0.72f), 202f, 64f, false, Offset(cx - radius + 4.dp.toPx(), cy - radius + 4.dp.toPx()), Size((radius - 4.dp.toPx()) * 2f, (radius - 4.dp.toPx()) * 2f), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
-                drawCircle(Color.White.copy(alpha = 0.78f), 1.5.dp.toPx(), Offset(cx - radius * 0.51f, cy - radius * 0.52f))
-            }
-        }
-    }
-}
-
-// ───────────────────────────── 05 翻面选中 ─────────────────────────────
-
-@Composable
-private fun FlipNavDock(
-    selected: Int, onSelect: (Int) -> Unit, items: List<DockTabItem>,
-    bottomInset: Dp, modifier: Modifier,
-) {
-    val n = items.size
-    val motion = rememberNavMotion(selected, n, false, onSelect, spring(0.76f, 390f)).first
-    val pNow = motion.value
-    DockFrame(84.dp, bottomInset, modifier, "flip") {
-        Box(Modifier.fillMaxSize()) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val r = CornerRadius(25.dp.toPx())
-                // 蜜蜡石外框 + 深色凹槽：瓷片在槽里对翻。
-                drawRoundRect(Color(0xFF614A2B).copy(alpha = 0.24f), Offset(0f, 11.dp.toPx()), Size(size.width, 70.dp.toPx()), r)
-                drawRoundRect(
-                    Brush.verticalGradient(listOf(Color(0xFFFBF6EA), Color(0xFFF1EBDF), Color(0xFFC9BCA3)), startY = 10.dp.toPx(), endY = 80.dp.toPx()),
-                    Offset(0f, 9.dp.toPx()), Size(size.width, 71.dp.toPx()), r,
-                )
-                drawRoundRect(Color(0xFFF9F7F1), Offset(0.5.dp.toPx(), 9.5.dp.toPx()), Size(size.width - 1.dp.toPx(), 70.dp.toPx()), r, style = Stroke(1.dp.toPx()))
-                drawRoundRect(
-                    Brush.verticalGradient(listOf(Color(0xFF34312A), Color(0xFF201D18)), startY = 15.dp.toPx(), endY = 75.dp.toPx()),
-                    Offset(5.dp.toPx(), 15.dp.toPx()), Size(size.width - 10.dp.toPx(), 59.dp.toPx()), CornerRadius(20.dp.toPx()),
-                )
-                drawRoundRect(Color(0xFF8D8273).copy(alpha = 0.5f), Offset(5.dp.toPx(), 15.dp.toPx()), Size(size.width - 10.dp.toPx(), 59.dp.toPx()), CornerRadius(20.dp.toPx()), style = Stroke(1.dp.toPx()))
-            }
-            Row(
-                Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = 18.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                items.forEachIndexed { i, item ->
-                    val w = (1f - abs(i - pNow)).coerceIn(0f, 1f)
-                    val sy = abs(cos(PI.toFloat() * w)).coerceAtLeast(0.035f)
-                    val on = w > 0.5f
-                    val tileShape = RoundedCornerShape(14.dp)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f).fillMaxHeight()
-                            .graphicsLayer {
-                                scaleY = sy
-                                // 很轻的透视让瓷片上缘先翻过去。
-                                rotationX = (w - 0.5f) * -7f
-                                cameraDistance = 10f * density
-                            }
-                            .tabSelectable(i == selected, i, onSelect)
-                            .drawBehind {
-                                val radius = CornerRadius(14.dp.toPx())
-                                val top = if (on) Color(0xFFFFE9A1) else Color(0xFFFFFDF6)
-                                val bottom = if (on) Color(0xFFF2B940) else Color(0xFFE3DED3)
-                                drawRoundRect(Brush.verticalGradient(listOf(top, bottom)), cornerRadius = radius)
-                                drawRoundRect(
-                                    if (on) Color(0xFFFFECA7) else Color.White,
-                                    cornerRadius = radius, style = Stroke(if (on) 1.05.dp.toPx() else 0.8.dp.toPx()),
-                                )
-                                // 上下斜切瓷边，翻面时随 scaleY 一起压扁。
-                                drawRoundRect(Color.White.copy(alpha = if (on) 0.46f else 0.62f), Offset(6.dp.toPx(), 1.5.dp.toPx()), Size(size.width - 12.dp.toPx(), 1.1.dp.toPx()), CornerRadius(1f))
-                                drawRoundRect(Color(0xFF8B7A5F).copy(alpha = 0.22f), Offset(5.dp.toPx(), size.height - 3.dp.toPx()), Size(size.width - 10.dp.toPx(), 1.4.dp.toPx()), CornerRadius(1f))
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (on) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Icon(item.icon, null, tint = Color(0xFF29271F), modifier = Modifier.size(22.dp))
-                                NavLabel(item.label, Color(0xFF29271F), true, fontSize = 10)
-                            }
-                        } else {
-                            Icon(item.icon, null, tint = Color(0xFF474540), modifier = Modifier.size(22.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ───────────────────────────── 06 环轨居中 ─────────────────────────────
-
-private fun cyclicOffset(value: Float, count: Int): Float {
-    val half = count / 2f
-    var v = value % count
-    if (v < -half) v += count
-    if (v > half) v -= count
-    return v
-}
-
-private fun smoothStep(edge0: Float, edge1: Float, x: Float): Float {
-    if (edge0 == edge1) return if (x < edge0) 0f else 1f
-    val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
-}
-
-@Composable
-private fun OrbitNavDock(
-    selected: Int, onSelect: (Int) -> Unit, items: List<DockTabItem>,
-    bottomInset: Dp, modifier: Modifier,
-) {
-    val n = items.size
-    val motion = rememberNavMotion(selected, n, false, onSelect, spring(0.78f, 340f)).first
-    val pRaw = motion.value
-    val active = pRaw.coerceIn(0f, (n - 1).toFloat()).roundToInt().coerceIn(0, n - 1)
-    DockFrame(98.dp, bottomInset, modifier, "orbit") {
-        Box(Modifier.fillMaxSize()) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val cx = size.width / 2f
-                val r = CornerRadius(34.dp.toPx())
-                drawRoundRect(Color.Black.copy(alpha = 0.28f), Offset(0f, 16.dp.toPx()), Size(size.width, 74.dp.toPx()), r)
-                drawRoundRect(
-                    Brush.verticalGradient(listOf(Color(0xFF302A3C), Color(0xFF2A2533), Color(0xFF110F1A)), startY = 11.dp.toPx(), endY = 86.dp.toPx()),
-                    Offset(0f, 11.dp.toPx()), Size(size.width, 74.dp.toPx()), r,
-                )
-                drawRoundRect(Color(0xFFB29CD4).copy(alpha = 0.19f), Offset(0.5.dp.toPx(), 11.5.dp.toPx()), Size(size.width - 1.dp.toPx(), 73.dp.toPx()), r, style = Stroke(1.dp.toPx()))
-                drawRoundRect(Color(0xFF101016), Offset(4.dp.toPx(), 15.dp.toPx()), Size(size.width - 8.dp.toPx(), 66.dp.toPx()), CornerRadius(30.dp.toPx()))
-                drawRoundRect(
-                    Brush.horizontalGradient(listOf(Color(0xFF101016), Color(0xFF23202D), Color(0xFF272431), Color(0xFF1E1C25), Color(0xFF101016)), startX = 4.dp.toPx(), endX = size.width - 4.dp.toPx()),
-                    Offset(4.dp.toPx(), 15.dp.toPx()), Size(size.width - 8.dp.toPx(), 66.dp.toPx()), CornerRadius(30.dp.toPx()),
-                    style = Stroke(1.1.dp.toPx()),
-                )
-                drawCircle(Brush.radialGradient(listOf(Color(0xFFAA86FF).copy(alpha = 0.19f), Color.Transparent), center = Offset(cx, 42.dp.toPx()), radius = 105.dp.toPx()), 105.dp.toPx(), Offset(cx, 42.dp.toPx()))
-                // 选中的浅紫玻璃窗永远居中；两侧入口绕环轨滑过，进入窗内时改为深墨色。
-                val winW = 77.dp.toPx()
-                val winY = 17.dp.toPx()
-                val winH = 54.dp.toPx()
-                drawRoundRect(Color(0xFF05050B).copy(alpha = 0.42f), Offset(cx - winW / 2f, winY + 7.dp.toPx()), Size(winW, winH), CornerRadius(23.dp.toPx()))
-                drawRoundRect(
-                    Brush.linearGradient(listOf(Color(0xFFF4ECFF), Color(0xFFD9C7FF), Color(0xFFC3ACFC)), Offset(cx - winW / 2f, winY), Offset(cx + winW / 2f, winY + winH)),
-                    Offset(cx - winW / 2f, winY), Size(winW, winH), CornerRadius(23.dp.toPx()),
-                )
-                drawRoundRect(Color.White.copy(alpha = 0.82f), Offset(cx - winW / 2f + .5.dp.toPx(), winY + .5.dp.toPx()), Size(winW - 1.dp.toPx(), winH - 1.dp.toPx()), CornerRadius(23.dp.toPx()), style = Stroke(1.05.dp.toPx()))
-                drawRoundRect(Color.White.copy(alpha = 0.38f), Offset(cx - winW / 2f + 9.dp.toPx(), winY + 4.dp.toPx()), Size(winW - 18.dp.toPx(), 1.1.dp.toPx()), CornerRadius(1f))
-                for (j in 0 until n) {
-                    val on = j == active
-                    val w = (if (on) 23.dp else 10.dp).toPx()
-                    val x = cx + (j - (n - 1) / 2f) * 15.dp.toPx() - w / 2f
-                    drawRoundRect(if (on) Color(0xFFD6C6FF) else Color(0xFF6F657E).copy(alpha = 0.72f), Offset(x, size.height - 9.dp.toPx()), Size(w, 3.6.dp.toPx()), CornerRadius(2.dp.toPx()))
-                }
-            }
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val density = LocalDensity.current
-                val totalWidth = constraints.maxWidth.toFloat()
-                items.forEachIndexed { i, item ->
-                    val a = cyclicOffset(i - pRaw, n)
-                    val z = abs(a)
-                    // 玻璃窗半宽约 38.5dp + 图标半径；54dp 间距让两侧邻项贴着窗外排开，不被窗体遮住。
-                    val x = totalWidth * 0.5f + a * with(density) { 54.dp.toPx() }
-                    val w = (1f - z).coerceAtLeast(0f)
-                    val inside = z < 0.48f && w > 0.52f
-                    val showLabel = z < 0.58f && inside
-                    val iconTint = if (inside) Color(0xFF2D1D49) else Color(0xFFE0DCF2)
-                    val iconSize = (24f - 2.2f * z.coerceAtMost(2f)).coerceAtLeast(18f).dp
-                    val alpha = ((1f - smoothStep(1.86f, 2.48f, z)) * (1f - 0.15f * z.coerceAtMost(2f))).coerceIn(0f, 1f)
-                    Box(
-                        modifier = Modifier
-                            .offset { androidx.compose.ui.unit.IntOffset((x - with(density) { 36.dp.toPx() }).roundToInt(), 0) }
-                            .width(72.dp).fillMaxHeight()
-                            .graphicsLayer { this.alpha = alpha }
-                            .tabSelectable(i == selected, i, onSelect),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(top = 3.dp, bottom = 6.dp),
-                        ) {
-                            Icon(item.icon, null, tint = iconTint, modifier = Modifier.size(iconSize))
-                            if (showLabel) {
-                                NavLabel(item.label, Color(0xFF2D1D49), true, fontSize = 10)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ───────────────────────────── 07 抽屉书签 ─────────────────────────────
-
-@Composable
-private fun BookmarkNavDock(
-    selected: Int, onSelect: (Int) -> Unit, items: List<DockTabItem>,
-    bottomInset: Dp, modifier: Modifier,
-) {
-    val n = items.size
-    val motion = rememberNavMotion(selected, n, false, onSelect, spring(0.70f, 320f)).first
-    val pNow = motion.value
-    val colors = listOf(Color(0xFF9FCABA), Color(0xFFECC28F), Color(0xFF97B6EB), Color(0xFFED9A86), Color(0xFFC1AAE3))
-    DockFrame(100.dp, bottomInset, modifier, "bookmark") {
-        Box(Modifier.fillMaxSize()) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val top = 18.dp.toPx()
-                val bottom = size.height - 2.dp.toPx()
-                val outerR = CornerRadius(25.dp.toPx())
-                drawRoundRect(Color(0xFF222826).copy(alpha = 0.24f), Offset(0f, top + 4.dp.toPx()), Size(size.width, bottom - top), outerR)
-                drawRoundRect(
-                    Brush.verticalGradient(listOf(Color(0xFFF4F4EE), Color(0xFFF2F2EC), Color(0xFFDBDFD8)), startY = top, endY = bottom),
-                    Offset(0f, top), Size(size.width, bottom - top), outerR,
-                )
-                drawRoundRect(Color(0xFFD7D9CE), Offset(.5.dp.toPx(), top + .5.dp.toPx()), Size(size.width - 1.dp.toPx(), bottom - top - 1.dp.toPx()), outerR, style = Stroke(1.1.dp.toPx()))
-                // 深槽：书签在里面，只抽出选中那一张。
-                drawRoundRect(Color(0xFF65675F), Offset(5.dp.toPx(), top + 4.dp.toPx()), Size(size.width - 10.dp.toPx(), bottom - top - 11.dp.toPx()), CornerRadius(20.dp.toPx()))
-                drawRoundRect(Color(0xFF222826).copy(alpha = 0.30f), Offset(5.dp.toPx(), top + 3.dp.toPx()), Size(size.width - 10.dp.toPx(), 8.dp.toPx()), CornerRadius(4.dp.toPx()))
-                val slot = size.width / n
-                for (i in items.indices) {
-                    val w = (1f - abs(i - pNow)).coerceIn(0f, 1f)
-                    val rise = 22.dp.toPx() * w
-                    val cx = slot * (i + .5f)
-                    val cardW = slot - 8.dp.toPx()
-                    val yTop = 29.dp.toPx() - rise
-                    val col = colors[i % colors.size]
-                    val r = CornerRadius(18.dp.toPx())
-                    drawRoundRect(Color.Black.copy(alpha = 0.20f), Offset(cx - cardW / 2f + 1.5.dp.toPx(), yTop + 3.dp.toPx()), Size(cardW, bottom - yTop), r)
-                    drawRoundRect(
-                        Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(col, Color.White, 0.22f), col, androidx.compose.ui.graphics.lerp(col, Color.Black, 0.17f)), startY = yTop, endY = bottom),
-                        Offset(cx - cardW / 2f, yTop), Size(cardW, bottom - yTop), r,
-                    )
-                    drawRoundRect(Color.White.copy(alpha = 0.72f), Offset(cx - cardW / 2f + .5.dp.toPx(), yTop + .5.dp.toPx()), Size(cardW - 1.dp.toPx(), bottom - yTop), r, style = Stroke(1.dp.toPx()))
-                    // 书签顶部的穿孔提手。
-                    drawOval(Color(0xFF222B34).copy(alpha = 0.24f), Offset(cx - 11.dp.toPx(), yTop + 5.5.dp.toPx()), Size(22.dp.toPx(), 4.dp.toPx()))
-                }
-                // 前景抽屉套：盖住书签下半部，只让选中的高书签露出图标与名字。
-                val sleeveTop = 54.dp.toPx()
-                drawRoundRect(Color(0xFF222826).copy(alpha = 0.20f), Offset(2.dp.toPx(), sleeveTop), Size(size.width - 4.dp.toPx(), bottom - sleeveTop), CornerRadius(21.dp.toPx()))
-                drawRoundRect(
-                    Brush.verticalGradient(listOf(Color(0xFFFCFCF7), Color(0xFFE9E9DE)), startY = sleeveTop, endY = bottom),
-                    Offset(2.dp.toPx(), sleeveTop), Size(size.width - 4.dp.toPx(), bottom - sleeveTop - 1.dp.toPx()), CornerRadius(21.dp.toPx()),
-                )
-                drawRoundRect(Color(0xFFFFFEF7), Offset(2.5.dp.toPx(), sleeveTop + .5.dp.toPx()), Size(size.width - 5.dp.toPx(), bottom - sleeveTop - 2.dp.toPx()), CornerRadius(21.dp.toPx()), style = Stroke(1.dp.toPx()))
-                val handleW = 52.dp.toPx(); val handleH = 6.dp.toPx()
-                drawRoundRect(Color(0xFFB8BAB1), Offset(size.width / 2f - handleW / 2f, bottom - 12.dp.toPx()), Size(handleW, handleH), CornerRadius(3.dp.toPx()))
-                drawRoundRect(Color(0xFF6B706A), Offset(size.width / 2f - handleW / 2f + 2.dp.toPx(), bottom - 11.dp.toPx()), Size(handleW - 4.dp.toPx(), handleH - 2.dp.toPx()), CornerRadius(2.dp.toPx()))
-            }
-            Row(Modifier.fillMaxSize()) {
-                items.forEachIndexed { i, item ->
-                    val w = (1f - abs(i - pNow)).coerceIn(0f, 1f)
-                    val vis = ((w - 0.55f) / 0.45f).coerceIn(0f, 1f)
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight().tabSelectable(i == selected, i, onSelect),
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        if (vis > 0.001f) {
-                            Column(
-                                Modifier.padding(top = 5.dp).graphicsLayer { alpha = vis; translationY = (1f - vis) * 7.dp.toPx() },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Icon(item.icon, null, tint = Color(0xFF1F2929), modifier = Modifier.size(22.dp))
-                                NavLabel(item.label, Color(0xFF1C292C), true, fontSize = 10)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ───────────────────────────── 08 聚光追踪 ─────────────────────────────
-
-@Composable
-private fun SpotlightNavDock(
-    selected: Int, onSelect: (Int) -> Unit, items: List<DockTabItem>,
-    bottomInset: Dp, modifier: Modifier,
-) {
-    val n = items.size
-    val (motion, drag) = rememberNavMotion(selected, n, true, onSelect, spring(0.78f, 380f))
-    val active = motion.value.roundToInt().coerceIn(0, n - 1)
-    DockFrame(82.dp, bottomInset, modifier, "spotlight") {
-        Box(Modifier.fillMaxSize().then(drag)) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val top = 8.dp.toPx()
-                val h = size.height - 10.dp.toPx()
-                val r = CornerRadius(28.dp.toPx())
-                drawRoundRect(Color(0xFF040406).copy(alpha = 0.42f), Offset(0f, top + 4.dp.toPx()), Size(size.width, h), r)
-                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF22242C), Color(0xFF101116)), startY = top, endY = top + h), Offset(0f, top), Size(size.width, h), r)
-                drawRoundRect(Color(0xFF4E5058).copy(alpha = 0.86f), Offset(0f, top + .4.dp.toPx()), Size(size.width, h - .8.dp.toPx()), r, style = Stroke(0.9.dp.toPx()))
-                val p = motion.value.coerceIn(0f, (n - 1).toFloat())
-                val x = tabCenterFloat(p, n)
-                // 顶灯：光斑 + 下射梯形光束 + 落点柔光。
-                drawCircle(Brush.radialGradient(listOf(Color(0xFFB7BAFF).copy(alpha = 0.52f), Color(0xFF8E9BFF).copy(alpha = 0.18f), Color.Transparent), center = Offset(x, top + 1.dp.toPx()), radius = 74.dp.toPx()), 74.dp.toPx(), Offset(x, top + 1.dp.toPx()))
-                val beam = Path().apply {
-                    moveTo(x - 15.dp.toPx(), top - 1.dp.toPx())
-                    lineTo(x + 15.dp.toPx(), top - 1.dp.toPx())
-                    lineTo(x + 37.dp.toPx(), top + h + 2.dp.toPx())
-                    lineTo(x - 37.dp.toPx(), top + h + 2.dp.toPx())
-                    close()
-                }
-                clipPath(beam) {
-                    drawPath(beam, Brush.verticalGradient(listOf(Color(0xFFA5B6FF).copy(alpha = 0.52f), Color(0xFF96A4FF).copy(alpha = 0.24f), Color(0xFF919BFF).copy(alpha = 0.09f)), startY = top, endY = top + h))
-                }
-                drawCircle(Brush.radialGradient(listOf(Color(0xFF99B1FF).copy(alpha = 0.24f), Color.Transparent), center = Offset(x, top + 37.dp.toPx()), radius = 40.dp.toPx()), 40.dp.toPx(), Offset(x, top + 37.dp.toPx()))
-                val barW = 46.dp.toPx()
-                drawRoundRect(Brush.horizontalGradient(listOf(Color(0xFFE4ECFF), Color(0xFFC4CAFF), Color(0xFFE4ECFF))), Offset(x - barW / 2f, top - 4.dp.toPx()), Size(barW, 5.dp.toPx()), CornerRadius(2.5.dp.toPx()))
-                drawRoundRect(Color(0xFFC4CAFF).copy(alpha = 0.66f), Offset(x - barW / 2f - 2.dp.toPx(), top - 3.5.dp.toPx()), Size(barW + 4.dp.toPx(), 6.dp.toPx()), CornerRadius(3.dp.toPx()), style = Stroke(1.3.dp.toPx()))
-            }
-            Row(Modifier.fillMaxSize()) {
-                items.forEachIndexed { i, item ->
-                    val on = i == active
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().tabSelectable(i == selected, i, onSelect).padding(top = 15.dp, bottom = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(item.icon, null, tint = if (on) Color(0xFFF0F3FF) else Color(0xFFA1A4B1).copy(alpha = 0.78f), modifier = Modifier.size(if (on) 24.dp else 23.dp))
-                        NavLabel(item.label, if (on) Color(0xFFC4CAFF) else Color(0xFFA1A4B1).copy(alpha = 0.66f), on, fontSize = 10)
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ───────────────────────────── 09 双岛开合 ─────────────────────────────
-
-@Composable
-private fun SplitNavDock(
-    selected: Int, onSelect: (Int) -> Unit, items: List<DockTabItem>,
-    bottomInset: Dp, modifier: Modifier,
-) {
-    val n = items.size
-    val (motion, drag) = rememberNavMotion(selected, n, true, onSelect, spring(0.72f, 340f))
-    val active = motion.value.roundToInt().coerceIn(0, n - 1)
-    DockFrame(94.dp, bottomInset, modifier, "split") {
-        BoxWithConstraints(Modifier.fillMaxSize().then(drag)) {
-            val width = constraints.maxWidth.toFloat()
-            val density = LocalDensity.current
-            val p = motion.value
-            val cxPx = width * (p + 0.5f) / n
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val top = 20.dp.toPx()
-                val bottom = size.height - 4.dp.toPx()
-                val orbR = 25.dp.toPx()
-                val gap = 5.dp.toPx()
-                val bankR = CornerRadius(30.dp.toPx())
-                val leftEnd = cxPx - orbR - gap
-                val rightStart = cxPx + orbR + gap
-                if (leftEnd > 4.dp.toPx()) {
-                    drawRoundRect(Color(0xFF5B7CB5).copy(alpha = 0.22f), Offset(0f, top + 4.dp.toPx()), Size(leftEnd, bottom - top), bankR)
-                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFF2F7FF), Color(0xFFD1E0F6)), startY = top, endY = bottom), Offset(0f, top), Size(leftEnd, bottom - top), bankR)
-                    drawRoundRect(Color.White.copy(alpha = 0.86f), Offset(.5.dp.toPx(), top + .5.dp.toPx()), Size(leftEnd - 1.dp.toPx(), bottom - top - 1.dp.toPx()), bankR, style = Stroke(1.dp.toPx()))
-                }
-                if (size.width - rightStart > 4.dp.toPx()) {
-                    drawRoundRect(Color(0xFF5B7CB5).copy(alpha = 0.22f), Offset(rightStart, top + 4.dp.toPx()), Size(size.width - rightStart, bottom - top), bankR)
-                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFF2F7FF), Color(0xFFD1E0F6)), startY = top, endY = bottom), Offset(rightStart, top), Size(size.width - rightStart, bottom - top), bankR)
-                    drawRoundRect(Color.White.copy(alpha = 0.86f), Offset(rightStart + .5.dp.toPx(), top + .5.dp.toPx()), Size(size.width - rightStart - 1.dp.toPx(), bottom - top - 1.dp.toPx()), bankR, style = Stroke(1.dp.toPx()))
-                }
-                // 浮在主按钮下方的柔蓝晕影；两个底座随蓝色圆钮移动而真实开合。
-                drawCircle(Brush.radialGradient(listOf(Color(0xFF5D9CFF).copy(alpha = 0.24f), Color.Transparent), center = Offset(cxPx, top + 7.dp.toPx()), radius = orbR * 1.75f), orbR * 1.75f, Offset(cxPx, top + 7.dp.toPx()))
-                val cy = 31.dp.toPx()
-                drawCircle(Color(0xFF244DA2).copy(alpha = 0.32f), orbR + 2.dp.toPx(), Offset(cxPx, cy + 7.dp.toPx()))
-                drawCircle(
-                    Brush.linearGradient(listOf(Color(0xFF6AA6FF), Color(0xFF2F6FE8), Color(0xFF235DE1), Color(0xFF2640B6)), Offset(cxPx - orbR, cy - orbR), Offset(cxPx + orbR, cy + orbR)),
-                    orbR, Offset(cxPx, cy),
-                )
-                drawCircle(Color(0xFF5389FB), orbR, Offset(cxPx, cy), style = Stroke(1.25.dp.toPx()))
-                drawArc(Color(0xFF9DC2FF).copy(alpha = 0.76f), 196f, 68f, false, Offset(cxPx - orbR + 4.2.dp.toPx(), cy - orbR + 4.2.dp.toPx()), Size((orbR - 4.2.dp.toPx()) * 2f, (orbR - 4.2.dp.toPx()) * 2f), style = Stroke(1.7.dp.toPx(), cap = StrokeCap.Round))
-                drawCircle(Color.White.copy(alpha = 0.46f), 1.7.dp.toPx(), Offset(cxPx - orbR * 0.44f, cy - orbR * 0.48f))
-            }
-            Row(Modifier.fillMaxSize()) {
-                items.forEachIndexed { i, item ->
-                    val on = i == active
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight().tabSelectable(i == selected, i, onSelect).padding(top = 25.dp, bottom = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (!on) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(item.icon, null, tint = Color(0xFF293757), modifier = Modifier.size(22.dp))
-                                NavLabel(item.label, Color(0xFF293757).copy(alpha = 0.88f), false, fontSize = 10)
-                            }
-                        }
-                    }
-                }
-            }
-            // 蓝色圆钮的白色图标 + 名字；滑行中途略收窄，像绕竖轴翻过一道高光。
-            val frac = abs(p - active)
-            val sx = 0.58f + 0.42f * abs(cos(PI.toFloat() * frac.coerceIn(0f, 1f)))
-            Box(
-                modifier = Modifier
-                    .offset { androidx.compose.ui.unit.IntOffset((cxPx - with(density) { 24.dp.toPx() }).roundToInt(), with(density) { 5.dp.toPx() }.roundToInt()) }
-                    .size(width = 48.dp, height = 52.dp)
-                    .graphicsLayer { scaleX = sx }
-                    .tabSelectable(true, active, onSelect),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Icon(items[active].icon, null, tint = Color.White, modifier = Modifier.size(23.dp))
-                    NavLabel(items[active].label, Color.White, true, fontSize = 10)
-                }
-            }
-        }
-    }
-}
-
-// ───────────────────────────── 10 墨滴相连 ─────────────────────────────
-
-@Composable
-private fun InkNavDock(
-    selected: Int, onSelect: (Int) -> Unit, items: List<DockTabItem>,
-    bottomInset: Dp, modifier: Modifier,
-) {
-    val n = items.size
-    val (motion, drag) = rememberNavMotion(selected, n, true, onSelect, spring(0.78f, 340f))
-    var anchor by remember { mutableStateOf(selected) }
-    var target by remember { mutableStateOf(selected) }
-    LaunchedEffect(selected) {
-        if (selected != target) {
-            anchor = target
-            target = selected
-        }
-    }
-    val active = motion.value.roundToInt().coerceIn(0, n - 1)
-    DockFrame(78.dp, bottomInset, modifier, "ink") {
-        Box(Modifier.fillMaxSize().then(drag)) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val top = 6.dp.toPx()
-                val h = size.height - 12.dp.toPx()
-                val r = CornerRadius(h * 0.5f)
-                drawRoundRect(Color(0xFF948A78).copy(alpha = 0.20f), Offset(0f, top + 4.dp.toPx()), Size(size.width, h), r)
-                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFBFAF7), Color(0xFFFAF9F6), Color(0xFFECEAE6)), startY = top, endY = top + h), Offset(0f, top), Size(size.width, h), r)
-                drawRoundRect(Color.White, Offset(.5.dp.toPx(), top + .5.dp.toPx()), Size(size.width - 1.dp.toPx(), h - 1.dp.toPx()), r, style = Stroke(1.1.dp.toPx()))
-                val p = motion.value.coerceIn(0f, (n - 1).toFloat())
-                val fromX = tabCenterFloat(anchor.toFloat(), n)
-                val toX = tabCenterFloat(p, n)
-                val lo = min(fromX, toX); val hi = max(fromX, toX)
-                val dist = hi - lo
-                val cy = size.height * 0.5f + 1.dp.toPx()
-                val rad = 24.5.dp.toPx()
-                val inkBrush = Brush.verticalGradient(listOf(Color(0xFF383A3E), Color(0xFF24262A), Color(0xFF0B0C0F)), startY = cy - rad, endY = cy + rad)
-                if (dist < 1.5f) {
-                    drawCircle(Color(0xFF2A241D).copy(alpha = 0.18f), rad, Offset(toX + .8.dp.toPx(), cy + 3.dp.toPx()))
-                    drawCircle(inkBrush, rad, Offset(toX, cy))
-                    drawCircle(Color.White.copy(alpha = 0.16f), rad, Offset(toX, cy), style = Stroke(0.9.dp.toPx()))
-                } else {
-                    // 两端圆头 + 中间随距离收窄的液桥，等效于原片墨滴的拉长与收圆。
-                    val neck = 2f * rad * (0.20f + 0.80f * exp(-((dist / (rad * 3.4f)).pow(2))))
-                    drawRoundRect(Color(0xFF2A241D).copy(alpha = 0.15f), Offset(lo, cy - neck / 2f + 3.dp.toPx()), Size(dist, neck), CornerRadius(neck / 2f))
-                    drawRoundRect(inkBrush, Offset(lo, cy - neck / 2f), Size(dist, neck), CornerRadius(neck / 2f))
-                    drawCircle(Color(0xFF2A241D).copy(alpha = 0.18f), rad * 0.93f, Offset(fromX + .8.dp.toPx(), cy + 3.dp.toPx()))
-                    drawCircle(Brush.verticalGradient(listOf(Color(0xFF383A3E), Color(0xFF202226), Color(0xFF0B0C0F)), startY = cy - rad, endY = cy + rad), rad * if (fromX < toX) 0.90f else 0.98f, Offset(fromX, cy))
-                    drawCircle(inkBrush, rad, Offset(toX, cy))
-                    drawCircle(Color.White.copy(alpha = 0.16f), rad, Offset(toX, cy), style = Stroke(0.9.dp.toPx()))
-                }
-            }
-            Row(Modifier.fillMaxSize()) {
-                items.forEachIndexed { i, item ->
-                    val on = i == active
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().tabSelectable(i == selected, i, onSelect).padding(top = 6.dp, bottom = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(item.icon, null, tint = if (on) Color.White else Color(0xFF282A2E), modifier = Modifier.size(if (on) 23.dp else 22.dp))
-                        NavLabel(item.label, if (on) Color.White else Color(0xFF282A2E).copy(alpha = 0.9f), on, fontSize = 10)
-                    }
-                }
-            }
-        }
+        "geo" -> GeoNavDock(selected, onSelect, items, bottomInset, modifier)
+        "ice" -> IceTabsNavDock(selected, onSelect, items, bottomInset, modifier)
+        "mono" -> MonoNavDock(selected, onSelect, items, bottomInset, modifier)
+        "neumorph" -> NeumorphNavDock(selected, onSelect, items, bottomInset, modifier)
+        "keycap" -> KeycapNavDock(selected, onSelect, items, bottomInset, modifier)
+        "morph" -> MorphNavDock(selected, onSelect, items, bottomInset, modifier)
+        "fan" -> FanNavDock(selected, onSelect, items, bottomInset, modifier)
+        "deck" -> DeckNavDock(selected, onSelect, items, bottomInset, modifier)
+        "drawer" -> DrawerNavDock(selected, onSelect, items, bottomInset, modifier)
+        "bead" -> BeadNavDock(selected, onSelect, items, bottomInset, modifier)
     }
 }

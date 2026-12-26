@@ -27,6 +27,16 @@ internal object XiaxiaNavCatalog {
         XiaxiaNavEntry("spotlight", "聚光追踪", "横拖光束依次照亮深色底栏里的入口"),
         XiaxiaNavEntry("split", "双岛开合", "横拖蓝色主按钮，两侧底座分开再合拢"),
         XiaxiaNavEntry("ink", "墨滴相连", "黑色墨滴横拖拉长，再收圆落在新入口"),
+        XiaxiaNavEntry("geo", "几何三键", "梅紫壳里的青柠胶囊滑到选中的一键，按下键面会下沉"),
+        XiaxiaNavEntry("ice", "冰晶分段", "磨砂轨道上的高光块滑到选中的那一段"),
+        XiaxiaNavEntry("mono", "下划线", "一条细下划线滑向选中的入口，其余只有明暗变化"),
+        XiaxiaNavEntry("neumorph", "实体键", "哑光底的实体键帽，选中的一枚按下去凹陷"),
+        XiaxiaNavEntry("keycap", "键帽按压", "选中的键帽下沉进槽底，换项时旧键弹回"),
+        XiaxiaNavEntry("morph", "形变指示", "指示块滑行时圆角在胶囊与方糖之间变形"),
+        XiaxiaNavEntry("fan", "扇形展开", "点圆钮展开四个入口，沿弧线散开，选完收拢"),
+        XiaxiaNavEntry("deck", "叠卡", "四张卡片叠成一摞，点哪张抽到最前"),
+        XiaxiaNavEntry("drawer", "上拉抽屉", "底部小把手，点开抽屉上滑出四格"),
+        XiaxiaNavEntry("bead", "磁吸珠", "轨道上的珠子跟手滑，靠近槽位被吸住，松手弹进最近的槽"),
     )
     val ids: List<String> = listOf(DEFAULT_ID) + entries.map { it.id }
     fun label(id: String): String = entries.firstOrNull { it.id == id }?.name ?: "原版液态底栏"
