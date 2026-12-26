@@ -2,6 +2,9 @@ package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,6 +83,9 @@ fun GlassEffectContent(onBack: () -> Unit) {
             SettingsSection(title = "效果预览", searchKey = "液态玻璃效果", content = {
                 GlassEffectPreview(previewState)
             })
+            SettingsSection(title = "底部导航栏", searchKey = "底部导航栏", content = {
+                DockStylePicker(previewState, applyGlass)
+            })
             SettingsSection(title = "反光与材质", searchKey = "液态玻璃反光与材质", content = {
                 ReflectionSettingsRow(previewState, applyGlass)
                 SettingsRowDivider()
@@ -152,6 +158,63 @@ fun GlassEffectContent(onBack: () -> Unit) {
             })
             SettingsNote("只改设置中心的液态玻璃效果（Kyant Backdrop），键盘皮肤仍在「主题与外观」里设置。拖动即时预览，松手保存；色散固定关闭，避免彩色毛边。折射透镜需 Android 13 及以上，较低版本自动使用模糊与高光。")
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DockStylePicker(
+    configState: State<BackdropGlassConfig>,
+    apply: (BackdropGlassConfig, Boolean) -> Unit,
+) {
+    val tokens = LocalSettingsTokens.current
+    val selected by remember(configState) { derivedStateOf { configState.value.dockStyle } }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+        M3Text(
+            text = "保留原版 FlClash 液态底栏，另增夏夏动效库的 10 种底部导航；点选立即切换首页底栏。",
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            XiaxiaNavCatalog.ids.forEach { id ->
+                val on = id == selected
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (on) MaterialTheme.colorScheme.primary else tokens.secondaryContainer)
+                        .clickable(enabled = true) { apply(configState.value.copy(dockStyle = id), true) }
+                        .testTag("dock-style:$id")
+                        .padding(horizontal = 13.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    M3Text(
+                        text = XiaxiaNavCatalog.label(id),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (on) MaterialTheme.colorScheme.onPrimary else tokens.onSecondaryContainer,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        val selectedEntry = XiaxiaNavCatalog.entries.firstOrNull { it.id == selected }
+        Spacer(Modifier.height(9.dp))
+        M3Text(
+            text = selectedEntry?.let { "${it.name}：${it.hint}" } ?: "原版液态底栏：静止常驻镜片，按压与拖动跟随手指。",
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(6.dp))
+        M3Text(
+            text = "导航栏灵感与动效来源：夏夏的 AI 灵感开源动效库 · ${XiaxiaNavCatalog.PROJECT_NAME}（作者 ${XiaxiaNavCatalog.AUTHOR}，MIT）。Android 端为 Compose 原生移植。",
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.onSurfaceVariant.copy(alpha = 0.82f),
+        )
     }
 }
 

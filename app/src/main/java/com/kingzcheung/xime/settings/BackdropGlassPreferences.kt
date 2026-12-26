@@ -20,6 +20,8 @@ data class BackdropGlassConfig(
     val blurPercent: Int = 100,
     val refractionPercent: Int = 60,
     val highlightPercent: Int = 100,
+    /** 底部导航外观：flclash 原版，或 xiaxia-nav 10 款原生移植 id；与玻璃参数一起持久化/备份。 */
+    val dockStyle: String = "flclash",
 ) {
     val isDefault: Boolean get() = this == DEFAULT
 
@@ -29,6 +31,7 @@ data class BackdropGlassConfig(
         blurPercent = blurPercent.coerceIn(BLUR_RANGE.first, BLUR_RANGE.last),
         refractionPercent = refractionPercent.coerceIn(REFRACTION_RANGE.first, REFRACTION_RANGE.last),
         highlightPercent = highlightPercent.coerceIn(HIGHLIGHT_RANGE.first, HIGHLIGHT_RANGE.last),
+        dockStyle = com.kingzcheung.xime.ui.settings.XiaxiaNavCatalog.sanitize(dockStyle),
     )
 
     companion object {
@@ -52,6 +55,7 @@ object BackdropGlassPreferences {
     private const val KEY_BLUR = "backdrop_glass_blur"
     private const val KEY_REFRACTION = "backdrop_glass_refraction"
     private const val KEY_HIGHLIGHT = "backdrop_glass_highlight"
+    private const val KEY_DOCK_STYLE = "backdrop_glass_dock_style"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -67,6 +71,9 @@ object BackdropGlassPreferences {
             blurPercent = int(KEY_BLUR, 100, BackdropGlassConfig.BLUR_RANGE),
             refractionPercent = int(KEY_REFRACTION, 60, BackdropGlassConfig.REFRACTION_RANGE),
             highlightPercent = int(KEY_HIGHLIGHT, 100, BackdropGlassConfig.HIGHLIGHT_RANGE),
+            dockStyle = com.kingzcheung.xime.ui.settings.XiaxiaNavCatalog.sanitize(
+                p.getString(KEY_DOCK_STYLE, null)
+            ),
         ).sanitized()
     }
 
@@ -78,6 +85,7 @@ object BackdropGlassPreferences {
             .putInt(KEY_BLUR, safe.blurPercent)
             .putInt(KEY_REFRACTION, safe.refractionPercent)
             .putInt(KEY_HIGHLIGHT, safe.highlightPercent)
+            .putString(KEY_DOCK_STYLE, safe.dockStyle)
             .apply()
     }
 }
