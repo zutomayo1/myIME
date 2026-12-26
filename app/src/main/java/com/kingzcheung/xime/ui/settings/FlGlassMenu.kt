@@ -94,6 +94,8 @@ fun DropdownMenu(
     }
     // 文字不跟玻璃轮廓一起被硬切：等主体轮廓基本成形后再淡入并轻轻上移，避免入场中段出现半截字。
     val contentAlpha = if (motion) ((appearNow - 0.58f) / 0.34f).coerceIn(0f, 1f) else 1f
+    // 设置根页面捕获到的真实内容；跨 Window 对齐失败或未挂载时自动用主题渐变。
+    val realPopupBackdrop = rememberFlGlassOverlayBackdrop(LocalFlGlassOverlayCapture.current, visible)
     val animated = modifier
         // FlClash LiquidGlassRim.menu：外层加光而非白膜，随液滴长成同步渐强。
         .flClashRimShine(
@@ -117,6 +119,7 @@ fun DropdownMenu(
             corner = 18.dp,
             floating = true,
             tintAlphaBoost = 1.05f,
+            backdropOverride = realPopupBackdrop,
         )
     androidx.compose.material3.DropdownMenu(
         expanded = true,

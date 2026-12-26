@@ -96,12 +96,14 @@ fun SettingsScreen(
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalSettingsJump provides jump) {
     com.kingzcheung.xime.ui.settings.theme.SettingsStyleHost(dark = com.kingzcheung.xime.settings.FrostedGlassPreferences.isDark(context)) {
+    val overlayCapture = rememberFlGlassOverlayCapture()
+    androidx.compose.runtime.CompositionLocalProvider(LocalFlGlassOverlayCapture provides overlayCapture) {
     NavHost(
         navController = navController,
         startDestination = startDestination,
         modifier = Modifier.menuSwipeBack(entry, if (back != null && entry != null && entry?.destination?.route != SettingsRoutes.Main) {
             { if (back.hasEnabledCallbacks()) back.onBackPressed() }
-        } else null),
+        } else null).then(overlayCapture?.sourceModifier ?: Modifier),
         enterTransition = { if (motion) SettingsPageMotion.enter else EnterTransition.None },
         exitTransition = { if (motion) SettingsPageMotion.exit else ExitTransition.None },
         popEnterTransition = { if (motion) SettingsPageMotion.popEnter else EnterTransition.None },
@@ -470,6 +472,7 @@ fun SettingsScreen(
         composable(SettingsRoutes.ReleaseNotes) {
             ReleaseNotesContent(onBack = { navController.popBackStack() })
         }
+    }
     }
     }
     }

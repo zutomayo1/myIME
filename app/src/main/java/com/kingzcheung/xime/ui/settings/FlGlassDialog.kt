@@ -123,6 +123,7 @@ fun AlertDialog(
         alpha = contentAlpha
         translationY = (1f - contentAlpha) * 6.dp.toPx()
     }
+    val realPopupBackdrop = rememberFlGlassOverlayBackdrop(LocalFlGlassOverlayCapture.current, true)
     val glassModifier = Modifier
         .onSizeChanged { size = it }
         .graphicsLayer {
@@ -183,6 +184,7 @@ fun AlertDialog(
             floating = true,
             // 稍厚一点的玻璃覆色，避免透明到把弹窗背后的按钮字影读成玻璃边缘接缝。
             tintAlphaBoost = 1.18f,
+            backdropOverride = realPopupBackdrop,
         )
 
     androidx.compose.material3.AlertDialog(
