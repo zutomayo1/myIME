@@ -48,6 +48,15 @@ internal fun liquidGlassAmount(lift: Float): Float {
 }
 
 /**
+ * 选中项静止时也保持一小份液态玻璃的折射/受光（[restAmount]），按下后再连续升到满抬起量。
+ * 不再从一块纯色底片硬切到液态镜片；静止与按下共用同一支 AGSL、同一轮廓和同一主色副本。
+ */
+internal fun liquidPresentationAmount(lift: Float, restAmount: Float): Float {
+    val rest = if (restAmount.isFinite()) restAmount.coerceIn(0f, 1f) else 0f
+    return rest + (1f - rest) * liquidGlassAmount(lift)
+}
+
+/**
  * API 33+ 的原生 FlClash 玻璃镜片。同一支 AGSL 同时承载：
  *  - 抬起的 `GlassLens`（负深度，向外取景，6.5dp 色散、rim、hairline）；
  *  - 选中项覆盖层的 `LensContent`（正深度 14dp、bevel 11.2dp、3.6dp 色散，超级采样底图透明通道）。
@@ -76,6 +85,8 @@ internal class FlLiquidGlassShaderHost {
         density: Float,
         dark: Boolean,
         lift: Float,
+        /** 静止时保留的液态量；底栏默认非零，其它只做抬起的调用保持 0。 */
+        restAmount: Float = 0f,
         dispersionScale: Float = 1f,
         refractionDp: Float = -4.3f,
         bevelDp: Float = 5.5f,
@@ -112,7 +123,7 @@ internal class FlLiquidGlassShaderHost {
                     drawLayer(barLayer)
                 }
             }
-            val amount = liquidGlassAmount(lift)
+            val amount = liquidPresentationAmount(lift, restAmount)
             val refractionPx = refractionDp * amount * density
             val brightness = 1f + ((if (dark) darkBrightness else 1f) - 1f) * amount
             shader.setFloatUniform("layerSize", layerW.toFloat(), layerH.toFloat())

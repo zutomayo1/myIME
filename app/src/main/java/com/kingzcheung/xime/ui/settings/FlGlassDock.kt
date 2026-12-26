@@ -147,6 +147,12 @@ private const val LENS_CONTENT_DISPERSION_DP = 0f
 private const val PRESSED_LENS_DROP_DP = 1.25f
 
 /**
+ * 静止选中项也呈现液态玻璃：保留 42% 的折射/受光/主色放大作为常驻液态基线，
+ * 按下时从该基线连续升到 100%，不再显示一块纯色 secondary 底片。
+ */
+private const val REST_LIQUID_AMOUNT = 0.42f
+
+/**
  * 上游 _hoverSpring(260ms, bounce .18)、_fadeSpring(200ms, bounce 0)、
  * _settleSpring(500ms, bounce .32) 换算成的质量 1 弹簧参数。
  */
@@ -303,14 +309,7 @@ internal fun FlGlassDock(
     val haptic = LocalHapticFeedback.current
     val bottomMargin = maxOf(21.dp, bottomInset)
     val shape = RoundedCornerShape(31.dp)
-    // FlClash `_Lens` 静止底片：secondary 的 HCT tone，暗色 4 / 浅色 90，alpha .85；随 lift 淡出。
-    // 旧 Backdrop 透镜那种暖白反光和折射不是上游静止态。
-    val restPlatter = remember(colors.secondary, tokens.dark) {
-        val secondary = Hct.fromInt(colors.secondary.toArgb())
-        Color(
-            Hct.from(secondary.hue, secondary.chroma, if (tokens.dark) 4.0 else 90.0).toInt()
-        ).copy(alpha = 0.85f)
-    }
+    // 用户最新手感：静止选中项也保持液态玻璃；原 FlClash `_Lens` 纯色底片不再绘制。
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentSelected by rememberUpdatedState(safeSelected)
     var barWidth by remember { mutableIntStateOf(0) }
@@ -550,9 +549,6 @@ internal fun FlGlassDock(
     }
     val useAgsLens = capturedLensBackdrop != null && liquidGlassHost != null && lensContentHost != null
     val useAgsPill = useAgsLens && pillHost != null && capturedLensPage != null
-    // 上游 `_lifted = _lift.value > 0`：一抬起就出现 LensContent + GlassLens，静止才回到选中底片。
-    // derivedStateOf 只在跨过阈值时改变绘制分支，不随弹簧每帧重组整个底栏。
-    val lensRaised by remember { derivedStateOf { lift.value > 0.02f } }
     val staticGlassLayer = rememberGraphicsLayer()
     val pillSharpLayer = rememberGraphicsLayer()
     val pillBlurLayer = rememberGraphicsLayer()
@@ -621,12 +617,12 @@ internal fun FlGlassDock(
                     // FlClash `_GlassLens` -> LensGlass(shadow: blur 5dp、offset (0, 8dp)、
                     // color shadow alpha light .055 / dark .055*3；只在抬起时按 seen(lift) 出现)。
                     // 阴影画在子树之前、镜片之外；随后不透明的 AGSL 镜片会盖住内部，只留下外投影。
-                    if (useAgsLens && lensRaised) {
+                    if (useAgsLens) {
                         val fullW = barWidth.toFloat().takeIf { it > 0f }
                             ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
                         val fullH = barHeight.toFloat().takeIf { it > 0f }
                             ?: with(density) { 62.dp.toPx() }
-                        val amount = liquidGlassAmount(lift.value)
+                        val amount = liquidPresentationAmount(lift.value, REST_LIQUID_AMOUNT)
                         val g = dockLensGeometry(
                             barWidth = fullW,
                             barHeight = fullH,
@@ -856,10 +852,10 @@ internal fun FlGlassDock(
                     }
                     // 外栏（或失败时的旧 Backdrop）已在子树之前画好；现在让 platter/hover/图标等叠上去。
                     drawContent()
-                    if (useAgsLens && lensRaised && host != null && contentHost != null) {
+                    if (useAgsLens && host != null && contentHost != null) {
                         val fullW = barWidth.toFloat().takeIf { it > 0f } ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
                         val fullH = barHeight.toFloat().takeIf { it > 0f } ?: with(density) { 62.dp.toPx() }
-                        val amount = liquidGlassAmount(lift.value)
+                        val amount = liquidPresentationAmount(lift.value, REST_LIQUID_AMOUNT)
                         val g = dockLensGeometry(
                             barWidth = fullW,
                             barHeight = fullH,
@@ -883,6 +879,7 @@ internal fun FlGlassDock(
                             density = density.density,
                             dark = tokens.dark,
                             lift = lift.value,
+                            restAmount = REST_LIQUID_AMOUNT,
                             dispersionDp = LENS_DISPERSION_DP,
                         )
                         if (placement != null) {
@@ -892,6 +889,13 @@ internal fun FlGlassDock(
                         }
                         // 第二块镜片：只读透明底的 116% 主色字形层，正深度 14dp / bevel 11.2dp /
                         // 色散 3.6dp，dark brightness 1.33，rim=hairline=endShade=0（LiquidGlassStyle.lensContent）。
+                        // 主色已按 1.33 预除；静止基线小于 1 时把传入的暗色系数反向补偿，
+                        // 让 host 计算出的最终 brightness 恒为 1.33，选中字形在静止与按下都回到 Zuto 原主色。
+                        val contentDarkBrightness = if (tokens.dark) {
+                            1f + 0.33f / amount.coerceAtLeast(0.01f)
+                        } else {
+                            1f
+                        }
                         val contentPlacement = contentHost.compose(
                             lensLayer = contentLensLayer,
                             barLayer = tintedItemsLayer,
@@ -899,6 +903,7 @@ internal fun FlGlassDock(
                             density = density.density,
                             dark = tokens.dark,
                             lift = lift.value,
+                            restAmount = REST_LIQUID_AMOUNT,
                             refractionDp = 14f,
                             bevelDp = 11.2f,
                             dispersionDp = LENS_CONTENT_DISPERSION_DP,
@@ -906,7 +911,7 @@ internal fun FlGlassDock(
                             rimWidthDp = 1.1f,
                             hairlineShare = 0f,
                             endShade = 0f,
-                            darkBrightness = 1.33f,
+                            darkBrightness = contentDarkBrightness,
                             saturation = 1f,
                             rimBlurDp = 2.5f,
                             ground = floatArrayOf(tokens.nav.red, tokens.nav.green, tokens.nav.blue),
@@ -963,7 +968,7 @@ internal fun FlGlassDock(
                                     source.drawContent()
                                 }
                             }
-                        } else if (useAgsLens && lensRaised) {
+                        } else if (useAgsLens) {
                             // 无原始页面捕获时：旧 Backdrop 录进 GlassLens 的输入兜底。
                             val source = this
                             staticGlassLayer.record(size.toIntSize()) { source.drawContent() }
@@ -1029,33 +1034,7 @@ internal fun FlGlassDock(
                     Path().apply { addRoundRect(RoundRect(mainRect, CornerRadius(lensHeight / 2f))) }
                 }
             }
-            if (useAgsLens) {
-                // FlClash `_Lens`（glass 分支）：secondary-tone 胶囊底片，alpha .85 * (1 - lift)。
-                // 它位于 GlassLens 之下，随抬起淡出；此前 Zuto 用旧 Backdrop 透镜充当静止态，带暖色反光。
-                val fullW = barWidth.toFloat().takeIf { it > 0f }
-                    ?: with(density) { DOCK_FALLBACK_WIDTH.dp.toPx() }
-                val fullH = barHeight.toFloat().takeIf { it > 0f }
-                    ?: with(density) { 62.dp.toPx() }
-                val lensPx = movingLensRect(fullW, fullH)
-                val platterLeft = with(density) { lensPx.left.toDp() }
-                val platterTop = with(density) { lensPx.top.toDp() }
-                val platterWidth = with(density) { lensPx.width.toDp() }
-                val platterHeight = with(density) { lensPx.height.toDp() }
-                Box(
-                    modifier = Modifier
-                        .offset(x = platterLeft, y = platterTop)
-                        .size(width = platterWidth, height = platterHeight)
-                        .drawBehind {
-                            val alpha = restPlatter.alpha * (1f - liquidGlassAmount(lift.value))
-                            if (alpha > 0.002f) {
-                                drawRoundRect(
-                                    color = restPlatter.copy(alpha = alpha),
-                                    cornerRadius = CornerRadius(size.height / 2f),
-                                )
-                            }
-                        }
-                )
-            }
+            // 静止选中项不再绘制 FlClash `_Lens` 纯色底片：由父节点常驻的 AGSL 液态镜片负责。
             // FlClash `_HoverHighlight`：悬停项上方的 onSurface 8% 胶囊，宽度取静止 lensAt，
             // 位置取 hover 弹簧的 `_leanAt`（向指针倾 20%）；透明度走独立 fade spring。
             // 在图标与抬起的透镜之下绘制，所以只作为玻璃下方的柔和高亮，不盖文字。
@@ -1301,18 +1280,16 @@ internal fun FlGlassDock(
                     }
             )
             }
-            // 3) 正常图标 + 文字（原色，不放大）。AGSL 抬起时只录进 normalItemsLayer，
+            // 3) 正常图标 + 文字（原色，不放大）。AGSL 路径始终只录进 normalItemsLayer，
             // 父节点会把它裁到透镜外；透镜内的副本由下一层负责。非 AGSL 回退仍保留旧的 proximity 放大。
             Row(
                 modifier = Modifier
                     .drawWithContent {
-                        if (useAgsLens && (lensRaised || useAgsPill)) {
+                        if (useAgsLens) {
                             val source = this
                             try {
                                 normalItemsLayer.record(size.toIntSize()) { source.drawContent() }
-                                // 静止但有外栏 AGSL 时，父节点已在 drawBehind 画完 pill；
-                                // 这里立刻把正常图标画在 pill 之上。抬起时由父节点统一排序。
-                                if (!lensRaised) drawLayer(normalItemsLayer)
+                                // 始终由父节点在液态镜片之前统一叠回，避免静止与按下走两套排序。
                             } catch (_: Throwable) {
                                 // 录制失败不黑屏：直接画原图标，父节点仍会画玻璃与透镜。
                                 source.drawContent()
@@ -1378,7 +1355,7 @@ internal fun FlGlassDock(
             Row(
                 modifier = Modifier
                     .drawWithContent {
-                        if (useAgsLens && lensRaised) {
+                        if (useAgsLens) {
                             val source = this
                             try {
                                 tintedItemsLayer.record(size.toIntSize()) { source.drawContent() }
@@ -1398,7 +1375,7 @@ internal fun FlGlassDock(
                             .weight(1f)
                             .fillMaxHeight()
                             .graphicsLayer {
-                                val s = 1f + 0.16f * liquidGlassAmount(lift.value)
+                                val s = 1f + 0.16f * liquidPresentationAmount(lift.value, REST_LIQUID_AMOUNT)
                                 scaleX = s
                                 scaleY = s
                                 // FlClash `_RenderLensTint._motion` 的 hover parallax：

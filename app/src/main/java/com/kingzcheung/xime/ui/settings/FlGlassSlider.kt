@@ -326,6 +326,13 @@ internal fun FlGlassSlider(
         val thumbW = 24.dp + 6.dp * pressNow + 9.dp * stretch
         val thumbH = 24.dp + 4.dp * pressNow - 6.dp * stretch
         val thumbFill = lerp(accent, Color.White, 0.12f + 0.30f * pressNow)
+        // BoxWithConstraints 使用 CenterStart：竖直方向已经居中。这里只叠加按压缩放后的轻微上浮，
+        // 不能再加原来的 (44dp - thumbH)/2，否则滑块会整体沉到轨道下方并碰到胶囊下沿。
+        // 水平方向把滑块圆心限制在胶囊内，按压/拉伸时也不会在最右或最左端被圆角裁掉。
+        val thumbHalf = thumbW / 2f
+        val minCenter = thumbHalf + 2.dp
+        val maxCenter = (maxWidth - thumbHalf - 2.dp).coerceAtLeast(minCenter)
+        val thumbCenterX = (thumbCenterDp + lag.dp * 6f).coerceIn(minCenter, maxCenter)
 
         // 1) 液态轨道：变粗的槽、选中填充、刻度点与跟随指尖/滑块的高光。
         Canvas(Modifier.matchParentSize()) {
@@ -390,8 +397,8 @@ internal fun FlGlassSlider(
         Box(
             modifier = Modifier
                 .offset(
-                    x = thumbCenterDp - thumbW / 2f + lag.dp * 6f,
-                    y = (44.dp - thumbH) / 2f - 1.2.dp * pressNow,
+                    x = thumbCenterX - thumbHalf,
+                    y = -1.2.dp * pressNow,
                 )
                 .size(width = thumbW, height = thumbH)
                 .shadow(
