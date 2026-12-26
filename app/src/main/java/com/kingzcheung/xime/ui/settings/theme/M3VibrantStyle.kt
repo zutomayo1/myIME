@@ -63,6 +63,7 @@ import com.kingzcheung.xime.ui.i18n.Text
 import com.kingzcheung.xime.ui.settings.BackdropGlassKind
 import com.kingzcheung.xime.ui.settings.backdropGlass
 import com.kingzcheung.xime.ui.settings.flClashRegularRim
+import com.kingzcheung.xime.ui.settings.rememberFlClashRegularTint
 
 /**
  * 流光色板：暖中性玻璃（象牙白／石墨）配低饱和焦糖强调色，不再使用会染蓝整套玻璃的冷蓝基底。
@@ -288,11 +289,12 @@ internal class M3VibrantStyle : M3StyleBase() {
         content: @Composable ColumnScope.() -> Unit,
     ) {
         val tokens = LocalSettingsTokens.current
+        val regularFill = rememberFlClashRegularTint(tokens.dark)
         val shape = RoundedCornerShape(tokens.cardCorner)
         Column(
             modifier = modifier
                 .flClashRegularRim(corner = tokens.cardCorner, dark = tokens.dark, enabled = tokens.glassSurfaces)
-                .backdropGlass(fill = tokens.card, dark = tokens.dark, kind = BackdropGlassKind.Surface, corner = tokens.cardCorner)
+                .backdropGlass(fill = regularFill, dark = tokens.dark, kind = BackdropGlassKind.RegularSurface, corner = tokens.cardCorner)
                 .clip(shape)
                 .border(1.dp, tokens.cardBorder, shape),
             content = content,

@@ -848,9 +848,10 @@ internal fun SettingsSearchField(
     }
     val shape = RoundedCornerShape(24.dp)
     val containerModifier = if (tokens.glassSurfaces) {
+        val regularFill = rememberFlClashRegularTint(tokens.dark)
         Modifier
             .flClashRegularRim(corner = 24.dp, dark = tokens.dark)
-            .backdropGlass(fill = tokens.inset, dark = tokens.dark, kind = BackdropGlassKind.Capsule, corner = 24.dp)
+            .backdropGlass(fill = regularFill, dark = tokens.dark, kind = BackdropGlassKind.RegularCapsule, corner = 24.dp)
             .clip(shape)
     } else {
         Modifier

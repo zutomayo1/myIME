@@ -111,6 +111,12 @@ internal fun rememberFlClashMenuTint(dark: Boolean): Color {
     }
 }
 
+/** FlClash regular：dark 同样取 _darkGlassTint(tone+7)，light 固定近白 #FDFDFD；alpha 由材质配方乘。 */
+@Composable
+internal fun rememberFlClashRegularTint(dark: Boolean): Color {
+    return if (dark) rememberFlClashMenuTint(true) else remember { Color(0xFFFDFDFD) }
+}
+
 /**
  * 在已经画好的圆角玻璃外侧追加 FlClash uShine。
  *
