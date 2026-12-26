@@ -59,8 +59,11 @@ internal object FlGlassMotion {
     /** 分段选择胶囊滑行：沿用分段控件略带回弹的弹簧。 */
     val segment = spring<Float>(dampingRatio = 0.72f, stiffness = 420f)
 
-    /** 开关滑块过冲与抬起：比默认 tween 更有弹性，仍保持可读。 */
-    val switchSlide = spring<Float>(dampingRatio = 0.62f, stiffness = 520f)
+    /** 紧凑开关滑行：快而克制，仅保留约 1%–2% 的收尾过冲，避免大幅晃动。 */
+    val switchSlide = spring<Float>(dampingRatio = 0.82f, stiffness = 680f)
+    /** 开关按下快速抬起（无等待、迅速落回）。 */
+    val switchPress = spring<Float>(dampingRatio = 0.9f, stiffness = 900f)
+    val switchRelease = spring<Float>(dampingRatio = 1f, stiffness = 760f)
 
     /**
      * FlClash `_rubberBand`：超过边界的拖动量按阻力衰减，永远不超过 limit。

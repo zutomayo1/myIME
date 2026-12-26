@@ -1,20 +1,18 @@
-/* 设置中心玻璃开关：保留 Material toggleable 的点击、键盘与读屏语义，
- * 额外用内层 pointerInput 观察水平拖动（越过 touchSlop 后消费事件，toggleable 自动取消点击）。
- * 拖动时滑块直接跟手，松手按 0.5 阈值提交一次；取消或被其他手势抢走则弹回真实 checked。
- * 按住时滑块膨胀抬起；选中轨道会记录进 Kyant Backdrop 的 LayerBackdrop，
- * 抬起后的滑块作为独立玻璃透镜采样轨道（API 31+ 带模糊，API 33+ 带折射，低版本退化为透明覆层）。
+/* 设置中心紧凑玻璃开关（0.4.45 重做）：
+ * - 44x24dp 轨道、18dp 珍珠滑块，保留 toggleable 的点击/键盘/读屏语义与水平拖动提交；
+ * - 轨道/滑块不再每帧经过 Backdrop 离屏采样，改用轻量渐变玻璃与柔和边光，保证触摸动画帧率；
+ * - progress / lift 只在 graphicsLayer / drawBehind 绘制阶段读取，滑动期间不重组整棵控件；
+ * - 按下只快速抬起约 2dp，松手立即落回，不再强制等待 200ms；切换用低过冲弹簧。
  */
 package com.kingzcheung.xime.ui.settings
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -35,28 +33,28 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.colorControls
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.highlight.HighlightStyle
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.PI
-import kotlin.math.sin
+
+private val SWITCH_WIDTH = 44.dp
+private val SWITCH_HEIGHT = 24.dp
+private val SWITCH_PAD = 3.dp
+private val SWITCH_THUMB = 18.dp
+private val SWITCH_TRAVEL = 20.dp
 
 @Composable
 internal fun FlGlassSwitch(
@@ -72,10 +70,11 @@ internal fun FlGlassSwitch(
     val motion = rememberSettingsMotionEnabled()
     val tokens = LocalSettingsTokens.current
     val accent = colors.checkedTrackColor.takeUnless { it == Color.Unspecified } ?: MaterialTheme.colorScheme.primary
-    val checkedThumb = colors.checkedThumbColor.takeUnless { it == Color.Unspecified } ?: MaterialTheme.colorScheme.onPrimary
-    val uncheckedThumb = colors.uncheckedThumbColor.takeUnless { it == Color.Unspecified } ?: tokens.onSurfaceVariant
+    // 开关配色由主题 control 传入时，Material 默认会给灰棕/深棕滑块；这里统一炼成主题色的珍珠白，
+    // 避免暖色动态方案把小型滑块染成一颗“土色球”。轨道仍用传入的 checkedTrackColor。
+    val checkedThumb = lerp(accent, Color.White, if (tokens.dark) 0.88f else 0.94f)
+    val uncheckedThumb = lerp(accent, Color.White, if (tokens.dark) 0.78f else 0.90f)
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val interactionPressed by source.collectIsPressedAsState()
 
     val progress = remember { Animatable(if (checked) 1f else 0f) }
     val lift = remember { Animatable(0f) }
@@ -84,25 +83,19 @@ internal fun FlGlassSwitch(
     val checkedNow by rememberUpdatedState(checked)
     val activeNow by rememberUpdatedState(active)
     val onChangeNow by rememberUpdatedState(onCheckedChange)
-    var pointerPressed by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
 
     fun startLift() {
         jobs[1]?.cancel()
-        jobs[1] = scope.launch { lift.animateTo(1f, if (motion) FlGlassMotion.lift else snapSpring()) }
+        jobs[1] = scope.launch {
+            if (motion) lift.animateTo(1f, FlGlassMotion.switchPress) else lift.snapTo(1f)
+        }
     }
 
     fun releaseLift() {
         jobs[1]?.cancel()
         jobs[1] = scope.launch {
-            if (!motion) {
-                lift.snapTo(0f)
-                return@launch
-            }
-            // 轻点也要有一次清晰的抬起，再留约 200ms 落回。
-            if (lift.value < 0.975f) lift.animateTo(1f, FlGlassMotion.press)
-            delay(200)
-            lift.animateTo(0f, FlGlassMotion.press)
+            if (motion) lift.animateTo(0f, FlGlassMotion.switchRelease) else lift.snapTo(0f)
         }
     }
 
@@ -121,63 +114,69 @@ internal fun FlGlassSwitch(
         jobs[0]?.cancel()
         jobs[0] = scope.launch {
             if (checkedNow != want) onChangeNow?.invoke(want)
-            // 先乐观滑向手指决定的一侧；若父组件未接受（受控值不变），两帧后按真实 checked 回弹。
+            if (!motion) {
+                progress.snapTo(desired)
+                return@launch
+            }
+            // 被父组件拒绝时（受控 checked 未变），两帧后滑回真实状态。
             launch {
                 withFrameNanos { }
                 withFrameNanos { }
                 val actual = if (checkedNow) 1f else 0f
-                if (actual != desired) {
-                    if (motion) progress.animateTo(actual, FlGlassMotion.switchSlide) else progress.snapTo(actual)
-                }
+                if (actual != desired) progress.animateTo(actual, FlGlassMotion.switchSlide)
             }
-            if (motion) progress.animateTo(desired, FlGlassMotion.switchSlide) else progress.snapTo(desired)
+            progress.animateTo(desired, FlGlassMotion.switchSlide)
         }
     }
 
-    // 外部 checked（含点击后父组件写回）驱动弹簧；拖拽过程中不抢位置，由 finishDrag/cancelDrag 接管。
+    // 外部 checked（点击后父组件写回）驱动滑动；拖拽中由手势独占 progress。
     LaunchedEffect(checked, motion) {
         if (dragging) return@LaunchedEffect
-        jobs[0]?.cancel()
-        val target = if (checked) 1f else 0f
-        if (motion) progress.animateTo(target, FlGlassMotion.switchSlide) else progress.snapTo(target)
+        settleProgress(if (checked) 1f else 0f)
     }
 
-    // 键盘/读屏点击时 toggleable 也会发出 press interaction；指针按下由手势直接驱动。
-    LaunchedEffect(interactionPressed, motion) {
-        if (interactionPressed) {
-            if (!pointerPressed) startLift()
-        } else if (!pointerPressed && !dragging && (lift.value > 0.001f || jobs[1]?.isActive == true)) {
-            releaseLift()
-        }
-    }
-
-    val liftNow = lift.value.coerceIn(0f, 1f)
-    val solidThumb by animateColorAsState(
-        targetValue = if (checked) checkedThumb else uncheckedThumb,
-        label = "backdrop-switch-thumb-color",
+    val trackColor by animateColorAsState(
+        targetValue = if (checked) accent else tokens.outlineVariant,
+        animationSpec = tween(durationMillis = if (motion) 190 else 0),
+        label = "compact-switch-track",
     )
-    val thumbPaint = lerp(solidThumb, Color.White, liftNow * 0.55f)
-    val trackFill = if (checked) accent else tokens.outlineVariant
-    val p = progress.value.coerceIn(-0.06f, 1.06f)
-    val crossing = sin((PI * progress.value.coerceIn(0f, 1f)).toFloat()).coerceIn(0f, 1f)
-    // 静止 28dp；交叉中点果冻拉宽压扁；按住再膨胀并上浮。
-    val thumbW = 28.dp + 7.dp * liftNow + 6.dp * crossing
-    val thumbH = 28.dp + 4.dp * liftNow - 2.5.dp * crossing
-    val centerX = 16.dp + 20.dp * p
-    val thumbTop = (32.dp - thumbH) / 2f - 1.5.dp * liftNow
+    val thumbColor by animateColorAsState(
+        targetValue = if (checked) checkedThumb else uncheckedThumb,
+        animationSpec = tween(durationMillis = if (motion) 170 else 0),
+        label = "compact-switch-thumb",
+    )
     val thumbShape = RoundedCornerShape(percent = 50)
-    val lensActive = liftNow > 0.02f
-    val trackBackdrop = rememberLayerBackdrop()
 
     Box(
         modifier = modifier
-            .size(width = 52.dp, height = 32.dp)
+            .size(width = SWITCH_WIDTH, height = SWITCH_HEIGHT)
             .alpha(if (active) 1f else 0.42f)
             .graphicsLayer {
-                // 整条轨道也随按压轻微鼓起，和滑块上浮一起形成液态感。
-                val s = 1f + 0.035f * liftNow
+                val l = lift.value.coerceIn(0f, 1f)
+                val s = 1f + 0.018f * l
                 scaleX = s
                 scaleY = s
+            }
+            .drawBehind {
+                val radius = CornerRadius(size.height * 0.5f)
+                val l = lift.value.coerceIn(0f, 1f)
+                drawRoundRect(color = trackColor, cornerRadius = radius)
+                // 轻量玻璃轨道：竖向天光 + 底部收暗 + 一圈柔白边光，不再为小开关建离屏 Backdrop。
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = ((if (tokens.dark) 0.17f else 0.30f) + 0.08f * l)),
+                            Color.Transparent,
+                            Color.Black.copy(alpha = if (tokens.dark) 0.11f else 0.045f),
+                        ),
+                    ),
+                    cornerRadius = radius,
+                )
+                drawRoundRect(
+                    color = Color.White.copy(alpha = (if (tokens.dark) 0.18f else 0.55f) + 0.12f * l),
+                    cornerRadius = radius,
+                    style = Stroke(width = 0.75.dp.toPx()),
+                )
             }
             .toggleable(
                 value = checked,
@@ -186,25 +185,27 @@ internal fun FlGlassSwitch(
                 interactionSource = source,
                 onValueChange = { onCheckedChange?.invoke(it) },
             )
-            // 放在 toggleable 之后（内层）：Main 阶段先收到事件，超过 slop 即消费，外层点击自动取消。
+            // 内层手势超过 touchSlop 后消费事件，外层的点击自动取消，由这里按 0.5 阈值提交。
             .pointerInput(active, motion) {
                 if (!active) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    pointerPressed = true
                     startLift()
                     var moved = false
                     var settled = false
                     try {
                         val startProgress = progress.value.coerceIn(0f, 1f)
                         var dragProgress = startProgress
-                        val travel = 20.dp.toPx().coerceAtLeast(1f)
+                        val travel = SWITCH_TRAVEL.toPx().coerceAtLeast(1f)
                         val crossed = awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
                             change.consume()
                             moved = true
-                            dragging = true
+                            if (!dragging) {
+                                dragging = true
+                                jobs[0]?.cancel()
+                            }
                             dragProgress = (startProgress + overSlop / travel).coerceIn(0f, 1f)
-                            scope.launch { progress.snapTo(dragProgress) }
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) { progress.snapTo(dragProgress) }
                         }
                         if (crossed != null && moved) {
                             var canceled = false
@@ -216,7 +217,6 @@ internal fun FlGlassSwitch(
                                     break
                                 }
                                 if (!change.pressed) {
-                                    // 拖动后的抬起由本手势提交；被消费的 up 视为取消。
                                     if (change.isConsumed) canceled = true
                                     break
                                 }
@@ -227,7 +227,7 @@ internal fun FlGlassSwitch(
                                 val dx = change.position.x - change.previousPosition.x
                                 if (dx != 0f) {
                                     dragProgress = (dragProgress + dx / travel).coerceIn(0f, 1f)
-                                    scope.launch { progress.snapTo(dragProgress) }
+                                    scope.launch(start = CoroutineStart.UNDISPATCHED) { progress.snapTo(dragProgress) }
                                 }
                                 change.consume()
                             }
@@ -240,97 +240,65 @@ internal fun FlGlassSwitch(
                             dragging = false
                             if (!settled) cancelDrag()
                         }
-                        pointerPressed = false
                         if (activeNow) releaseLift() else {
                             jobs[1]?.cancel()
-                            scope.launch { lift.snapTo(0f) }
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) { lift.snapTo(0f) }
                         }
                     }
                 }
             },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopStart,
     ) {
-        // 1) 轨道玻璃；同一份绘制同时记录到 LayerBackdrop，供抬起的滑块折射/模糊。
-        Box(Modifier.matchParentSize().layerBackdrop(trackBackdrop)) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .backdropGlass(
-                        fill = trackFill,
-                        dark = tokens.dark,
-                        kind = BackdropGlassKind.Capsule,
-                        corner = 16.dp,
-                        tintAlphaBoost = if (checked) 1.28f else 1.1f,
-                    )
-                    // 轨道内一层很淡的顶部高光，透镜抬起后能看出被弯折的明暗。
-                    .background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.16f), Color.Transparent, Color.Black.copy(alpha = 0.08f)),
-                        ),
-                        RoundedCornerShape(16.dp),
-                    ),
-            )
-        }
-
-        // 2) 可拖动的滑块：静止为实体；按住后切换为采样轨道的独立 Backdrop 透镜。
+        // 滑块只改绘制层平移/缩放：touch 拖动、弹簧回弹、按下抬手都不重组轨道。
         Box(
             modifier = Modifier
-                // 父 Box 使用 contentAlignment = Center，子项默认已按尺寸居中；
-                // offset 只能追加“相对居中位置”的位移，不能直接把目标左上角当地偏移。
-                // 水平：目标中心 centerX 减容器中心 26dp；竖直：只保留抬起上浮量。
-                .offset(x = centerX - 26.dp, y = -1.5.dp * liftNow)
-                .size(width = thumbW, height = thumbH)
+                .offset(x = SWITCH_PAD, y = SWITCH_PAD)
+                .size(SWITCH_THUMB)
+                .graphicsLayer {
+                    val p = progress.value.coerceIn(-0.04f, 1.04f)
+                    val l = lift.value.coerceIn(0f, 1f)
+                    translationX = SWITCH_TRAVEL.toPx() * p
+                    translationY = -0.75.dp.toPx() * l
+                    val raw = 1f + 0.11f * l
+                    val s = raw.coerceAtMost(19.6.dp.toPx() / size.height.coerceAtLeast(1f))
+                    scaleX = s
+                    scaleY = s
+                }
                 .shadow(
-                    elevation = (1.4f + 6.2f * liftNow).dp,
+                    elevation = 1.5.dp,
                     shape = thumbShape,
                     clip = false,
-                    ambientColor = Color.Black.copy(alpha = 0.22f),
-                    spotColor = Color.Black.copy(alpha = 0.26f),
+                    ambientColor = Color.Black.copy(alpha = 0.20f),
+                    spotColor = Color.Black.copy(alpha = 0.24f),
                 )
-                .background(thumbPaint, thumbShape)
-                .then(
-                    if (lensActive) {
-                        Modifier.drawBackdrop(
-                            backdrop = trackBackdrop,
-                            shape = { thumbShape },
-                            effects = {
-                                colorControls(
-                                    brightness = 1f + 0.05f * liftNow,
-                                    contrast = 1.04f,
-                                    saturation = 1.12f,
-                                )
-                                blur((1.2f + 1.8f * liftNow).dp.toPx())
-                                val h = minOf(size.minDimension * 0.38f, 8.dp.toPx() * liftNow)
-                                if (h > 0.01f) {
-                                    lens(
-                                        refractionHeight = h,
-                                        refractionAmount = h * 1.55f,
-                                        depthEffect = false,
-                                        chromaticAberration = false,
-                                    )
-                                }
-                            },
-                            highlight = {
-                                Highlight(
-                                    width = 1.dp,
-                                    blurRadius = 0.55.dp,
-                                    alpha = (0.52f + 0.36f * liftNow).coerceIn(0f, 1f),
-                                    style = HighlightStyle.Default(color = Color.White, angle = 45f, falloff = 1f),
-                                )
-                            },
-                            shadow = null,
-                            onDrawSurface = {
-                                drawRect(
-                                    Color.White.copy(
-                                        alpha = ((if (tokens.dark) 0.30f else 0.48f) * (0.35f + 0.65f * liftNow)).coerceIn(0f, 1f),
-                                    ),
-                                )
-                            },
-                        )
-                    } else {
-                        Modifier.border(0.8.dp, Color.White.copy(alpha = 0.35f), thumbShape)
-                    },
-                ),
+                .drawBehind {
+                    val radius = CornerRadius(size.minDimension * 0.5f)
+                    val l = lift.value.coerceIn(0f, 1f)
+                    val c = lerp(thumbColor, Color.White, l * 0.16f)
+                    drawRoundRect(color = c, cornerRadius = radius)
+                    // 珍珠玻璃滑块：左上柔亮 + 下沿薄暗部 + 白色 rim。
+                    drawRoundRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.10f), Color.Transparent),
+                            center = Offset(size.width * 0.34f, size.height * 0.24f),
+                            radius = size.minDimension * 0.82f,
+                        ),
+                        cornerRadius = radius,
+                    )
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.07f)),
+                            startY = size.height * 0.48f,
+                            endY = size.height,
+                        ),
+                        cornerRadius = radius,
+                    )
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.58f),
+                        cornerRadius = radius,
+                        style = Stroke(width = 0.65.dp.toPx()),
+                    )
+                },
             contentAlignment = Alignment.Center,
         ) {
             if (thumbContent != null) thumbContent()

@@ -60,8 +60,8 @@ import kotlin.math.abs
 
 /**
  * 默认风格（流光/素雅）的玻璃开关。
- * 实现见 [FlGlassSwitch]：支持水平拖动切换、点击/键盘/读屏切换；按下时滑块膨胀抬起，
- * 抬起后成为采样轨道的独立 Backdrop 透镜，松手约 200 ms 后落回。
+ * 实现见 [FlGlassSwitch]：44×24dp 紧凑轻量玻璃轨道 + 18dp 珍珠滑块；支持水平拖动、
+ * 点击/键盘/读屏切换；按下快速轻抬、松手立即落回，不再为小开关建立 Backdrop 离屏层。
  */
 @Composable
 internal fun BackdropGlassSwitch(
