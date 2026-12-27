@@ -665,6 +665,9 @@ private fun KeySoundStyleSetting(style: String, onSelect: (String) -> Unit) {
         val styles = buildList {
             add(KeySoundStyleOption("mahjong", "Rain75 紫薇轴", "默认 · 线性轴"))
             add(KeySoundStyleOption("default", "经典音色", "屏幕键盘原音"))
+            add(KeySoundStyleOption("hongzhou", "红轴", "顺滑 · 线性直上直下"))
+            add(KeySoundStyleOption("chazhou", "茶轴", "微段落 · 轻脆确认"))
+            add(KeySoundStyleOption("jingdianrong", "静电容", "厚实 · 低沉闷响"))
             add(KeySoundStyleOption("qingci", "青瓷", "清脆 · 瓷质回响"))
             add(KeySoundStyleOption("muyu", "木鱼", "温润 · 木质敲击"))
             add(KeySoundStyleOption("shuidi", "水滴", "清澈 · 水珠滴落"))
@@ -724,7 +727,7 @@ private fun KeySoundStyleSetting(style: String, onSelect: (String) -> Unit) {
 }
 
 /**
- * 按键音色的标志图，全部用 Canvas 画（不用汉字）：键帽 / 音符 / 青瓷杯 / 木鱼与槌 / 水滴 / 风铃 /
+ * 按键音色的标志图，全部用 Canvas 画（不用汉字）：键帽 / 音符 / 红轴 / 茶轴 / 静电容 / 青瓷杯 / 木鱼与槌 / 水滴 / 风铃 /
  * 樱桃 / 里拉琴 / 木琴 / 气泡。
  * 线稿坐标按 56×36 设计，随 [modifier] 的尺寸缩放；颜色取主题 primary，填充用同色低透明度。
  */
@@ -917,6 +920,55 @@ private fun KeySoundStyleIcon(style: String, modifier: Modifier = Modifier) {
                     style = Stroke(width = 1.3.dp.toPx()))
                 drawCircle(color = primary.copy(alpha = 0.55f), radius = x(1.9f), center = Offset(x(44f), y(27f)))
                 drawCircle(color = primary.copy(alpha = 0.35f), radius = x(1.3f), center = Offset(x(11f), y(9f)))
+            }
+            "hongzhou" -> {
+                // 红轴：键帽 + 十字轴心 + 下方直线（直上直下）
+                drawRoundRect(color = soft, topLeft = Offset(x(9f), y(4f)), size = Size(x(38f), y(20f)),
+                    cornerRadius = CornerRadius(4.5.dp.toPx(), 4.5.dp.toPx()))
+                drawRoundRect(color = primary, topLeft = Offset(x(9f), y(4f)), size = Size(x(38f), y(20f)),
+                    cornerRadius = CornerRadius(4.5.dp.toPx(), 4.5.dp.toPx()), style = stroke)
+                drawLine(primary, Offset(x(22f), y(14f)), Offset(x(34f), y(14f)),
+                    strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(primary, Offset(x(28f), y(9f)), Offset(x(28f), y(19f)),
+                    strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(primary.copy(alpha = 0.7f), Offset(x(14f), y(30f)), Offset(x(42f), y(30f)),
+                    strokeWidth = 1.8.dp.toPx(), cap = StrokeCap.Round)
+            }
+            "chazhou" -> {
+                // 茶轴：键帽 + 十字轴心 + 下方小段落凸起
+                drawRoundRect(color = soft, topLeft = Offset(x(9f), y(4f)), size = Size(x(38f), y(20f)),
+                    cornerRadius = CornerRadius(4.5.dp.toPx(), 4.5.dp.toPx()))
+                drawRoundRect(color = primary, topLeft = Offset(x(9f), y(4f)), size = Size(x(38f), y(20f)),
+                    cornerRadius = CornerRadius(4.5.dp.toPx(), 4.5.dp.toPx()), style = stroke)
+                drawLine(primary, Offset(x(22f), y(14f)), Offset(x(34f), y(14f)),
+                    strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(primary, Offset(x(28f), y(9f)), Offset(x(28f), y(19f)),
+                    strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+                val bump = Path().apply {
+                    moveTo(x(13f), y(31f))
+                    lineTo(x(22f), y(31f))
+                    quadraticBezierTo(x(25f), y(31f), x(28f), y(27f))
+                    quadraticBezierTo(x(31f), y(31f), x(34f), y(31f))
+                    lineTo(x(43f), y(31f))
+                }
+                drawPath(bump, primary.copy(alpha = 0.75f),
+                    style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
+            }
+            "jingdianrong" -> {
+                // 静电容：键帽 + 下方穹顶弧与底边（胶碗）
+                drawRoundRect(color = soft, topLeft = Offset(x(9f), y(4f)), size = Size(x(38f), y(20f)),
+                    cornerRadius = CornerRadius(4.5.dp.toPx(), 4.5.dp.toPx()))
+                drawRoundRect(color = primary, topLeft = Offset(x(9f), y(4f)), size = Size(x(38f), y(20f)),
+                    cornerRadius = CornerRadius(4.5.dp.toPx(), 4.5.dp.toPx()), style = stroke)
+                drawRoundRect(color = primary.copy(alpha = 0.45f), topLeft = Offset(x(23f), y(11f)),
+                    size = Size(x(10f), y(6f)), cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()))
+                val dome = Path().apply {
+                    moveTo(x(14f), y(32f))
+                    cubicTo(x(18f), y(25.5f), x(38f), y(25.5f), x(42f), y(32f))
+                }
+                drawPath(dome, primary, style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
+                drawLine(primary.copy(alpha = 0.7f), Offset(x(13f), y(33f)), Offset(x(43f), y(33f)),
+                    strokeWidth = 1.6.dp.toPx(), cap = StrokeCap.Round)
             }
             "custom" -> {
                 // 自定义音效包：五根高低不同的声波条

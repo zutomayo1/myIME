@@ -364,6 +364,17 @@ class FeedbackManager(private val context: Context) {
             soundIds["qipao:delete"] = pool.load(context, R.raw.kb_qipao_delete, 1)
             soundIds["qipao:space"] = pool.load(context, R.raw.kb_qipao_space, 1)
             soundIds["qipao:enter"] = pool.load(context, R.raw.kb_qipao_enter, 1)
+            // 红轴、茶轴、静电容：同样短促的合成敲击（tools/gen_key_sounds.py），和 Rain75 一样适合长时间打字。
+            for ((family, res) in listOf(
+                "hongzhou" to intArrayOf(R.raw.kb_hongzhou_standard, R.raw.kb_hongzhou_delete, R.raw.kb_hongzhou_space, R.raw.kb_hongzhou_enter),
+                "chazhou" to intArrayOf(R.raw.kb_chazhou_standard, R.raw.kb_chazhou_delete, R.raw.kb_chazhou_space, R.raw.kb_chazhou_enter),
+                "jingdianrong" to intArrayOf(R.raw.kb_jingdianrong_standard, R.raw.kb_jingdianrong_delete, R.raw.kb_jingdianrong_space, R.raw.kb_jingdianrong_enter),
+            )) {
+                soundIds["$family:standard"] = pool.load(context, res[0], 1)
+                soundIds["$family:delete"] = pool.load(context, res[1], 1)
+                soundIds["$family:space"] = pool.load(context, res[2], 1)
+                soundIds["$family:enter"] = pool.load(context, res[3], 1)
+            }
             // 自定义音效包：基础四个 wav 必选，另可带普通键变体和 Shift/特殊/切语言音；缺的键位回退到同音色的 standard。
             val customDir = com.kingzcheung.xime.settings.CustomSoundPack.dir(context)
             for (kind in com.kingzcheung.xime.settings.CustomSoundPack.ALL_KINDS) {
