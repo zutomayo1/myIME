@@ -67,6 +67,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
@@ -864,6 +867,28 @@ internal fun XiaxiaNavScaffold(
                         }) {
                             drawState.value(this, motion, u, painters, measurer)
                         }
+                    }
+                    // 画布手势款式（磁吸珠、扇形展开）绕过默认点击层：补一层只有语义的透明节点，
+                    // 读屏可按 Tab 聚焦、朗读入口名并点击；普通触摸不拦截，仍落到画布手势上。
+                    if (onCanvasTap == null && onCanvasGesture != null) items.forEachIndexed { index, item ->
+                        val slotStep = boxWidthPx / count
+                        val slotW = min(slotStep * 0.9f, with(density) { 72.dp.toPx() })
+                        val cx = slotStep * (index + 0.5f)
+                        Box(
+                            modifier = Modifier
+                                .offset { IntOffset((cx - slotW / 2f).roundToInt(), 0) }
+                                .width(with(density) { slotW.toDp() })
+                                .fillMaxHeight()
+                                .semantics {
+                                    role = Role.Tab
+                                    contentDescription = item.label
+                                    this@semantics.selected = index == safeSelected
+                                    onClick(label = item.label) {
+                                        onSelectState.value(index)
+                                        true
+                                    }
+                                },
+                        )
                     }
                     if (onCanvasTap == null && onCanvasGesture == null) items.forEachIndexed { index, item ->
                         val cx = boxWidthPx / 2f + centers[index] * u

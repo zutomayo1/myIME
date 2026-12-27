@@ -1,6 +1,6 @@
 # Zuto 发布检查清单
 
-> 更新：2026-12-19。面向对外发布 APK / 打 tag 前的自检：合规（GPL-3.0）、签名单点防护、双 ABI 打包与验证。
+> 更新：2026-12-27（对应当前 0.4.59）。面向对外发布 APK / 打 tag 前的自检：合规（GPL-3.0）、签名单点防护、双 ABI 打包与验证。
 
 ## 1. 源码与 GPL-3.0 合规
 
@@ -43,6 +43,8 @@ Zuto 的发布身份只有一把密钥：`../android-app/mozhu-release.jks`（�
 
 1. 临时改 `app/build.gradle.kts` 顶部 `val deliveryAbis = listOf("arm64-v8a", "x86_64")`（`ndk.abiFilters` 与 `splits` 共用它，不再留下其他架构残包），
    并把 `app/src/main/jni/CMakeLists.txt` 的 `cyime_compile=2` 临时改为 `cyime_compile=8`。
+   默认构建为轻量版（不传 `-PbundleModels=true`）：OCR 模型/OpenCV、日语词库与引擎、生僻字/日语手写大模板都走下载。
+   语音运行时 `prepareSpeechRuntime` 取共享 ORT 版 `sherpa-onnx-1.13.8.aar`（sha256 `633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96`，去掉其自带 `libonnxruntime.so` 与 c-api/cxx-api，用包内 1.28.0 运行时）；直连 GitHub 失败会自动走 gh-proxy.com / ghproxy.net。
 2. 构建（本机 JDK 21）：
    `./gradlew.bat :app:assembleDebug :app:assembleRelease --console=plain -x prepareOfflineTranslateLibraries`
 3. 构建结束立刻还原两个文件，并确认 `git diff -- app/build.gradle.kts app/src/main/jni/CMakeLists.txt` 为空。
@@ -61,4 +63,6 @@ Zuto 的发布身份只有一把密钥：`../android-app/mozhu-release.jks`（�
 - APK 内资源：`assets/release-notes/` 只含 `0.1.0.md`；`assets/NOTICE.txt` 顶部为 Zuto 声明。
 - 模拟器（MuMu `127.0.0.1:7555`，x86_64）：安装 release 包，启动后设置向导正常、**无「非官方安装包」弹窗**；
   设置中心五套风格逐一切换截图检查；改完设置页后复测 `dumpsys gfxinfo` 帧统计（Janky 比例与 p95）。
+- 设置中心底栏：当前 14 款夏夏款式（label / island / spring / lens / flip / orbit / bookmark / spotlight / split / ink / geo / neumorph / fan / bead）+ 原版 FlClash；夏夏各款不画文字、没有默认点击层（磁吸珠、扇形展开用 `semantics` 语义层供读屏），浅色与深色各截一次；液态玻璃效果页的「底栏预览」同步看一眼。
+- 键帽材质（描边 / 机械 / 果冻）需覆盖：普通键、功能键、重输键、左侧符号列（九键 / 笔画 / 数字 / 候选展开页）、工具栏按钮与候选栏两端按钮。
 - 设置中心风格改动后按 `docs/settings-center-styles.md` 的规矩缩写验证；构建后提交并推送，tag 与提交对应。
