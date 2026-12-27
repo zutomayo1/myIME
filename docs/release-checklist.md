@@ -46,7 +46,7 @@ Zuto 的发布身份只有一把密钥：`../android-app/mozhu-release.jks`（�
    默认构建为轻量版（不传 `-PbundleModels=true`）：OCR 模型/OpenCV、日语词库与引擎、生僻字/日语手写大模板都走下载。
    语音运行时 `prepareSpeechRuntime` 取共享 ORT 版 `sherpa-onnx-1.13.8.aar`（sha256 `633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96`，去掉其自带 `libonnxruntime.so` 与 c-api/cxx-api，用包内 1.28.0 运行时）；直连 GitHub 失败会自动走 gh-proxy.com / ghproxy.net。
 2. 构建（本机 JDK 21）：
-   `./gradlew.bat :app:assembleDebug :app:assembleRelease --console=plain -x prepareOfflineTranslateLibraries`
+   `./gradlew.bat :app:assembleDebug :app:assembleRelease --console=plain`（0.4.61 起离线翻译库 libcytranslate.so 已自建放在 `extras/offline-translate/<abi>/`，`prepareOfflineTranslateLibraries` 直接用本地副本，不再需要 `-x`）
 3. 构建结束立刻还原两个文件，并确认 `git diff -- app/build.gradle.kts app/src/main/jni/CMakeLists.txt` 为空。
 4. 产物复制到 `%LOCALAPPDATA%\Temp\zuto-apk\`（debug 两个包）与 `%LOCALAPPDATA%\Temp\zuto-apk\release\`（release 两个包）；
    `app/build/outputs/apk/release/` 里不应再出现 armeabi-v7a / x86 / universal 的包。

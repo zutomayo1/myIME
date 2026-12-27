@@ -49,7 +49,7 @@ val prepareOfflineTranslateLibraries by tasks.registering {
     val libraries = offlineTranslateLibraryHashes.mapValues { (abi, _) -> File(targetRoot, "$abi/libcytranslate.so") }
     val localDirs = listOfNotNull(providers.gradleProperty("cyime.translateLibDir").orNull,
         providers.environmentVariable("CYIME_TRANSLATE_LIB_DIR").orNull).map { File(it) } +
-        rootProject.file(".codex-artifacts/offline-translate/libs")
+        listOf(rootProject.file("extras/offline-translate"), rootProject.file(".codex-artifacts/offline-translate/libs"))
     outputs.dir(targetRoot)
     outputs.upToDateWhen {
         offlineTranslateLibraryHashes.all { (abi, hash) -> libraries.getValue(abi).let { it.isFile && offlineTranslateSha256(it) == hash } }
