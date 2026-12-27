@@ -92,6 +92,7 @@ class FeedbackManager(private val context: Context) {
 
         /**
          * 按键音色：default（经典音色，屏幕键盘原音）、mahjong（Rain75 紫薇轴，用户实录）、
+         * hongzhou（红轴）、chazhou（茶轴）、jingdianrong（静电容）、
          * qingci（青瓷）、muyu（木鱼）、shuidi（水滴）、fengling（风铃）、cherry（Cherry 原声）、
          * qinxian（琴弦）、muqin（木琴）、qipao（气泡）、custom（用户导入的音效包）；
          * 只影响普通键、空格、回车、删除。音源与许可见 docs/key-sound-credits.md。
@@ -100,6 +101,7 @@ class FeedbackManager(private val context: Context) {
          */
         fun resolveKeySoundStyle(stored: String?, hardware: Boolean): String = when (stored) {
             null, "mahjong" -> "mahjong"
+            "hongzhou", "chazhou", "jingdianrong",
             "qingci", "muyu", "shuidi", "fengling", "cherry", "qinxian", "muqin", "qipao", "custom" -> stored
             else -> if (hardware) "mahjong" else "default"
         }
