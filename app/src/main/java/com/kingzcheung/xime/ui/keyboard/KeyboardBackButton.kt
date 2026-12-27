@@ -23,7 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.kingzcheung.xime.ui.theme.KeyboardSkins
 import com.kingzcheung.xime.ui.theme.VisualStyles
+import com.kingzcheung.xime.ui.theme.isCapsule
+import com.kingzcheung.xime.ui.theme.keyCapMaterial
 import com.kingzcheung.xime.ui.theme.visualMaterial
 
 /** 固定40dp占位和32dp圆形底板，切换图标不会挤动工具栏。 */
@@ -51,6 +54,9 @@ internal fun KeyboardToolbarButton(
     val disc = (if (restingFill.alpha > 0f) Modifier.background(restingFill) else Modifier)
         .background(background.copy(alpha = background.alpha * pressAlpha))
         .border(1.dp, outline.copy(alpha = outline.alpha * pressAlpha), CircleShape)
+    // 键帽材质（描边 / 机械 / 果冻）也作用到工具栏和候选栏两端的小按钮。
+    val skin = KeyboardSkins.current
+    val inkColor = if (outline.alpha > 0f) outline else androidx.compose.material3.LocalContentColor.current
     if (slotWidth != null) {
         val pill = if (continuousPill) edgePillSize(slotWidth) else toolbarPillSize(slotWidth)
         val shape = cornerRadius?.let { androidx.compose.foundation.shape.RoundedCornerShape(it) } ?: CircleShape
@@ -58,7 +64,9 @@ internal fun KeyboardToolbarButton(
             contentAlignment = Alignment.Center) {
             Box(Modifier.size(pill).clip(shape).then(disc)
                 .then(if (pressed) Modifier.visualMaterial(VisualStyles.current, cornerRadius ?: (pill.height / 2),
-                    com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED) else Modifier),
+                    com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED) else Modifier)
+                .keyCapMaterial(skin, cornerRadius ?: (pill.height / 2), inkColor,
+                    capsule = skin.isCapsule(special = false)) { pressed },
                 contentAlignment = Alignment.Center) { content() }
         }
         return
@@ -67,7 +75,9 @@ internal fun KeyboardToolbarButton(
         contentAlignment = Alignment.Center) {
         Box(Modifier.size(32.dp).clip(CircleShape).then(disc)
             .then(if (pressed) Modifier.visualMaterial(VisualStyles.current, 16.dp,
-                com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED) else Modifier), contentAlignment = Alignment.Center) { content() }
+                com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED) else Modifier)
+            .keyCapMaterial(skin, 16.dp, inkColor, capsule = skin.isCapsule(special = false)) { pressed },
+            contentAlignment = Alignment.Center) { content() }
     }
 }
 
