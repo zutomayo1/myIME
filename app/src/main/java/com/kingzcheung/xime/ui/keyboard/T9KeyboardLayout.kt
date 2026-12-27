@@ -3,6 +3,10 @@ package com.kingzcheung.xime.ui.keyboard
 import com.kingzcheung.xime.ui.theme.keySkinImage
 
 import com.kingzcheung.xime.ui.theme.KeyShapes
+import com.kingzcheung.xime.ui.theme.KeyboardSkins
+import com.kingzcheung.xime.ui.theme.isCapsule
+import com.kingzcheung.xime.ui.theme.keyCapMaterial
+import com.kingzcheung.xime.ui.theme.keyShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -629,6 +633,7 @@ private fun T9KeyboardContent(
                     .then(if (railBitmap != null) Modifier else candidateShadowModifier)
                     .clip(RoundedCornerShape(LocalKeyCornerRadius.current))
                     .then(if (railBitmap != null) Modifier else Modifier.background(frostedKeyColor(keyBackgroundColor, keyTextColor, frostedGlass)))
+                    .keyCapMaterial(KeyboardSkins.current, LocalKeyCornerRadius.current, keyTextColor, capsule = false) { false }
                     .keySkinImage(railBitmap)
             ) {
                 val showCandidates = controller.leftPanelState != T9InputController.LeftPanelState.IDLE
@@ -1503,7 +1508,10 @@ internal fun ResetKey(
     // 和字母键一样松手也给「按键抬起震动」（用户 11-23：九键抬起震动无效）。
     val currentOnRelease by rememberUpdatedState(keyReleaseOrShared(null, onPress != null))
     val density = LocalDensity.current
-    val shape = RoundedCornerShape(KeyShapes.current.radius(shadowShapeRadius))
+    val skin = KeyboardSkins.current
+    val keyCornerRadius = LocalKeyCornerRadius.current
+    val keyIsCapsule = skin.isCapsule(special = true)
+    val shape = skin.keyShape(keyCornerRadius, special = true)
     val frostedGlass = LocalKeyboardInputPreferences.current.frostedGlass
     val shadowModifier = remember(shadowEnabled, shadowElevation, shadowShapeRadius, KeyShapes.current, density, backgroundColor, frostedGlass.enabled) {
         if (shadowEnabled && !frostedGlass.enabled) {
@@ -1541,6 +1549,7 @@ internal fun ResetKey(
                 legacyStateColor = if (isPressed) backgroundColor.copy(alpha = 0.7f) else backgroundColor,
                 pressed = isPressed,
             ))
+            .keyCapMaterial(skin, keyCornerRadius, textColor, capsule = keyIsCapsule) { isPressed }
             .keySkinImage(
                 com.kingzcheung.xime.ui.theme.KeySkinImages.bitmapFor(
                     androidx.compose.ui.platform.LocalContext.current, "重输", null, isPressed),

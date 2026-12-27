@@ -1,6 +1,10 @@
 package com.kingzcheung.xime.ui.keyboard
 
 import com.kingzcheung.xime.ui.theme.KeyShapes
+import com.kingzcheung.xime.ui.theme.KeyboardSkins
+import com.kingzcheung.xime.ui.theme.isCapsule
+import com.kingzcheung.xime.ui.theme.keyCapMaterial
+import com.kingzcheung.xime.ui.theme.keyShape
 import com.kingzcheung.xime.ui.theme.keySkinImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -370,6 +374,7 @@ private fun NumberSymbolRail(
         .then(if (railBitmap != null) Modifier else shadowModifier)
         .clip(RoundedCornerShape(LocalKeyCornerRadius.current))
         .then(if (railBitmap != null) Modifier else Modifier.background(frostedKeyColor(backgroundColor, textColor, frostedGlass)))
+        .keyCapMaterial(KeyboardSkins.current, LocalKeyCornerRadius.current, textColor, capsule = false) { false }
         .keySkinImage(railBitmap)) {
         val rowHeight = maxHeight / NineGridFrame.SIDE_VISIBLE_SLOTS
         val railState = rememberLazyListState()

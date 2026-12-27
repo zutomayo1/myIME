@@ -2,6 +2,10 @@ package com.kingzcheung.xime.ui.keyboard
 
 import com.kingzcheung.xime.ui.common.secondaryClick
 import com.kingzcheung.xime.ui.theme.KeyShapes
+import com.kingzcheung.xime.ui.theme.KeyboardSkins
+import com.kingzcheung.xime.ui.theme.isCapsule
+import com.kingzcheung.xime.ui.theme.keyCapMaterial
+import com.kingzcheung.xime.ui.theme.keyShape
 import com.kingzcheung.xime.ui.theme.VisualStyles
 import com.kingzcheung.xime.ui.theme.visualMaterial
 
@@ -930,6 +934,7 @@ private fun CandidateRailSymbolKey(
                 legacyStateColor = if (isPressed) keyBg.copy(alpha = 0.7f) else keyBg,
                 pressed = isPressed,
             ))
+            .keyCapMaterial(KeyboardSkins.current, cornerRadius, textColor, capsule = false) { isPressed }
             .tolerantClick(
                 showRipple = false,
                 interactionSource = interactionSource,
