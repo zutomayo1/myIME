@@ -36,14 +36,14 @@ import kotlin.math.roundToInt
 
 private const val BD_STEP = 278f
 private const val BD_HALF_SPAN = BD_STEP * 1.5f
-private const val BD_DESIGN_W = 1160f
+private const val BD_DESIGN_W = 1100f
 private const val BD_DESIGN_H = 250f
-private const val BD_PLATE_H = 224f
-private const val BD_ICON_Y = -46f
+private const val BD_PLATE_H = 244f
+private const val BD_ICON_Y = -22f
 private const val BD_LABEL_Y = 6f
-private const val BD_TRACK_Y = 66f
-private const val BD_TRACK_H = 12f
-private const val BD_BEAD_R = 19f
+private const val BD_TRACK_Y = 70f
+private const val BD_TRACK_H = 14f
+private const val BD_BEAD_R = 23f
 
 @Composable
 internal fun BeadNavDock(
@@ -127,7 +127,7 @@ internal fun BeadNavDock(
         bottomInset = bottomInset,
         draggable = false,
         modifier = modifier,
-        onCanvasGesture = { phase, x ->
+        onCanvasGesture = { phase, x, _ ->
             when (phase) {
                 0 -> {
                     springJob?.cancel()
@@ -150,10 +150,10 @@ internal fun BeadNavDock(
             }
         },
     ) { _, u, painters, measurer ->
-        val plate = if (dark) Color(0xFF1A1C21) else Color(0xFFF4F2EE)
-        val plateEdge = if (dark) Color(0xFF2C3038) else Color(0xFFE2DFD7)
-        val track = if (dark) Color(0xFF2A2E36) else Color(0xFFE6E3DB)
-        val socket = if (dark) Color(0xFF3D434F) else Color(0xFFCBC7BE)
+        val plate = if (dark) Color(0xFF1A1C21) else Color(0xFFF1F4F9)
+        val plateEdge = if (dark) Color(0xFF2C3038) else Color(0xFFDBE1EB)
+        val track = if (dark) Color(0xFF2A2E36) else Color(0xFFDEE3EC)
+        val socket = if (dark) Color(0xFF3D434F) else Color(0xFFC4CBD8)
         val accent = if (dark) Color(0xFF7FA6F8) else Color(0xFF2F5FD0)
         val idle = if (dark) Color(0xFF8E96A6) else Color(0xFF7C8493)
         val p = bead
@@ -180,8 +180,8 @@ internal fun BeadNavDock(
         val hiX = (p - mid) * BD_STEP
         drawRoundRect(
             color = accent.copy(alpha = if (dark) 0.16f else 0.11f),
-            topLeft = Offset(hiX - 102f, -104f),
-            size = Size(204f, 142f),
+            topLeft = Offset(hiX - 108f, -86f),
+            size = Size(216f, 126f),
             cornerRadius = CornerRadius(38f),
         )
 
@@ -202,13 +202,13 @@ internal fun BeadNavDock(
             // 槽座：珠子靠得越近，槽口越亮
             drawCircle(
                 color = xBlendColors(socket, accent, near),
-                radius = 12f + 1f * near,
+                radius = 14f + 1f * near,
                 center = Offset(cx, BD_TRACK_Y),
             )
             if (near > 0.02f) {
                 drawCircle(
                     color = accent.copy(alpha = 0.5f * near),
-                    radius = 12f + 9f * near,
+                    radius = 14f + 10f * near,
                     center = Offset(cx, BD_TRACK_Y),
                     style = Stroke(width = 2.5f),
                 )
@@ -218,10 +218,10 @@ internal fun BeadNavDock(
                 painter = painters[j],
                 cx = cx,
                 cy = BD_ICON_Y,
-                sizeDesign = 58f + 6f * w,
+                sizeDesign = 70f + 8f * w,
                 color = inkColor,
                 u = u,
-                scaleXY = 1f + 0.06f * w,
+                scaleXY = 1f + 0.07f * w,
             )
             drawNavText(
                 measurer = measurer,
@@ -242,7 +242,7 @@ internal fun BeadNavDock(
             val px = (pulseIndex - mid) * BD_STEP
             drawCircle(
                 color = accent.copy(alpha = 0.5f * (1f - pv)),
-                radius = 20f + 44f * pv,
+                radius = 24f + 46f * pv,
                 center = Offset(px, BD_TRACK_Y),
                 style = Stroke(width = 3.5f - 2f * pv),
             )
@@ -253,7 +253,7 @@ internal fun BeadNavDock(
         val br = BD_BEAD_R + if (pressing) 2.5f else 0f
         drawCircle(
             color = accent.copy(alpha = 0.18f),
-            radius = br + 13f,
+            radius = br + 15f,
             center = Offset(bx, BD_TRACK_Y),
         )
         drawCircle(

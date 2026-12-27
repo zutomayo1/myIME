@@ -1,20 +1,7 @@
 /*
- * 底部导航栏 · 夏夏的 AI 灵感开源动效库（xiaxia-motion/xiaxia-motion-library，MIT）
+ * 底部导航栏 · 实体键（19-neumorph-tabs，xiaxia-motion/xiaxia-motion-library，MIT）
  *
- * 本文件是两款 SVG 模板风格底栏的具体几何，逐条移植原库：
- *   17 三段模式选择 —— xiaxia_17-ice-tabs.js：冰晶三段控件。冰壳底板 + 高光描边 + 顶部反光带 + 深色凹槽，
- *      “冻结”滑块（#377d9d 底块 + chrome 渐变 + #daf8ff 描边 + 顶部反光）在两槽之间滑行，
- *      图标与文字由浅色 #edffff 过渡到深色 #123e52（权重 > 0.5 切粗体）。
- *   19 三段实体模式键 —— xiaxia_19-neumorph-tabs.js：新拟物实体键。哑光底板 surface()（双向柔影 + 暗/亮偏移实体 + 冰灰渐变 + 顶沿高光线），
- *      4 枚键帽（#aab3a8 投影 + r 渐变键帽 + f 渐变键面），按下量 d = 0.78·选中权重 + 0.35·落键接触，
- *      驱动键帽下沉、键面收小（inset 4→9）、渐变翻转、文字与指示线随 d 位移。
- *
- * 原库是 3 槽组件，App 有 4 个入口：槽位等分成 4 份，原库的外框、圆角、颜色、绘制顺序与竖向尺寸保持不变。
- * 原库 SVG 的 <text> 基线 y 已换算成 drawNavText 的“字心 y”（基线下方 0.38em）。
- * 19 的底板 width/height/radius 原库取自页面全局 window.SETTINGS（不在源文件里），这里取 1040×224 / r56。
- * 渐变柔影（feDropShadow）用多层外扩圆角矩形按高斯衰减叠加近似，不依赖 AGSL。
- *
- * 所有坐标都是原库的设计单位，脚手架负责换算成像素。
+ * 哑光底座上三枚实体键帽，选中的一枚按下去凹陷；键面与底座带内阴影与倒角。
  */
 package com.kingzcheung.xime.ui.settings
 
@@ -28,207 +15,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import com.kingzcheung.xime.ui.settings.theme.LocalSettingsTokens
 import kotlin.math.exp
 
-// ───────────────────────────── 17 三段模式选择（ice tabs） ─────────────────────────────
-
-/** 原库 SVG 外框 296×92（x0 y0 rx28），竖向范围 0..112（含下方投影），图形中心在 (148, 56)。 */
-private const val ICE_W = 296f
-private const val ICE_H = 92f
-private const val ICE_DH = 112f
-private const val ICE_Y_OFFSET = 10f
-/** 滑块宽 88、槽距 88：3 槽时最外侧中心距中点 176/2=88；4 槽等分 272 内槽后槽距 66。 */
-private const val ICE_HALF_SPAN = 99f
-
-@Composable
-internal fun IceTabsNavDock(
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    items: List<DockTabItem>,
-    bottomInset: Dp,
-    modifier: Modifier = Modifier,
-) {
-    XiaxiaNavScaffold(
-        designWidth = ICE_W,
-        designHeight = ICE_DH,
-        yOffset = ICE_Y_OFFSET,
-        halfSpan = ICE_HALF_SPAN,
-        items = items,
-        selected = selected,
-        onSelect = onSelect,
-        bottomInset = bottomInset,
-        draggable = false,
-        modifier = modifier,
-    ) { motion, u, painters, measurer ->
-        val count = motion.count
-        val half = (count - 1) / 2f
-        val step = if (count > 1) 2f * ICE_HALF_SPAN / (count - 1) else 0f
-
-        // ① 投影：原库 #overviewShadow（dy10 σ9 #29607e .19；dy3 σ2 #326a86 .15）+ 后层实体 #448ca9（y+5）
-        xGlowEllipse(0f, 55f, 154f, 17f, Color(0xFF29607E), 0.19f)
-        xGlowEllipse(0f, 52f, 150f, 9f, Color(0xFF326A86), 0.15f)
-        drawRoundRect(
-            color = Color(0xFF448CA9),
-            topLeft = Offset(-148f, -41f),
-            size = Size(ICE_W, ICE_H),
-            cornerRadius = CornerRadius(28f),
-        )
-
-        // ② 冰壳底板：ice 渐变（.12,0→.86,1）+ rim 渐变描边（1.5）
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                0f to Color(0xFFD9F8FF),
-                0.22f to Color(0xFFA3DDF0),
-                0.54f to Color(0xFF81C8E2),
-                0.82f to Color(0xFF60AFCF),
-                1f to Color(0xFF3D8FAF),
-                start = Offset(-112.48f, -46f),
-                end = Offset(106.56f, 46f),
-            ),
-            topLeft = Offset(-148f, -46f),
-            size = Size(ICE_W, ICE_H),
-            cornerRadius = CornerRadius(28f),
-        )
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                0f to Color(0xFFE2FCFF).copy(alpha = 0.95f),
-                0.55f to Color(0xFFC5EFF9).copy(alpha = 0.35f),
-                1f to Color(0xFF367B9C).copy(alpha = 0.40f),
-                start = Offset(-148f, -46f),
-                end = Offset(148f, 46f),
-            ),
-            topLeft = Offset(-148f, -46f),
-            size = Size(ICE_W, ICE_H),
-            cornerRadius = CornerRadius(28f),
-            style = Stroke(width = 1.5f),
-        )
-
-        // ③ 内唇：x2 y2 292×87 r26，lip 渐变描边（1.2）
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                0f to Color(0xFFF4FFFF),
-                0.18f to Color(0xFFD3F7FF),
-                0.5f to Color(0xFF89C6DE),
-                1f to Color(0xFF31769A),
-                start = Offset(-146f, -44f),
-                end = Offset(0f, -0.5f),
-            ),
-            topLeft = Offset(-146f, -44f),
-            size = Size(292f, 87f),
-            cornerRadius = CornerRadius(26f),
-            style = Stroke(width = 1.2f),
-        )
-
-        // ④ 顶部反光带：x6 y5 284×26.68 r21，#f5ffff .7 → #bcecfb 0（.8 处）
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                0f to Color(0xFFF5FFFF).copy(alpha = 0.7f),
-                0.8f to Color(0xFFBCECFB).copy(alpha = 0f),
-                1f to Color(0xFFBCECFB).copy(alpha = 0f),
-                start = Offset(-142f, -41f),
-                end = Offset(-85.2f, -14.32f),
-            ),
-            topLeft = Offset(-142f, -41f),
-            size = Size(284f, 26.68f),
-            cornerRadius = CornerRadius(21f),
-        )
-
-        // ⑤ 凹槽：外层 #c1effa（x11 y13 274×67 r23）+ 内层 overviewWell 渐变（x12 y14 272×64 r22）
-        drawRoundRect(
-            color = Color(0xFFC1EFFA),
-            topLeft = Offset(-137f, -33f),
-            size = Size(274f, 67f),
-            cornerRadius = CornerRadius(23f),
-        )
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                0f to Color(0xFF123F59),
-                0.45f to Color(0xFF225C78),
-                1f to Color(0xFF2F6E89),
-                start = Offset(-136f, -32f),
-                end = Offset(-81.6f, 32f),
-            ),
-            topLeft = Offset(-136f, -32f),
-            size = Size(272f, 64f),
-            cornerRadius = CornerRadius(22f),
-        )
-
-        // ⑥ “冻结”滑块：中心连续跟随 motion.pos()（原库 translate(tabs-190) 的 0.18s 缓动由引擎的位移时长承担）
-        //    投影（dy3 σ2 #164c6e .32）→ 底块 #377d9d（y+3）→ chrome 渐变 + #daf8ff 描边 → 顶部反光
-        val blockCx = (motion.pos() - half) * step
-        val blockLeft = blockCx - 33f
-        xGlowEllipse(blockCx, 30f, 46f, 11f, Color(0xFF164C6E), 0.32f)
-        drawRoundRect(
-            color = Color(0xFF377D9D),
-            topLeft = Offset(blockLeft, -24f),
-            size = Size(66f, 54f),
-            cornerRadius = CornerRadius(18f),
-        )
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                0f to Color(0xFF438EAF),
-                0.18f to Color(0xFF9AD8EF),
-                0.46f to Color(0xFFD4F7FF),
-                0.66f to Color(0xFF9EDCF1),
-                0.85f to Color(0xFF5AA6C9),
-                1f to Color(0xFF337B9F),
-                start = Offset(blockLeft, -27f),
-                end = Offset(blockLeft + 66f, -27f + 0.55f * 54f),
-            ),
-            topLeft = Offset(blockLeft, -27f),
-            size = Size(66f, 54f),
-            cornerRadius = CornerRadius(18f),
-        )
-        drawRoundRect(
-            color = Color(0xFFDAF8FF),
-            topLeft = Offset(blockLeft, -27f),
-            size = Size(66f, 54f),
-            cornerRadius = CornerRadius(18f),
-            style = Stroke(width = 1f),
-        )
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                0f to Color(0xFFF5FFFF).copy(alpha = 0.7f),
-                0.8f to Color(0xFFBCECFB).copy(alpha = 0f),
-                1f to Color(0xFFBCECFB).copy(alpha = 0f),
-                start = Offset(blockLeft + 3f, -24f),
-                end = Offset(blockLeft + 3f + 0.2f * 60f, -2.4f),
-            ),
-            topLeft = Offset(blockLeft + 3f, -24f),
-            size = Size(60f, 21.6f),
-            cornerRadius = CornerRadius(15f),
-        )
-
-        // ⑦ 图标与文字：未选中 #edffff / 400，选中 #123e52 / 700（原库在 > 0.5 处切粗体，颜色按权重连续混合）
-        //    原库只有 18 号字；App 入口带图标，图标在上（26）、名字在下（16），仍落在 54 高的滑块内。
-        for (j in 0 until count) {
-            val w = motion.weight(j)
-            val x = (j - half) * step
-            val ink = xBlendColors(Color(0xFFEDFFFF), Color(0xFF123E52), w)
-            drawNavIcon(
-                painter = painters[j],
-                cx = x,
-                cy = -9.5f,
-                sizeDesign = 26f,
-                color = ink,
-                u = u,
-            )
-            drawNavText(
-                measurer = measurer,
-                text = items[j].label,
-                x = x,
-                y = 15f,
-                fontDesign = 16f,
-                color = ink,
-                u = u,
-                density = this,
-                weight = if (w > 0.5f) FontWeight.Bold else FontWeight.Normal,
-            )
-        }
-    }
-}
 
 // ───────────────────────────── 19 三段实体模式键（neumorph tabs） ─────────────────────────────
 
@@ -421,9 +213,9 @@ internal fun NeumorphNavDock(
             val textY = gy + 9f + 5f * d - 12.5f
             drawNavIcon(
                 painter = painters[j],
-                cx = gx - 38f,
-                cy = textY,
-                sizeDesign = 42f,
+                cx = gx,
+                cy = gy + 2f * d,
+                sizeDesign = 46f,
                 color = NEU_INK,
                 u = u,
             )

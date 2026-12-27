@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,11 +18,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.filled.Keyboard as NavKeyboard
+import androidx.compose.material.icons.filled.Palette as NavPalette
+import androidx.compose.material.icons.filled.AutoAwesome as NavAutoAwesome
+import androidx.compose.material.icons.filled.Tune as NavTune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,11 +41,15 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +64,7 @@ import kotlin.math.roundToInt
 fun GlassEffectContent(onBack: () -> Unit) {
     val previewState = LocalBackdropGlassPreviewConfigState.current
     val applyGlass = LocalBackdropGlassApply.current
+    var previewTab by remember { mutableStateOf(0) }
     // 拖动中只改预览状态、不落盘；离开页面时把当前值保存一次，避免拖到一半返回丢值。
     DisposableEffect(previewState) { onDispose { applyGlass(previewState.value, true) } }
     Scaffold(
@@ -82,6 +94,9 @@ fun GlassEffectContent(onBack: () -> Unit) {
         ) {
             SettingsSection(title = "效果预览", searchKey = "液态玻璃效果", content = {
                 GlassEffectPreview(previewState)
+            })
+            SettingsSection(title = "底栏预览", searchKey = "底栏预览 导航栏预览 液态玻璃预览", content = {
+                DockLivePreview(previewState, previewTab) { previewTab = it }
             })
             SettingsSection(title = "底部导航栏", searchKey = "底部导航栏", content = {
                 DockStylePicker(previewState, applyGlass)
@@ -409,4 +424,143 @@ private fun reflectionDetail(id: String): String = when (id) {
     BackdropGlassConfig.REFLECTION_CRYSTAL -> "方向性高光更明亮，玻璃层次更鲜明"
     BackdropGlassConfig.REFLECTION_SUBTLE -> "只留极细一圈亮边，深色下更克制"
     else -> "环境柔光，边缘过渡均匀，默认最耐看"
+}
+
+private val glassDockItems = listOf(
+    DockTabItem("输入", Icons.Filled.NavKeyboard),
+    DockTabItem("外观", Icons.Filled.NavPalette),
+    DockTabItem("智能", Icons.Filled.NavAutoAwesome),
+    DockTabItem("系统", Icons.Filled.NavTune),
+)
+
+/**
+ * 液态玻璃效果页的底栏预览：示例内容上面浮着当前选中的底栏。
+ * 原版 FlClash 用 backdropGlass 胶囊按当前滑条参数实时渲染；
+ * 夏夏各款直接调用 XiaxiaNavDock，可点可拖。
+ */
+@Composable
+private fun DockLivePreview(
+    previewState: State<BackdropGlassConfig>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val tokens = LocalSettingsTokens.current
+    val configState = LocalBackdropGlassPreviewConfigState.current
+    val dockStyle by remember(configState) { derivedStateOf { configState.value.dockStyle } }
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(12.dp)
+            .height(236.dp)
+            .clip(shape)
+            .background(tokens.pageBackground)
+            .border(1.dp, tokens.outlineVariant.copy(alpha = 0.5f), shape),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            repeat(3) { index ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
+                            .background(tokens.secondaryContainer)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Box(
+                            Modifier.width((130 - index * 16).dp).height(10.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(tokens.outlineVariant.copy(alpha = 0.55f))
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Box(
+                            Modifier.width((190 - index * 22).dp).height(8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(tokens.outlineVariant.copy(alpha = 0.30f))
+                        )
+                    }
+                }
+            }
+        }
+        if (dockStyle == XiaxiaNavCatalog.DEFAULT_ID) {
+            FlGlassDockPreview(selected, onSelect, previewState)
+        } else {
+            XiaxiaNavDock(
+                styleId = dockStyle,
+                selected = selected,
+                onSelect = onSelect,
+                items = glassDockItems,
+                bottomInset = 0.dp,
+                modifier = Modifier.testTag("dock-preview"),
+            )
+        }
+    }
+}
+
+/** 原版液态底栏的预览：玻璃胶囊四格，沿用原版图标下小字与选中胶囊。 */
+@Composable
+private fun FlGlassDockPreview(
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    previewState: State<BackdropGlassConfig>,
+) {
+    val tokens = LocalSettingsTokens.current
+    val shape = RoundedCornerShape(31.dp)
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(62.dp)
+                .backdropGlass(
+                    fill = tokens.card,
+                    dark = tokens.dark,
+                    kind = BackdropGlassKind.Capsule,
+                    corner = 31.dp,
+                    configOverride = previewState,
+                )
+                .clip(shape)
+                .padding(4.dp)
+                .testTag("dock-preview"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            glassDockItems.forEachIndexed { index, item ->
+                val on = index == selected
+                val color = if (on) tokens.primary else tokens.onSurfaceVariant
+                val interaction = remember { MutableInteractionSource() }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(27.dp))
+                        .background(if (on) tokens.secondaryContainer else Color.Transparent)
+                        .selectable(
+                            selected = on,
+                            interactionSource = interaction,
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = { onSelect(index) },
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.height(1.dp))
+                    M3Text(
+                        text = item.label,
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        color = color,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
 }

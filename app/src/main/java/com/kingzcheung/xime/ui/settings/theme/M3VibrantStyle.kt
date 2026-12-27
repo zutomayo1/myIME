@@ -66,42 +66,42 @@ import com.kingzcheung.xime.ui.settings.flClashRegularRim
 import com.kingzcheung.xime.ui.settings.rememberFlClashRegularTint
 
 /**
- * 流光色板：暖中性玻璃（象牙白／石墨）配低饱和焦糖强调色，不再使用会染蓝整套玻璃的冷蓝基底。
+ * 流光色板：冷白玻璃（#F5F6FA 底 / 纯白卡片）配蓝色强调色；深色仍是石墨灰黑。
  */
 internal object M3VibrantPalette {
     private fun c(argb: Long): Color = Color(argb)
 
     val light = SettingsTokens(
         dark = false,
-        surface = c(0xFFF4F0E9),
-        onSurface = c(0xFF231F1A),
-        onSurfaceVariant = c(0xFF6B6258),
-        outline = c(0xFF83796D),
-        outlineVariant = c(0xFFDDD5CA),
-        primary = c(0xFF8A5524),
+        surface = c(0xFFF5F6FA),
+        onSurface = c(0xFF171B24),
+        onSurfaceVariant = c(0xFF5B6374),
+        outline = c(0xFF878FA0),
+        outlineVariant = c(0xFFDCE1EB),
+        primary = c(0xFF2F5FD0),
         onPrimary = c(0xFFFFFFFF),
-        primaryContainer = c(0xFFF6DFC7),
-        onPrimaryContainer = c(0xFF4F2C0C),
-        secondaryContainer = c(0xFFEFE3D3),
-        onSecondaryContainer = c(0xFF4D4133),
-        card = c(0xFFFFFEFB),
-        cardBorder = c(0xFFE8E0D5),
-        field = c(0xFFF0EBE3),
-        inset = c(0xFFF0EBE3),
-        nav = c(0xFFFAF7F2),
-        pageBackground = c(0xFFF4F0E9),
+        primaryContainer = c(0xFFD8E4FF),
+        onPrimaryContainer = c(0xFF0F2A63),
+        secondaryContainer = c(0xFFE4ECFB),
+        onSecondaryContainer = c(0xFF2A3B5B),
+        card = c(0xFFFFFFFF),
+        cardBorder = c(0xFFE2E6F0),
+        field = c(0xFFEEF1F7),
+        inset = c(0xFFEEF1F7),
+        nav = c(0xFFFBFCFE),
+        pageBackground = c(0xFFF5F6FA),
         error = c(0xFFBA1A1A),
         cardCorner = 24.dp,
         rowTitleSize = 17f,
         rowSubtitleSize = 13f,
         sectionSpacing = 18.dp,
         trailingValueRows = true,
-        brandGradient = listOf(c(0xFFC28C55), c(0xFFE0BE96)),
+        brandGradient = listOf(c(0xFF6E9BF2), c(0xFFA9C6FF)),
         accentPalette = listOf(
-            SettingsAccent(c(0xFFF2DFC8), c(0xFF714419)),
-            SettingsAccent(c(0xFFE8E1CE), c(0xFF4E4A25)),
-            SettingsAccent(c(0xFFF1D9CF), c(0xFF743326)),
-            SettingsAccent(c(0xFFE3DCCF), c(0xFF554A3C)),
+            SettingsAccent(c(0xFFDCE7FF), c(0xFF1B3A78)),
+            SettingsAccent(c(0xFFE1E4FF), c(0xFF2A2F7A)),
+            SettingsAccent(c(0xFFD6EEF2), c(0xFF0F4A56)),
+            SettingsAccent(c(0xFFE4E8F1), c(0xFF333B4D)),
         ),
     )
 
@@ -172,10 +172,10 @@ internal object M3VibrantPalette {
         outline = light.outline,
         outlineVariant = light.outlineVariant,
         surfaceContainerLowest = c(0xFFFFFFFF),
-        surfaceContainerLow = c(0xFFFAF7F2),
-        surfaceContainer = c(0xFFF4F0E9),
-        surfaceContainerHigh = c(0xFFEEEAE3),
-        surfaceContainerHighest = c(0xFFE7E1D8),
+        surfaceContainerLow = c(0xFFFBFCFE),
+        surfaceContainer = c(0xFFF2F4F9),
+        surfaceContainerHigh = c(0xFFEAEDF5),
+        surfaceContainerHighest = c(0xFFE1E5EF),
         error = light.error,
     )
 }

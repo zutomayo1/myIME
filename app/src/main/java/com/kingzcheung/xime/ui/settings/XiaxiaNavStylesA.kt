@@ -128,7 +128,7 @@ internal fun LabelNavDock(
             val bounce = motion.bounce(j)
             drawNavIcon(
                 painter = painters[j],
-                cx = slot.icon,
+                cx = slot.icon + 96f * slot.weight,
                 cy = -7f * bounce,
                 sizeDesign = 96f + 4f * slot.weight + 6f * bounce,
                 color = Color(0xFF343843),
@@ -149,7 +149,7 @@ internal fun LabelNavDock(
                 val bounce = motion.bounce(j)
                 drawNavIcon(
                     painter = painters[j],
-                    cx = slot.icon,
+                    cx = slot.icon + 96f * slot.weight,
                     cy = -7f * bounce,
                     sizeDesign = 96f + 4f * slot.weight + 6f * bounce,
                     color = Color.White,
@@ -509,8 +509,20 @@ internal fun LensNavDock(
             }
         }
 
-        // 玻璃底板。
+        // 玻璃底板。原库底栏浮在深色背景上，玻璃才是通透的；设置页是浅色列表，
+        // 少了底色白图标会糊进浅底，列表文字也会透上来，所以先垫一层深海军蓝底。
         xGlowEllipse(0f, 142f, 785f, 115f, Color(0xFF010724), 0.282f)
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                Color(0xFF263C66),
+                Color(0xFF101B30),
+                startY = -128f,
+                endY = 135f,
+            ),
+            topLeft = Offset(-601f, -128f),
+            size = Size(1202f, 263f),
+            cornerRadius = CornerRadius(134f),
+        )
         drawRoundRect(
             brush = Brush.linearGradient(
                 Color(0x4FC9EAFF),
@@ -707,18 +719,18 @@ internal fun FlipNavDock(
         val xs = slotXs(count, 452f)
 
         // 蜡石外框 + 浅色内面 + 深色凹槽。
-        xGlowEllipse(0f, 153f, 693f, 136f, Color(0xFF614A2B), 0.23f)
+        xGlowEllipse(0f, 153f, 693f, 136f, Color(0xFF3B4A66), 0.23f)
         drawRoundRect(
-            color = Color(0xFF8D8273),
+            color = Color(0xFF8A93A6),
             topLeft = Offset(-587f, -152f),
             size = Size(1174f, 317f),
             cornerRadius = CornerRadius(61f),
         )
         drawRoundRect(
             brush = Brush.linearGradient(
-                Color(0xFFFFFEF5),
-                Color(0xFFF1EBDF),
-                Color(0xFFC9BCA3),
+                Color(0xFFF7FAFF),
+                Color(0xFFEBF0F8),
+                Color(0xFFBFC9DC),
                 start = Offset(-588f, -150f),
                 end = Offset(588f, 169f),
             ),
@@ -747,7 +759,7 @@ internal fun FlipNavDock(
             val sy = abs(cos(angle))
             val lift = sin(angle)
             val on = weight > 0.5f
-            val ink = if (on) Color(0xFF29271F) else Color(0xFF474540)
+            val ink = if (on) Color(0xFF16294F) else Color(0xFF474540)
             val corners = when (j) {
                 0 -> floatArrayOf(40f, 18f, 18f, 40f)
                 count - 1 -> floatArrayOf(18f, 40f, 40f, 18f)
@@ -791,9 +803,9 @@ internal fun FlipNavDock(
             // 翻起的瓷片边缘：高度随翻转进度收缩。
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    Color(0xFFAD9B7B),
-                    Color(0xFFDBCEAE),
-                    Color(0xFF8B7A5F),
+                    Color(0xFF8FA4C8),
+                    Color(0xFFC9D8F0),
+                    Color(0xFF6C82A6),
                     startY = -137f,
                     endY = 137f,
                 ),
@@ -821,15 +833,15 @@ internal fun FlipNavDock(
                 drawPath(
                     path = face,
                     brush = Brush.verticalGradient(
-                        if (on) Color(0xFFFFDF88) else Color(0xFFFFFDF6),
-                        if (on) Color(0xFFF2B940) else Color(0xFFE3DED3),
+                        if (on) Color(0xFFC4DAFF) else Color(0xFFFFFDF6),
+                        if (on) Color(0xFF7FA8EE) else Color(0xFFE3DED3),
                         startY = -134f,
                         endY = 132f,
                     ),
                 )
                 drawPath(
                     path = face,
-                    color = if (on) Color(0xFFFFECA7) else Color.White,
+                    color = if (on) Color(0xFFDCE9FF) else Color.White,
                     style = Stroke(width = 3f),
                 )
                 if (on) {

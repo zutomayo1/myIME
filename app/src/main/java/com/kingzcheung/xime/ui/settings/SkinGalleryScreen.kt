@@ -94,6 +94,7 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
     val context = LocalContext.current
     var reload by remember { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf<PendingSkin?>(null) }
+    var disableSkin by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<File?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -237,6 +238,7 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                             modifier = Modifier.weight(1f),
                             imported = imported,
                             listState = localListState,
+                            onDisableSkin = { disableSkin = true },
                             onImport = { launcher.launch(arrayOf("application/zip", "application/octet-stream")) },
                             onExportCurrent = {
                                 runCatching { SkinPackages.currentPackage(context) }
@@ -286,6 +288,23 @@ internal fun SkinGalleryContent(onBack: () -> Unit, onThemeChanged: () -> Unit =
                 Toast.makeText(context, e.message ?: "应用失败", Toast.LENGTH_LONG).show()
             }
         })
+    }
+    if (disableSkin) {
+        AlertDialog(
+            onDismissRequest = { disableSkin = false },
+            title = { Text("停用皮肤包？") },
+            text = { Text("会恢复默认键帽外观：配色主题、自定义颜色、材质与形状、外观层、字体、逐键贴纸/配色/覆盖、按键音效都会清回初始，并删掉皮肤包带来的键帽图片。其它设置和图片文件不动。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    disableSkin = false
+                    resetAppearanceDefaults(context)
+                    reload++
+                    onThemeChanged()
+                    Toast.makeText(context, "已停用皮肤包，恢复默认外观", Toast.LENGTH_SHORT).show()
+                }) { Text("停用并恢复默认") }
+            },
+            dismissButton = { TextButton(onClick = { disableSkin = false }) { Text("取消") } },
+        )
     }
     deleteTarget?.let { file ->
         AlertDialog(onDismissRequest = { deleteTarget = null }, title = { Text("删除皮肤包？") },
@@ -438,6 +457,7 @@ private fun LocalSkinsTab(
     modifier: Modifier,
     imported: List<Pair<File, ParsedSkin>>,
     listState: LazyListState,
+    onDisableSkin: () -> Unit,
     onImport: () -> Unit,
     onExportCurrent: () -> Unit,
     onOpen: (ParsedSkin) -> Unit,
@@ -460,6 +480,22 @@ private fun LocalSkinsTab(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onImport, modifier = Modifier.weight(1f)) { Text("导入皮肤包") }
                 OutlinedButton(onClick = onExportCurrent, modifier = Modifier.weight(1f)) { Text("导出当前外观") }
+            }
+        }
+        item {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .background(colors.surfaceContainerLow)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("不使用皮肤包", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                        Text("停用皮肤包，把键帽外观恢复成默认（配色、材质、字体、贴纸、音效）", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    TextButton(onClick = onDisableSkin) { Text("停用") }
+                }
             }
         }
         if (imported.isEmpty()) {

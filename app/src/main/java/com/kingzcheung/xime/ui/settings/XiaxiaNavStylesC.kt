@@ -1,13 +1,8 @@
 /*
- * 底部导航栏 · 夏夏的 AI 灵感开源动效库（xiaxia-motion/xiaxia-motion-library，MIT）
+ * 底部导航栏 · 几何三键（16-geo-nav，xiaxia-motion/xiaxia-motion-library，MIT）
  *
- * 本文件是 16 / 18 两款底栏的具体几何，逐条移植原库：
- *   16 三键导航栏 —— xiaxia_16-geo-nav.js 的 shell() / inside() / keyFace() / printPlate()
- *   18 下划线导航 —— xiaxia_18-mono-tabs.js 的 surface() 与 renderTabs()
- *
- * 两款原文都把图形画在各自的设计坐标里（16 为 1000×750 画面坐标，18 为 810×170 的 SVG），
- * 这里保留原库设计单位，脚手架负责换算成像素；改成四键时只延长外壳 / 均分标签槽，
- * 键面、字号、线宽与颜色都照原库。
+ * 保留原库设计单位（1000×750 画面坐标）：外壳、折光版画、键面与选中胶囊照原库绘制；
+ * 改成四键时只延长外壳、均分键位。脚手架负责换算成像素。
  */
 package com.kingzcheung.xime.ui.settings
 
@@ -267,132 +262,6 @@ internal fun GeoNavDock(
         geoGlyphs(light)
         clipPath(navRoundRectPath(capLeft, capTop, capLeft + capW, capTop + capH, GEO_KEY_R)) {
             geoGlyphs(ink)
-        }
-    }
-}
-
-// ───────────────────────────── 18 下划线导航（mono-tabs） ─────────────────────────────
-// 原库 18-mono-tabs.js（810×170 的 SVG，外壳居中于 (405, 85)）：
-//   surface(w, h, r=6)：先铺错位 (+2, +4) 的墨色影 #171717，再画 810×170 r6 白底 #ffffff、
-//     1.8 的墨边 #171717（#ice 渐变两端都是 #ffffff）。
-//   renderTabs(w=810, h=170)：边距 40 内等分；标签字号 34、墨色 #171717、选中 700 / 未选 400，
-//     基线 y = h/2 + 2（外壳中心 +2）；轨道 y = h/2 + 36（中心 +36）宽 1.5 #bdbdbd 圆头；
-//     选中下划线 y = h/2 + 36 宽 4 #171717、两端各内收 23；tab 以 smoothstep 滑行（原片 0.11s）。
-// 四键版：外壳 810×170 不变，span = (810 − 80) / 4 = 182.5，下划线长 span − 46 = 136.5。
-private const val MONO_W = 810f
-private const val MONO_H = 170f
-private const val MONO_R = 6f
-private const val MONO_INSET = 40f
-private const val MONO_FONT = 34f
-private const val MONO_TRACK_Y = 36f
-private const val MONO_TRACK_W = 1.5f
-private const val MONO_INDICATOR_W = 4f
-private const val MONO_INDICATOR_INSET = 23f
-private const val MONO_STROKE = 1.8f
-private const val MONO_SHADOW_X = 2f
-private const val MONO_SHADOW_Y = 4f
-
-/** 原库 SVG 的标签基线在外壳中心 +2；34 号汉字视觉中心约在基线上方 0.36em → 约 −10.4。 */
-private const val MONO_LABEL_Y = -10.4f
-
-/** 含描边与错位影的整幅外延：x∈[−405.9, 407]、y∈[−85.9, 89]。 */
-private const val MONO_DESIGN_W = 813f
-private const val MONO_DESIGN_H = 175f
-private const val MONO_Y_OFFSET = 2f
-
-@Composable
-internal fun MonoNavDock(
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    items: List<DockTabItem>,
-    bottomInset: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val n = items.size.coerceAtLeast(1)
-    // 原库 span = (w − 80) / 标签数；槽位中心 = x + span·(i + 0.5)，首尾对称，最外侧槽位距中心 span·(n−1)/2。
-    val span = (MONO_W - 2f * MONO_INSET) / n
-    XiaxiaNavScaffold(
-        designWidth = MONO_DESIGN_W,
-        designHeight = MONO_DESIGN_H,
-        yOffset = MONO_Y_OFFSET,
-        halfSpan = span * (n - 1) / 2f,
-        items = items,
-        selected = selected,
-        onSelect = onSelect,
-        bottomInset = bottomInset,
-        draggable = false,
-        modifier = modifier,
-    ) { motion, u, _, measurer ->
-        val ink = Color(0xFF171717)      // P.ink / P.accent
-        val surface = Color(0xFFFFFFFF)  // P.surface（原库 #ice 两端都是 #ffffff）
-        val line = Color(0xFFBDBDBD)     // P.line
-
-        val count = motion.count
-        val tabSpan = (MONO_W - 2f * MONO_INSET) / count
-        val left = -MONO_W / 2f + MONO_INSET
-        val right = MONO_W / 2f - MONO_INSET
-        val pos = motion.pos()
-
-        // 外壳 surface()：错位 (2, 4) 的墨色影 → 白底 r6 → 1.8 墨边。
-        drawRoundRect(
-            color = ink,
-            topLeft = Offset(-MONO_W / 2f + MONO_SHADOW_X, -MONO_H / 2f + MONO_SHADOW_Y),
-            size = Size(MONO_W, MONO_H),
-            cornerRadius = CornerRadius(MONO_R),
-        )
-        drawRoundRect(
-            color = surface,
-            topLeft = Offset(-MONO_W / 2f, -MONO_H / 2f),
-            size = Size(MONO_W, MONO_H),
-            cornerRadius = CornerRadius(MONO_R),
-        )
-        drawRoundRect(
-            color = ink,
-            topLeft = Offset(-MONO_W / 2f, -MONO_H / 2f),
-            size = Size(MONO_W, MONO_H),
-            cornerRadius = CornerRadius(MONO_R),
-            style = Stroke(width = MONO_STROKE),
-        )
-
-        // 轨道：line(40, y + 36, w − 40, y + 36, P.line, 1.5)，圆头。
-        drawLine(
-            color = line,
-            start = Offset(left, MONO_TRACK_Y),
-            end = Offset(right, MONO_TRACK_Y),
-            strokeWidth = MONO_TRACK_W,
-            cap = StrokeCap.Round,
-        )
-
-        // 选中下划线：line(x + tab·span + 23, y + 36, x + tab·span + span − 23, y + 36, P.ink, 4)。
-        // tab 取连续槽位坐标 motion.pos()（缓动滑行，不吸附到整数索引），长度恒为 span − 46。
-        val indCenter = left + tabSpan * (pos + 0.5f)
-        val indHalf = tabSpan / 2f - MONO_INDICATOR_INSET
-        if (indHalf > 0f) {
-            drawLine(
-                color = ink,
-                start = Offset(indCenter - indHalf, MONO_TRACK_Y),
-                end = Offset(indCenter + indHalf, MONO_TRACK_Y),
-                strokeWidth = MONO_INDICATOR_W,
-                cap = StrokeCap.Round,
-            )
-        }
-
-        // 标签：原库 text(…, 34, "ink", "middle", font-weight = 选中 700 / 未选 400)。
-        // 字重由 motion.weight(j) 在 400 → 700 之间连续过渡（静止时与原文 700 / 400 完全一致）。
-        for (j in 0 until count) {
-            val w = motion.weight(j)
-            drawNavText(
-                measurer = measurer,
-                text = items[j].label,
-                x = left + tabSpan * (j + 0.5f),
-                y = MONO_LABEL_Y,
-                fontDesign = MONO_FONT,
-                color = ink,
-                u = u,
-                density = this,
-                weight = FontWeight((400f + 300f * w).roundToInt()),
-                center = true,
-            )
         }
     }
 }

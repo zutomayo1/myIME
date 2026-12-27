@@ -1321,6 +1321,9 @@ object SettingsPreferences {
     fun setKeycapSkinName(context: Context, name: String) {
         getPrefs(context).edit().putString(KEY_KEYCAP_SKIN_NAME, name.take(40)).apply()
     }
+    fun clearKeycapSkinName(context: Context) {
+        getPrefs(context).edit().remove(KEY_KEYCAP_SKIN_NAME).apply()
+    }
 
     
     fun setKeyboardTheme(context: Context, themeId: String) {

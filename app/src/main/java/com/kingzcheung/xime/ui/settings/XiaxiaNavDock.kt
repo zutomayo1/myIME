@@ -526,6 +526,13 @@ private fun DrawScope.paintIcon(painter: Painter, size: Float, alpha: Float, col
  * 在设计坐标系里画一行字。x / y / fontDesign 都是设计单位；
  * center = true 时 x 是水平中心，false 时 x 是左边缘；y 始终是垂直中心。
  */
+/**
+ * 底栏是否在图里画文字（各入口名字、底部标题）。
+ * 设置页顶部已有当前页的大标题，底栏再把名字压在屏幕最底下既拥挤又容易和手势条、
+ * 列表内容打架；关掉后底栏只留图标与选中反馈。改成 true 可恢复各款文字。
+ */
+internal const val XIAXIA_NAV_SHOW_TEXT = false
+
 internal fun DrawScope.drawNavText(
     measurer: TextMeasurer,
     text: String,
@@ -539,6 +546,7 @@ internal fun DrawScope.drawNavText(
     center: Boolean = true,
     alpha: Float = 1f,
 ) {
+    if (!XIAXIA_NAV_SHOW_TEXT) return
     if (text.isEmpty() || alpha <= 0.001f || fontDesign <= 0f) return
     val sizePx = fontDesign * u
     val style = TextStyle(fontSize = with(density) { sizePx.toSp() }, fontWeight = weight)
@@ -699,7 +707,7 @@ internal fun XiaxiaNavScaffold(
     captionColor: Color = Color(0xFF8A909E),
     slotCenters: ((XiaxiaNavMotion) -> FloatArray)? = null,
     onCanvasTap: ((x: Float, y: Float) -> Boolean)? = null,
-    onCanvasGesture: ((phase: Int, x: Float) -> Unit)? = null,
+    onCanvasGesture: ((phase: Int, x: Float, y: Float) -> Unit)? = null,
     draw: DrawScope.(motion: XiaxiaNavMotion, u: Float, painters: List<Painter>, measurer: TextMeasurer) -> Unit,
 ) {
     if (items.isEmpty()) return
@@ -761,7 +769,7 @@ internal fun XiaxiaNavScaffold(
 
             val tapState = rememberUpdatedState(onCanvasTap)
             val gestureState = rememberUpdatedState(onCanvasGesture)
-            // 自定义手势：phase 0=按下 1=移动 2=抬起，x 是设计坐标（原点在画布中心）。
+            // 自定义手势：phase 0=按下 1=移动 2=抬起，(x, y) 是设计坐标（原点在画布中心）。
             // 传入后不再装默认的点击层与按槽拖拽，由款式自己在画布坐标里处理命中与吸附。
             val gestureModifier = if (onCanvasGesture == null) {
                 Modifier
@@ -770,20 +778,24 @@ internal fun XiaxiaNavScaffold(
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val ox = size.width / 2f
+                        val oy = size.height / 2f - yOffset * u
                         var lastX = (down.position.x - ox) / u
-                        gestureState.value?.invoke(0, lastX)
+                        var lastY = (down.position.y - oy) / u
+                        gestureState.value?.invoke(0, lastX, lastY)
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) {
-                                gestureState.value?.invoke(2, lastX)
+                                gestureState.value?.invoke(2, lastX, lastY)
                                 change.consume()
                                 break
                             }
                             val nx = (change.position.x - ox) / u
-                            if (nx != lastX) {
+                            val ny = (change.position.y - oy) / u
+                            if (nx != lastX || ny != lastY) {
                                 lastX = nx
-                                gestureState.value?.invoke(1, nx)
+                                lastY = ny
+                                gestureState.value?.invoke(1, nx, ny)
                                 change.consume()
                             }
                         }
@@ -876,7 +888,7 @@ internal fun XiaxiaNavScaffold(
                         )
                     }
                 }
-                if (caption) {
+                if (caption && XIAXIA_NAV_SHOW_TEXT) {
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = items[safeSelected].label,
@@ -913,14 +925,8 @@ internal fun XiaxiaNavDock(
         "split" -> SplitNavDock(selected, onSelect, items, bottomInset, modifier)
         "ink" -> InkNavDock(selected, onSelect, items, bottomInset, modifier)
         "geo" -> GeoNavDock(selected, onSelect, items, bottomInset, modifier)
-        "ice" -> IceTabsNavDock(selected, onSelect, items, bottomInset, modifier)
-        "mono" -> MonoNavDock(selected, onSelect, items, bottomInset, modifier)
         "neumorph" -> NeumorphNavDock(selected, onSelect, items, bottomInset, modifier)
-        "keycap" -> KeycapNavDock(selected, onSelect, items, bottomInset, modifier)
-        "morph" -> MorphNavDock(selected, onSelect, items, bottomInset, modifier)
         "fan" -> FanNavDock(selected, onSelect, items, bottomInset, modifier)
-        "deck" -> DeckNavDock(selected, onSelect, items, bottomInset, modifier)
-        "drawer" -> DrawerNavDock(selected, onSelect, items, bottomInset, modifier)
         "bead" -> BeadNavDock(selected, onSelect, items, bottomInset, modifier)
     }
 }

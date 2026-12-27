@@ -2,6 +2,7 @@ package com.kingzcheung.xime.ui.settings
 
 import android.content.Context
 import com.kingzcheung.xime.settings.CustomKeyFonts
+import com.kingzcheung.xime.settings.CustomSoundPack
 import com.kingzcheung.xime.settings.KeyFontStyle
 import com.kingzcheung.xime.settings.KeyOverrides
 import com.kingzcheung.xime.settings.KeyStickers
@@ -45,5 +46,13 @@ internal fun resetAppearanceDefaults(context: Context) {
     LookBuilder.removeKeyImage(context)
     CustomColorTheme.remove(context)
     SettingsPreferences.setKeyboardTheme(context, SettingsPreferences.defaultKeyboardTheme)
+    // 皮肤包带来的东西也一起清：键帽图片、自定义音效包与皮肤包名。
+    com.kingzcheung.xime.ui.theme.KeySkinImages.clear(context)
+    CustomSoundPack.delete(context)
+    val prefs = SettingsPreferences.getPrefsPublic(context)
+    if (prefs.getString(com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE, null) == "custom") {
+        prefs.edit().remove(com.kingzcheung.xime.service.FeedbackManager.KEY_SOUND_STYLE).apply()
+    }
+    SettingsPreferences.clearKeycapSkinName(context)
     KeyboardThemes.reload(context)
 }
