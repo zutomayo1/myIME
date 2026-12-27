@@ -182,61 +182,6 @@ def muyu(kind):
                                                              "enter": 0.040, "delete": 0.042}[kind])
 
 
-# ----------------------------------------------------------------------------
-# 红轴 / 茶轴 / 静电容：和 Rain75 一样适合长时间打字的短促敲击（线性 / 微段落 / 厚实）。
-# ----------------------------------------------------------------------------
-
-def _switch_click(kind, base_freq, ratios, amps, decays, bend, click_hz, click_amp, durations, rms, seed):
-    params = {
-        "standard": dict(duration=durations[0], pitch=1.0, decay=1.0, click=1.0, body=1.0, low=1.0),
-        "space": dict(duration=durations[1], pitch=0.84, decay=1.25, click=0.74, body=1.13, low=1.18),
-        "enter": dict(duration=durations[2], pitch=1.10, decay=1.38, click=0.87, body=1.02, low=0.9),
-        "delete": dict(duration=durations[3], pitch=1.05, decay=0.56, click=1.08, body=0.9, low=0.95),
-    }[kind]
-    p, d, total = params["pitch"], params["decay"], params["duration"]
-    freqs = np.array([base_freq * p * r for r in ratios])
-    a = np.array(amps) * np.array([params["body"]] + [1.0] * (len(amps) - 1))
-    dec = np.array(decays) * d
-    sig = modal(total, freqs, a, dec, bend=bend, bend_tau_ms=5.5, attack_ms=0.5, seed=seed)
-    sig += modal(total, np.array([base_freq * 0.49 * p]), np.array([0.2 * params["low"]]),
-                 np.array([30.0 * d]), bend=0.08, bend_tau_ms=7.0, attack_ms=1.1, seed=seed + 1)
-    click = noise_burst(total, click_hz * p, 0.85, 1.5 * (0.8 + 0.2 * d), click_amp * params["click"], seed=seed + 2)
-    sig[:len(click)] += click
-    return finish(sig, total, peak_target=0.74, rms_target=rms[kind])
-
-
-def hongzhou(kind):
-    return _switch_click(kind, 196.0, [1.0, 2.0, 4.33, 6.73, 10.1], [0.95, 0.55, 0.30, 0.14, 0.06],
-                         [36.0, 23.0, 14.0, 9.0, 6.0], 0.05, 2600.0, 0.34,
-                         (0.105, 0.150, 0.165, 0.078),
-                         {"standard": 0.040, "space": 0.039, "enter": 0.040, "delete": 0.042}, 101)
-
-
-def chazhou(kind):
-    params = {
-        "standard": (0.112, 1.0, 1.0), "space": (0.158, 0.85, 1.24),
-        "enter": (0.172, 1.10, 1.38), "delete": (0.082, 1.05, 0.56),
-    }[kind]
-    total, p, d = params
-    t = np.arange(int(round(total * SR))) / SR
-    sig = modal(total, np.array([232.0 * p * r for r in [1.0, 2.01, 4.05, 6.29, 9.66]]),
-                np.array([0.90, 0.58, 0.34, 0.16, 0.08]), np.array([30.0, 20.0, 13.0, 9.0, 6.0]) * d,
-                bend=0.06, bend_tau_ms=5.0, attack_ms=0.45, seed=201)
-    hi = noise_burst(total, 3300.0 * p, 0.9, 1.25 * (0.8 + 0.2 * d), 0.48, seed=202)
-    mid = noise_burst(total, 1400.0 * p, 1.0, 2.4 * (0.8 + 0.2 * d), 0.22, seed=203)
-    sig[:len(hi)] += hi
-    sig[:len(mid)] += mid
-    return finish(sig, total, peak_target=0.74,
-                  rms_target={"standard": 0.040, "space": 0.039, "enter": 0.040, "delete": 0.042}[kind])
-
-
-def jingdianrong(kind):
-    return _switch_click(kind, 158.0, [1.0, 2.0, 3.95, 5.9], [1.0, 0.66, 0.34, 0.16],
-                         [44.0, 29.0, 18.0, 11.0], 0.07, 1900.0, 0.28,
-                         (0.125, 0.175, 0.190, 0.090),
-                         {"standard": 0.040, "space": 0.039, "enter": 0.040, "delete": 0.042}, 301)
-
-
 def write_wav(path, sig):
     data = np.clip(np.round(sig * 32767.0), -32768, 32767).astype("<i2")
     with wave.open(path, "wb") as w:
@@ -250,8 +195,7 @@ def main():
     out_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "res", "raw")
     os.makedirs(out_dir, exist_ok=True)
-    for family, fn in (("qingci", qingci), ("muyu", muyu),
-                       ("hongzhou", hongzhou), ("chazhou", chazhou), ("jingdianrong", jingdianrong)):
+    for family, fn in (("qingci", qingci), ("muyu", muyu)):
         for kind in ("standard", "space", "enter", "delete"):
             sig = fn(kind)
             name = f"kb_{family}_{kind}.wav"
