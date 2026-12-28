@@ -6,9 +6,9 @@
 | --- | --- | --- | --- | --- |
 | Rain75 紫薇轴 `mahjong` | 用户实录 | 项目用户 | 随项目 | 默认音色；原有素材，未改 |
 | 经典音色 `default` | 应用自带（屏幕键盘原音） | 上游 CyIME | GPL-3.0 | 原有素材，未改 |
-| 红轴 `hongzhou` | Mechvibes `mechvibes-mx-red`（OpenThock 逐键切分）：`30-down / 14-down / 57-down / 28-down.wav` | Hai Nguyen（Mechvibes）；KeyClick 切分；wenayy/OpenThock 转存 | MIT | Cherry MX Red 实录音；裁静音、截到 110–139ms、去直流、RMS 归一到 0.045 |
-| 茶轴 `chazhou` | Mechvibes `mechvibes-mx-brown`：同上四个按键文件 | 同上 | MIT | Cherry MX Brown 实录音；处理同上，110–144ms |
-| 静电容 `jingdianrong` | Mechvibes `mechvibes-topre`：同上四个按键文件 | 同上 | MIT | Topre 实录音；处理同上，93–114ms |
+| 红轴 `hongzhou` | `tools/gen_key_sounds.py` 程序合成 | Zuto 项目 | GPL-3.0 | 线性轴：低频模态 + 轻噪声敲击，105–165ms |
+| 茶轴 `chazhou` | `tools/gen_key_sounds.py` 程序合成 | Zuto 项目 | GPL-3.0 | 微段落：中频模态 + 两段噪声敲击，112–172ms |
+| 静电容 `jingdianrong` | `tools/gen_key_sounds.py` 程序合成 | Zuto 项目 | GPL-3.0 | 厚实闷响：更低基频 + 柔和敲击，125–190ms |
 | 青瓷 `qingci` | `tools/gen_key_sounds.py` 程序合成 | Zuto 项目 | GPL-3.0 | 模态合成 + 噪声敲击 |
 | 木鱼 `muyu` | `tools/gen_key_sounds.py` 程序合成 | Zuto 项目 | GPL-3.0 | 模态合成 + 木槌噪声 |
 | 水滴 `shuidi` | Kenney Interface Sounds：`drop_001/002/004/003.ogg` | Kenney | CC0 1.0 | 裁剪静音、首尾淡入淡出、去直流、响度归一；删除截 115ms |
@@ -24,8 +24,6 @@
 - Keyboard Soundpack #1 — <https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes>
 - VCSL（Versilian Community Sample Library）— <https://github.com/sgossner/VCSL>（LICENSE 为 CC0 1.0；`Idiophones/Struck Idiophones/Marimba`）
 - 40 CC0 water / splash / slime SFX — <https://opengameart.org/content/40-cc0-water-splash-slime-sfx>
-- Mechvibes — <https://github.com/hainguyents13/mechvibes>（MIT，Copyright (c) 2021 Hai Nguyen）
-- OpenThock（Packs/mechvibes-*，键位切分来自 KeyClick 提交 d41edb5）— <https://github.com/wenayy/OpenThock>
 
 处理与映射：
 
@@ -33,6 +31,6 @@
   `app/src/main/res/raw/kb_<style>_<standard|space|enter|delete>.wav`。
 - 水滴 / 风铃：`tools/process_key_sound_sources.py`；
   Cherry / 琴弦 / 木琴 / 气泡：`tools/process_key_sound_sources_batch2.py`。
-- 青瓷 / 木鱼：`tools/gen_key_sounds.py` 程序合成；红轴 / 茶轴 / 静电容：来自 Mechvibes 实录音，按同规则裁静音、淡化首尾、去直流、RMS 归一到 0.045（取 `30-down` 普通、`14-down` 删除、`57-down` 空格、`28-down` 回车）；
+- 红轴 / 茶轴 / 静电容 / 青瓷 / 木鱼：`tools/gen_key_sounds.py`（合成脚本；本次红/茶/静电容的 wav 由同公式的 Node 脚本生成，纯程序合成无外部素材）；
 - 音色卡片的标志是 Compose Canvas 自绘的矢量线稿（键帽 / 音符 / 十字轴心与线性线 / 段落凸起 / 电容穹顶 / 青瓷杯 / 木鱼与槌 / 水滴 / 风铃 / 樱桃 / 里拉琴 / 木琴 / 气泡），
   见 `KeyEffectSettingsScreen.kt` 的 `KeySoundStyleIcon`。

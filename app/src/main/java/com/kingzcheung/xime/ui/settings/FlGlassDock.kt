@@ -172,7 +172,7 @@ private data class DockLensGeometry(
 )
 
 /**
- * 与上游 _DockLayout.lensRect 同构：静止宽 = 格宽 + 10dp，抬起时宽高各 +16dp，
+ * 与上游 _DockLayout.lensRect 同构：静止宽 = 格宽 + 4dp、高 48dp（2026-12 用户要求滑块小一点），抬起时宽高各 +12dp，
  * 速度/制动差转成果冻拉伸（宽 +24%、高 -20% 上限，按 _jellyAspect 1.4 收窄）。
  */
 private fun dockLensGeometry(
@@ -187,9 +187,9 @@ private fun dockLensGeometry(
     lastIndex: Int,
 ): DockLensGeometry {
     val jelly = ((target - position) * 0.24f).coerceIn(-0.15f, 0.20f)
-    val growth = 8f * density * 2f * lift.coerceIn(0f, 1.2f)
-    val restWidth = cellPx + 10f * density
-    val baseHeight = 54f * density
+    val growth = 6f * density * 2f * lift.coerceIn(0f, 1.2f)
+    val restWidth = cellPx + 4f * density
+    val baseHeight = 48f * density
     val width = (restWidth + growth) * (1f + jelly)
     val height = (baseHeight + growth) * (1f - jelly * 1.4f)
     val centerX = padPx + cellPx * (position.coerceIn(-0.25f, lastIndex + 0.25f) + 0.5f)
@@ -1011,9 +1011,9 @@ internal fun FlGlassDock(
                 val cell = cellPx()
                 val diff = lensTarget.value - lens.value
                 val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
-                val growth = with(density) { 8.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
-                val restWidth = cell + with(density) { 10.dp.toPx() }
-                val baseHeight = with(density) { 54.dp.toPx() }
+                val growth = with(density) { 6.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
+                val restWidth = cell + with(density) { 4.dp.toPx() }
+                val baseHeight = with(density) { 48.dp.toPx() }
                 val lensWidth = (restWidth + growth) * (1f + jelly)
                 val lensHeight = (baseHeight + growth) * (1f - jelly * 1.4f)
                 val cx = centerOf(lens.value.coerceIn(-0.25f, lastIndex + 0.25f))
@@ -1025,9 +1025,9 @@ internal fun FlGlassDock(
                 val cell = cellPx()
                 val diff = lensTarget.value - lens.value
                 val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
-                val growth = with(density) { 8.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
-                val restWidth = cell + with(density) { 10.dp.toPx() }
-                val baseHeight = with(density) { 54.dp.toPx() }
+                val growth = with(density) { 6.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
+                val restWidth = cell + with(density) { 4.dp.toPx() }
+                val baseHeight = with(density) { 48.dp.toPx() }
                 val lensWidth = (restWidth + growth) * (1f + jelly)
                 val lensHeight = (baseHeight + growth) * (1f - jelly * 1.4f)
                 val cx = centerOf(lens.value.coerceIn(-0.25f, lastIndex + 0.25f))
@@ -1060,7 +1060,7 @@ internal fun FlGlassDock(
                 modifier = Modifier.matchParentSize().drawBehind {
                     val show = hoverShow.value.coerceIn(0f, 1f)
                     if (show > 0.001f) {
-                        val width = cellPx() + 10.dp.toPx()
+                        val width = cellPx() + 4.dp.toPx()
                         val center = centerOf(hoverHighlight.value)
                         drawRoundRect(
                             color = tokens.onSurface.copy(alpha = HOVER_ALPHA * show),
@@ -1202,9 +1202,9 @@ internal fun FlGlassDock(
                         val pad = padPx()
                         val diff = lensTarget.value - lens.value
                         val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
-                        val growth = 8.dp.toPx() * 2f * lift.value.coerceIn(0f, 1.2f)
-                        val restWidth = cell + 10.dp.toPx()
-                        val baseHeight = 54.dp.toPx()
+                        val growth = 6.dp.toPx() * 2f * lift.value.coerceIn(0f, 1.2f)
+                        val restWidth = cell + 4.dp.toPx()
+                        val baseHeight = 48.dp.toPx()
                         val lensWidth = (restWidth + growth) * (1f + jelly)
                         val lensHeight = (baseHeight + growth) * (1f - jelly * 1.4f)
                         val cx = centerOf(lens.value.coerceIn(-0.25f, lastIndex + 0.25f))
