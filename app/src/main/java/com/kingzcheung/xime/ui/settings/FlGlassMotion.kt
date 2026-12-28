@@ -35,13 +35,13 @@ internal object FlGlassMotion {
      * 原 travel 约 100 ms 就冲到 70% 以上，短促且停顿硬；180 / .9 的起步、中段、
      * 落点都有更长的缓动余量，仅保留极轻的收尾，且不改变其它控件使用的手感。
      */
-    val dockTravel = spring<Float>(dampingRatio = 0.9f, stiffness = 180f)
+    val dockTravel = spring<Float>(dampingRatio = 0.87f, stiffness = 205f)
 
     /** _liftSpring：250 ms 无回弹。透镜抬起/放下。 */
     val lift = spring<Float>(dampingRatio = 1f, stiffness = 1400f)
 
     /** 底栏专用抬起：比上游更快更硬的手感放慢，避免静止底片到液态镜片在一两帧内突变。 */
-    val dockLift = spring<Float>(dampingRatio = 0.9f, stiffness = 240f)
+    val dockLift = spring<Float>(dampingRatio = 0.86f, stiffness = 300f)
 
     /** _trackSpring：约 120 ms 无回弹。指针拖动拉伸的跟踪。 */
     val track = spring<Float>(dampingRatio = 1f, stiffness = 1200f)

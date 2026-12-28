@@ -123,7 +123,7 @@ import kotlin.math.sqrt
 private const val DOCK_FALLBACK_WIDTH = 360f
 
 /** 松手后的速度投影时长（上游 _flingProjection = 100ms）。 */
-private const val FLING_PROJECTION_SECONDS = 0.1f
+private const val FLING_PROJECTION_SECONDS = 0.12f
 
 /** hover 高亮最多向光标偏 20%；图标视差再乘 0.5（上游 _hoverMagnet/_hoverParallax）。 */
 private const val HOVER_MAGNET = 0.2f
@@ -132,8 +132,9 @@ private const val HOVER_SWELL = 0.4f
 private const val HOVER_ALPHA = 0.08f
 
 /** 拖动时每帧积分的跟手弹簧（由 60/120Hz 帧钟驱动，不随触摸事件批次跳动）。 */
-private const val DRAG_FOLLOW_STIFFNESS = 800f
-private const val DRAG_FOLLOW_RATIO = 0.9f
+// 跟手弹簧放软一点：珠子像有惯性地贴在指尖后面一点，配合果冻拉伸更有液态手感。
+private const val DRAG_FOLLOW_STIFFNESS = 560f
+private const val DRAG_FOLLOW_RATIO = 0.84f
 
 /**
  * 用户实机反馈：FlClash 默认的 6.5dp / 3.6dp 三通道色散在 Zuto 的文字与图标上会呈现明显黄绿/青边。
@@ -188,7 +189,7 @@ private fun dockLensGeometry(
     density: Float,
     lastIndex: Int,
 ): DockLensGeometry {
-    val jelly = ((target - position) * 0.24f).coerceIn(-0.15f, 0.20f)
+    val jelly = ((target - position) * 0.30f).coerceIn(-0.16f, 0.24f)
     val growth = 5f * density * 2f * lift.coerceIn(0f, 1.2f)
     val restWidth = cellPx + 1f * density
     val baseHeight = 44f * density
@@ -505,7 +506,8 @@ internal fun FlGlassDock(
             }
             if (lift.value < 0.975f) lift.animateTo(1f, FlGlassMotion.dockLift)
             // FlClash：透镜完全抬起并滑到目的地后才放下，轻点也会先弹起来再落回。
-            while (lift.value < 0.975f || abs(lens.value - lensTarget.value) > 0.04f) delay(16)
+            // 跟帧同步等待：放下时机不随 16ms 定时器漂移，收尾更均匀。
+            while (lift.value < 0.975f || abs(lens.value - lensTarget.value) > 0.04f) { withFrameNanos { } }
             lift.animateTo(0f, FlGlassMotion.dockLift)
         }
     }
@@ -1050,7 +1052,7 @@ internal fun FlGlassDock(
             fun movingLensRect(w: Float, h: Float): Rect {
                 val cell = cellPx()
                 val diff = lensTarget.value - lens.value
-                val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
+                val jelly = (diff * 0.30f).coerceIn(-0.16f, 0.24f)
                 val growth = with(density) { 5.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
                 val restWidth = cell + with(density) { 1.dp.toPx() }
                 val baseHeight = with(density) { 44.dp.toPx() }
@@ -1064,7 +1066,7 @@ internal fun FlGlassDock(
             fun movingLensOutline(w: Float, h: Float): Path {
                 val cell = cellPx()
                 val diff = lensTarget.value - lens.value
-                val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
+                val jelly = (diff * 0.30f).coerceIn(-0.16f, 0.24f)
                 val growth = with(density) { 5.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
                 val restWidth = cell + with(density) { 1.dp.toPx() }
                 val baseHeight = with(density) { 44.dp.toPx() }
@@ -1241,7 +1243,7 @@ internal fun FlGlassDock(
                         val cell = cellPx()
                         val pad = padPx()
                         val diff = lensTarget.value - lens.value
-                        val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
+                        val jelly = (diff * 0.30f).coerceIn(-0.16f, 0.24f)
                         val growth = 5.dp.toPx() * 2f * lift.value.coerceIn(0f, 1.2f)
                         val restWidth = cell + 1.dp.toPx()
                         val baseHeight = 44.dp.toPx()
@@ -1372,7 +1374,7 @@ internal fun FlGlassDock(
                                 if (!useAgsLens) {
                                     val proximity = (1f - abs(lens.value - index)).coerceIn(0f, 1f)
                                     val influence = proximity * lift.value.coerceIn(0f, 1.15f)
-                                    val s = 1f + 0.16f * influence
+                                    val s = 1f + 0.13f * influence
                                     scaleX = s
                                     scaleY = s
                                     translationY = -1.dp.toPx() * influence
@@ -1433,7 +1435,7 @@ internal fun FlGlassDock(
                             .weight(1f)
                             .fillMaxHeight()
                             .graphicsLayer {
-                                val s = 1f + 0.16f * liquidPresentationAmount(lift.value, REST_LIQUID_AMOUNT)
+                                val s = 1f + 0.13f * liquidPresentationAmount(lift.value, REST_LIQUID_AMOUNT)
                                 scaleX = s
                                 scaleY = s
                                 // FlClash `_RenderLensTint._motion` 的 hover parallax：
