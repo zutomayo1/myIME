@@ -66,6 +66,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -172,7 +174,7 @@ private data class DockLensGeometry(
 )
 
 /**
- * 与上游 _DockLayout.lensRect 同构：静止宽 = 格宽 + 4dp、高 48dp（2026-12 用户要求滑块小一点），抬起时宽高各 +12dp，
+ * 与上游 _DockLayout.lensRect 同构：静止宽 = 格宽 + 1dp、高 44dp（2026-12 用户两次要求滑块小一点），抬起时宽高各 +10dp，
  * 速度/制动差转成果冻拉伸（宽 +24%、高 -20% 上限，按 _jellyAspect 1.4 收窄）。
  */
 private fun dockLensGeometry(
@@ -187,9 +189,9 @@ private fun dockLensGeometry(
     lastIndex: Int,
 ): DockLensGeometry {
     val jelly = ((target - position) * 0.24f).coerceIn(-0.15f, 0.20f)
-    val growth = 6f * density * 2f * lift.coerceIn(0f, 1.2f)
-    val restWidth = cellPx + 4f * density
-    val baseHeight = 48f * density
+    val growth = 5f * density * 2f * lift.coerceIn(0f, 1.2f)
+    val restWidth = cellPx + 1f * density
+    val baseHeight = 44f * density
     val width = (restWidth + growth) * (1f + jelly)
     val height = (baseHeight + growth) * (1f - jelly * 1.4f)
     val centerX = padPx + cellPx * (position.coerceIn(-0.25f, lastIndex + 0.25f) + 0.5f)
@@ -634,15 +636,15 @@ internal fun FlGlassDock(
                             density = density.density,
                             lastIndex = lastIndex,
                         )
-                        val alpha = ((if (tokens.dark) 0.165f else 0.055f) * amount * 255f)
+                        val alpha = ((if (tokens.dark) 0.20f else 0.075f) * amount * 255f)
                             .roundToInt().coerceIn(0, 255)
                         if (alpha > 0) {
                             val radius = g.height / 2f
-                            val y = 8.dp.toPx()
+                            val y = 7.dp.toPx()
                             drawIntoCanvas { canvas ->
                                 val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
                                 paint.color = android.graphics.Color.argb(alpha, 0, 0, 0)
-                                paint.maskFilter = BlurMaskFilter(5.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+                                paint.maskFilter = BlurMaskFilter(6.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
                                 canvas.nativeCanvas.drawRoundRect(
                                     g.left, g.top + y, g.left + g.width, g.top + g.height + y,
                                     radius, radius, paint,
@@ -883,6 +885,13 @@ internal fun FlGlassDock(
                             dark = tokens.dark,
                             lift = lift.value,
                             restAmount = REST_LIQUID_AMOUNT,
+                            // 镜片打磨：略深凸面折射 + 更亮的边缘高光与发丝线，让滑块像一颗鼓起的玻璃胶囊。
+                            refractionDp = -5.2f,
+                            bevelDp = 6.2f,
+                            rimStrength = if (tokens.dark) 0.42f else 0.80f,
+                            hairlineShare = 0.48f,
+                            endShade = 0.06f,
+                            rimBlurDp = 1.9f,
                             dispersionDp = LENS_DISPERSION_DP,
                             saturation = if (cleanLensInput) {
                                 if (tokens.dark) 1.925f else 2.1f
@@ -903,6 +912,37 @@ internal fun FlGlassDock(
                         if (placement != null) {
                             withTransform({ translate(placement.originX.toFloat(), placement.originY.toFloat()) }) {
                                 drawLayer(liquidLensLayer)
+                                // 镜片打磨：内圈顶部柔光 + 底部淡内阴影 + 上缘高光弧，补足玻璃的鼓胀感。
+                                val radius = g.height / 2f
+                                val lensPath = Path().apply {
+                                    addRoundRect(RoundRect(0f, 0f, g.width, g.height, CornerRadius(radius)))
+                                }
+                                clipPath(lensPath) {
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            listOf(
+                                                Color.White.copy(alpha = if (tokens.dark) 0.20f else 0.30f),
+                                                Color.White.copy(alpha = 0.05f),
+                                                Color.Transparent,
+                                                Color.Black.copy(alpha = if (tokens.dark) 0.10f else 0.045f),
+                                            ),
+                                            startY = 0f,
+                                            endY = g.height.coerceAtLeast(1f),
+                                        )
+                                    )
+                                }
+                                val arcInset = 1.4.dp.toPx()
+                                drawArc(
+                                    brush = Brush.horizontalGradient(
+                                        listOf(Color.White.copy(alpha = 0.58f), Color.White.copy(alpha = 0.10f))
+                                    ),
+                                    startAngle = 198f,
+                                    sweepAngle = 144f,
+                                    useCenter = false,
+                                    topLeft = Offset(arcInset, arcInset),
+                                    size = Size((g.width - arcInset * 2f).coerceAtLeast(0f), (g.height - arcInset * 2f).coerceAtLeast(0f)),
+                                    style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round),
+                                )
                             }
                         }
                         // 第二块镜片：只读透明底的 116% 主色字形层，正深度 14dp / bevel 11.2dp /
@@ -1011,9 +1051,9 @@ internal fun FlGlassDock(
                 val cell = cellPx()
                 val diff = lensTarget.value - lens.value
                 val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
-                val growth = with(density) { 6.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
-                val restWidth = cell + with(density) { 4.dp.toPx() }
-                val baseHeight = with(density) { 48.dp.toPx() }
+                val growth = with(density) { 5.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
+                val restWidth = cell + with(density) { 1.dp.toPx() }
+                val baseHeight = with(density) { 44.dp.toPx() }
                 val lensWidth = (restWidth + growth) * (1f + jelly)
                 val lensHeight = (baseHeight + growth) * (1f - jelly * 1.4f)
                 val cx = centerOf(lens.value.coerceIn(-0.25f, lastIndex + 0.25f))
@@ -1025,9 +1065,9 @@ internal fun FlGlassDock(
                 val cell = cellPx()
                 val diff = lensTarget.value - lens.value
                 val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
-                val growth = with(density) { 6.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
-                val restWidth = cell + with(density) { 4.dp.toPx() }
-                val baseHeight = with(density) { 48.dp.toPx() }
+                val growth = with(density) { 5.dp.toPx() } * 2f * lift.value.coerceIn(0f, 1.2f)
+                val restWidth = cell + with(density) { 1.dp.toPx() }
+                val baseHeight = with(density) { 44.dp.toPx() }
                 val lensWidth = (restWidth + growth) * (1f + jelly)
                 val lensHeight = (baseHeight + growth) * (1f - jelly * 1.4f)
                 val cx = centerOf(lens.value.coerceIn(-0.25f, lastIndex + 0.25f))
@@ -1060,7 +1100,7 @@ internal fun FlGlassDock(
                 modifier = Modifier.matchParentSize().drawBehind {
                     val show = hoverShow.value.coerceIn(0f, 1f)
                     if (show > 0.001f) {
-                        val width = cellPx() + 4.dp.toPx()
+                        val width = cellPx() + 1.dp.toPx()
                         val center = centerOf(hoverHighlight.value)
                         drawRoundRect(
                             color = tokens.onSurface.copy(alpha = HOVER_ALPHA * show),
@@ -1202,9 +1242,9 @@ internal fun FlGlassDock(
                         val pad = padPx()
                         val diff = lensTarget.value - lens.value
                         val jelly = (diff * 0.24f).coerceIn(-0.15f, 0.20f)
-                        val growth = 6.dp.toPx() * 2f * lift.value.coerceIn(0f, 1.2f)
-                        val restWidth = cell + 4.dp.toPx()
-                        val baseHeight = 48.dp.toPx()
+                        val growth = 5.dp.toPx() * 2f * lift.value.coerceIn(0f, 1.2f)
+                        val restWidth = cell + 1.dp.toPx()
+                        val baseHeight = 44.dp.toPx()
                         val lensWidth = (restWidth + growth) * (1f + jelly)
                         val lensHeight = (baseHeight + growth) * (1f - jelly * 1.4f)
                         val cx = centerOf(lens.value.coerceIn(-0.25f, lastIndex + 0.25f))
