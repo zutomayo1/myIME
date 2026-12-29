@@ -71,12 +71,14 @@ internal fun KeyboardToolbarButton(
         }
         return
     }
+    val prefs = com.kingzcheung.xime.settings.SettingsPreferences.getPrefsPublic(androidx.compose.ui.platform.LocalContext.current)
+    val discSize = (32.dp * com.kingzcheung.xime.settings.KeyEffectPreferences.toolbarScale(prefs)).coerceIn(26.dp, 38.dp)
     Box(modifier.size(40.dp).clip(CircleShape).clickable(source, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center) {
-        Box(Modifier.size(32.dp).clip(CircleShape).then(disc)
-            .then(if (pressed) Modifier.visualMaterial(VisualStyles.current, 16.dp,
+        Box(Modifier.size(discSize).clip(CircleShape).then(disc)
+            .then(if (pressed) Modifier.visualMaterial(VisualStyles.current, discSize / 2,
                 com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED) else Modifier)
-            .keyCapMaterial(skin, 16.dp, inkColor, capsule = skin.isCapsule(special = false)) { pressed },
+            .keyCapMaterial(skin, discSize / 2, inkColor, capsule = skin.isCapsule(special = false)) { pressed },
             contentAlignment = Alignment.Center) { content() }
     }
 }
@@ -104,11 +106,16 @@ internal fun KeyboardBackButton(
  * 候选栏两端按钮：格子窄时是 32dp 圆（更窄的悬浮小窗跟着缩，最小 28dp），
  * 格子变宽时宽度随之连续增加成胶囊，最宽 52dp，不多占候选的地方（用户 10-20）。
  */
+@Composable
 internal fun edgePillSize(slot: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.DpSize {
-    val width = slot - 12.dp
-    if (width <= 32.dp) {
-        val side = width.coerceAtLeast(28.dp)
+    val prefs = com.kingzcheung.xime.settings.SettingsPreferences.getPrefsPublic(androidx.compose.ui.platform.LocalContext.current)
+    val f = com.kingzcheung.xime.settings.KeyEffectPreferences.toolbarScale(prefs)
+    val height = (32.dp * f).coerceIn(26.dp, 38.dp)
+    val maxWidth = (slot - 2.dp).coerceAtLeast(24.dp)
+    val width = (slot - 12.dp) * f
+    if (width <= 32.dp * f) {
+        val side = width.coerceAtLeast(28.dp * f).coerceAtMost(maxWidth)
         return androidx.compose.ui.unit.DpSize(side, side)
     }
-    return androidx.compose.ui.unit.DpSize(width.coerceAtMost(52.dp), 32.dp)
+    return androidx.compose.ui.unit.DpSize(width.coerceAtMost(52.dp * f).coerceAtMost(maxWidth), height)
 }

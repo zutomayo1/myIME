@@ -6,7 +6,9 @@ enum class PressEffectStyle(val id: String, val title: String) {
     RIPPLE("ripple", "涟漪"),
     INK("ink", "墨滴"),
     SPARK("spark", "星屑"),
-    RING("ring", "进度环");
+    RING("ring", "进度环"),
+    HALO("halo", "光晕"),
+    BOUNCE("bounce", "回弹");
 
     companion object {
         fun fromId(id: String?): PressEffectStyle = entries.firstOrNull { it.id == id } ?: NONE

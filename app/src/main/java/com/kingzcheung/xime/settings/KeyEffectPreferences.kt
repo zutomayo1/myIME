@@ -78,4 +78,18 @@ object KeyEffectPreferences {
     fun setPressEffect(prefs: SharedPreferences, style: PressEffectStyle) {
         prefs.edit().putString(PRESS_EFFECT, style.id).apply()
     }
+
+    /** 工具栏与候选栏两端按钮尺寸：compact / standard / loose，默认 standard。 */
+    const val TOOLBAR_BUTTON_SIZE = "toolbar_button_size"
+    fun toolbarButtonSize(prefs: SharedPreferences): String =
+        prefs.getString(TOOLBAR_BUTTON_SIZE, "standard")?.takeIf { it == "compact" || it == "standard" || it == "loose" }
+            ?: "standard"
+    fun toolbarScale(prefs: SharedPreferences): Float = when (toolbarButtonSize(prefs)) {
+        "compact" -> 0.86f
+        "loose" -> 1.14f
+        else -> 1f
+    }
+    fun setToolbarButtonSize(prefs: SharedPreferences, id: String) {
+        prefs.edit().putString(TOOLBAR_BUTTON_SIZE, id).apply()
+    }
 }

@@ -329,6 +329,31 @@ private fun DrawScope.drawPressEffect(style: com.kingzcheung.xime.settings.Press
                 }
                 drawCircle(color.copy(alpha = fade * 0.18f), radius = maxR * 0.35f * (1f - p), center = center)
             }
+            com.kingzcheung.xime.settings.PressEffectStyle.HALO -> {
+                val fade = (1f - p).coerceIn(0f, 1f) * visibility
+                val r = maxR * (0.35f + 0.65f * eased)
+                for (k in 3 downTo 1) {
+                    drawCircle(color.copy(alpha = 0.10f * fade * (4 - k)), radius = r * (0.55f + 0.15f * k), center = center)
+                }
+                drawCircle(color.copy(alpha = 0.50f * fade), radius = r, center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = (1.4.dp.toPx() * (1f - p * 0.5f)).coerceAtLeast(0.8f)))
+            }
+            com.kingzcheung.xime.settings.PressEffectStyle.BOUNCE -> {
+                val c1 = 1.70158f
+                val c3 = c1 + 1f
+                val u = p - 1f
+                val back = 1f + c3 * u * u * u + c1 * u * u
+                val fade = (1f - p).coerceIn(0f, 1f) * visibility
+                val r = (maxR * (0.28f + 0.78f * back)).coerceIn(0f, maxR * 1.12f)
+                drawCircle(color.copy(alpha = 0.62f * fade), radius = r, center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = (2f.dp.toPx() * (1f - p * 0.45f)).coerceAtLeast(1f)))
+                val inner = maxR * (0.16f + 0.10f * (1f - p))
+                drawCircle(color.copy(alpha = 0.25f * fade), radius = inner, center = center)
+                drawCircle(color.copy(alpha = 0.45f * fade), radius = inner, center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f.dp.toPx()))
+            }
             com.kingzcheung.xime.settings.PressEffectStyle.RING -> {
                 val ringCenter = Offset(w / 2f, h / 2f)
                 val radius = minOf(w, h) * 0.34f

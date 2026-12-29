@@ -388,9 +388,9 @@ internal fun KeyVisualEffectSettings(
             Text("按下动效", style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(6.dp))
             SettingsSegmented(
-                options = listOf("none", "ripple", "ink", "spark", "ring"),
+                options = listOf("none", "ripple", "ink", "spark", "ring", "halo", "bounce"),
                 selected = state.pressEffect,
-                label = { when (it) { "ripple" -> "涟漪"; "ink" -> "墨滴"; "spark" -> "星屑"; "ring" -> "进度环"; else -> "无" } },
+                label = { when (it) { "ripple" -> "涟漪"; "ink" -> "墨滴"; "spark" -> "星屑"; "ring" -> "进度环"; "halo" -> "光晕"; "bounce" -> "回弹"; else -> "无" } },
                 tag = "press-effect",
             ) { onPressEffectChange(it) }
             Spacer(Modifier.height(12.dp))
@@ -417,6 +417,34 @@ internal fun KeyVisualEffectSettings(
                         }
                     }
                 }
+            }
+        }
+    })
+    Spacer(Modifier.height(16.dp))
+    ToolbarButtonSizeSettings()
+}
+
+/** 工具栏与候选栏两端按钮的尺寸（紧凑 / 标准 / 宽松），影响 toolbarPillSize 与 edgePillSize。 */
+@Composable
+private fun ToolbarButtonSizeSettings() {
+    val prefs = com.kingzcheung.xime.settings.SettingsPreferences.getPrefsPublic(androidx.compose.ui.platform.LocalContext.current)
+    var size by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(com.kingzcheung.xime.settings.KeyEffectPreferences.toolbarButtonSize(prefs))
+    }
+    SettingsSection(title = "工具栏与候选栏按钮", content = {
+        Column(Modifier.padding(16.dp)) {
+            Text("按钮尺寸", style = MaterialTheme.typography.bodyLarge)
+            Text("影响工具栏图标、候选栏两端返回/展开等小胶囊的大小", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            SettingsSegmented(
+                options = listOf("compact", "standard", "loose"),
+                selected = size,
+                label = { when (it) { "compact" -> "紧凑"; "loose" -> "宽松"; else -> "标准" } },
+                tag = "toolbar-button-size",
+            ) { next ->
+                size = next
+                com.kingzcheung.xime.settings.KeyEffectPreferences.setToolbarButtonSize(prefs, next)
             }
         }
     })

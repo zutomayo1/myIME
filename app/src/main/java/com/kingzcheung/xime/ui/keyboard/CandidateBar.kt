@@ -1158,11 +1158,16 @@ private fun HideKeyboardButton(
  * 工具栏一格里的胶囊：随格宽向两边拉长（参照 Gboard 大屏），窄格退为圆。
  * 中间按钮的按下/开启底色、菜单与收起按钮的底色、拖动排序的外框共用这一尺寸。
  */
+@Composable
 internal fun toolbarPillSize(slot: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.DpSize {
-    // 高 32dp，在 44dp 的栏里上下各留 6dp；窄格（悬浮小窗）缩成圆，左右至少留 4dp，不压面板边框。
-    val width = (slot - 12.dp).coerceIn(28.dp, 112.dp)
-    return if (width > 40.dp) androidx.compose.ui.unit.DpSize(width, 32.dp)
-        else androidx.compose.ui.unit.DpSize(minOf(width, 32.dp), minOf(width, 32.dp))
+    // 高 32dp（再乘「按钮尺寸」倍率 0.86 / 1 / 1.14），在 44dp 的栏里上下留空；窄格（悬浮小窗）缩成圆，不压面板边框。
+    val prefs = com.kingzcheung.xime.settings.SettingsPreferences.getPrefsPublic(androidx.compose.ui.platform.LocalContext.current)
+    val f = com.kingzcheung.xime.settings.KeyEffectPreferences.toolbarScale(prefs)
+    val height = (32.dp * f).coerceIn(26.dp, 38.dp)
+    val maxWidth = (slot - 2.dp).coerceAtLeast(24.dp)
+    val width = ((slot - 12.dp) * f).coerceIn(28.dp * f, 112.dp * f).coerceAtMost(maxWidth)
+    return if (width > height + 8.dp) androidx.compose.ui.unit.DpSize(width, height)
+        else androidx.compose.ui.unit.DpSize(minOf(width, height), minOf(width, height))
 }
 
 @Composable
