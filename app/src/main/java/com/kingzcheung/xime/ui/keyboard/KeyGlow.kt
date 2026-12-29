@@ -354,6 +354,58 @@ private fun DrawScope.drawPressEffect(style: com.kingzcheung.xime.settings.Press
                 drawCircle(color.copy(alpha = 0.45f * fade), radius = inner, center = center,
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f.dp.toPx()))
             }
+            com.kingzcheung.xime.settings.PressEffectStyle.WAVE -> {
+                // 波纹：两圈横向拉宽的椭圆波从按点荡开
+                for (k in 0..1) {
+                    val phase = ((p + k * 0.35f) % 1f + 1f) % 1f
+                    val grow = 1f - (1f - phase) * (1f - phase)
+                    val alpha = (1f - phase).coerceIn(0f, 1f) * 0.62f * visibility
+                    val ew = maxR * 1.6f * (0.35f + 0.65f * grow)
+                    val eh = ew * 0.52f
+                    drawOval(
+                        color = color.copy(alpha = alpha),
+                        topLeft = Offset(center.x - ew / 2f, center.y - eh / 2f),
+                        size = androidx.compose.ui.geometry.Size(ew, eh),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = (1.7.dp.toPx() * (1f - phase * 0.4f)).coerceAtLeast(1f))
+                    )
+                }
+            }
+            com.kingzcheung.xime.settings.PressEffectStyle.SPIRAL -> {
+                // 旋涡：三段弧绕按点旋转着扩散
+                val fade = (1f - p).coerceIn(0f, 1f) * visibility
+                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                for (i in 0..2) {
+                    val radius = maxR * (0.34f + 0.58f * eased) * (1f - i * 0.12f)
+                    val start = -90f + p * 240f + i * 120f
+                    drawArc(
+                        color = color.copy(alpha = fade * (0.7f - i * 0.18f)),
+                        startAngle = start,
+                        sweepAngle = 96f * (1f - p * 0.28f),
+                        useCenter = false,
+                        topLeft = Offset(center.x - radius, center.y - radius),
+                        size = androidx.compose.ui.geometry.Size(radius * 2f, radius * 2f),
+                        style = stroke,
+                    )
+                }
+                drawCircle(color.copy(alpha = fade * 0.22f), radius = maxR * 0.16f * (1f - p * 0.5f), center = center)
+            }
+            com.kingzcheung.xime.settings.PressEffectStyle.BUBBLE -> {
+                // 泡泡：几颗小气泡从按点摇摇晃晃往上飘
+                val base = maxR * 0.95f
+                for (i in 0 until 5) {
+                    val phase = ((p + i * 0.17f) % 1f + 1f) % 1f
+                    val rise = phase.coerceIn(0f, 1f)
+                    val x = center.x + kotlin.math.sin(rise * 6.2f + i * 1.7f) * maxR * 0.24f
+                    val y = center.y - base * rise
+                    val radius = maxR * (0.06f + 0.035f * (i % 3)) * (1f - rise * 0.25f)
+                    val alpha = (1f - rise).coerceIn(0f, 1f) * 0.75f * visibility
+                    drawCircle(color.copy(alpha = alpha * 0.22f), radius = radius, center = Offset(x, y))
+                    drawCircle(color.copy(alpha = alpha), radius = radius, center = Offset(x, y),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.1.dp.toPx()))
+                }
+            }
             com.kingzcheung.xime.settings.PressEffectStyle.RING -> {
                 val ringCenter = Offset(w / 2f, h / 2f)
                 val radius = minOf(w, h) * 0.34f

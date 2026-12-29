@@ -388,9 +388,9 @@ internal fun KeyVisualEffectSettings(
             Text("按下动效", style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(6.dp))
             SettingsSegmented(
-                options = listOf("none", "ripple", "ink", "spark", "ring", "halo", "bounce"),
+                options = listOf("none", "ripple", "ink", "spark", "ring", "halo", "bounce", "wave", "spiral", "bubble"),
                 selected = state.pressEffect,
-                label = { when (it) { "ripple" -> "涟漪"; "ink" -> "墨滴"; "spark" -> "星屑"; "ring" -> "进度环"; "halo" -> "光晕"; "bounce" -> "回弹"; else -> "无" } },
+                label = { when (it) { "ripple" -> "涟漪"; "ink" -> "墨滴"; "spark" -> "星屑"; "ring" -> "进度环"; "halo" -> "光晕"; "bounce" -> "回弹"; "wave" -> "波纹"; "spiral" -> "旋涡"; "bubble" -> "泡泡"; else -> "无" } },
                 tag = "press-effect",
             ) { onPressEffectChange(it) }
             Spacer(Modifier.height(12.dp))

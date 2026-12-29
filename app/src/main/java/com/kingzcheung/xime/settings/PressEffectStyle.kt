@@ -8,7 +8,10 @@ enum class PressEffectStyle(val id: String, val title: String) {
     SPARK("spark", "星屑"),
     RING("ring", "进度环"),
     HALO("halo", "光晕"),
-    BOUNCE("bounce", "回弹");
+    BOUNCE("bounce", "回弹"),
+    WAVE("wave", "波纹"),
+    SPIRAL("spiral", "旋涡"),
+    BUBBLE("bubble", "泡泡");
 
     companion object {
         fun fromId(id: String?): PressEffectStyle = entries.firstOrNull { it.id == id } ?: NONE
