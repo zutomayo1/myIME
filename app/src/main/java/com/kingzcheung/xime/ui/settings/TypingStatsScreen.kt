@@ -87,6 +87,7 @@ fun TypingStatsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val stats = data ?: TypingStatsData()
             TodayCard(stats, today)
+            WeeklyCard(stats, today)
             DailyCard(stats, today)
             HoursCard(stats)
             EfficiencyCard(stats)
@@ -133,6 +134,69 @@ private fun TodayCard(stats: TypingStatsData, today: Int) {
                 MiniStat("${stats.streak(today)}", "连续天数", Modifier.weight(1f))
                 MiniStat(TypingStatsText.count(total), "累计字数", Modifier.weight(1f))
             }
+        }
+    })
+}
+
+@Composable
+private fun WeeklyCard(stats: TypingStatsData, today: Int) {
+    val accent = MaterialTheme.colorScheme.primary
+    val empty = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+    val weekDays = (today - 6)..today
+    val prevDays = (today - 13)..(today - 7)
+    val weekChars = weekDays.sumOf { stats.chars(it) }
+    val prevChars = prevDays.sumOf { stats.chars(it) }
+    val activeDays = weekDays.count { stats.chars(it) > 0 }
+    val dailyAvg = weekChars / 7
+    val bestSpeedDay = weekDays.mapNotNull { d -> stats.speed(d)?.takeIf { it > 0 }?.let { d to it } }
+        .maxByOrNull { it.second }
+    val deltaText = when {
+        prevChars <= 0L -> if (weekChars > 0) "上周无记录" else "—"
+        else -> {
+            val pct = (weekChars - prevChars) * 100.0 / prevChars
+            (if (pct >= 0) "↑ " else "↓ ") + Math.abs(Math.round(pct)) + "%"
+        }
+    }
+    val weekdayNames = listOf("一", "二", "三", "四", "五", "六", "日")
+    SettingsSection(title = "本周", content = {
+        Column(Modifier.padding(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiniStat(TypingStatsText.count(weekChars), "近 7 天字数", Modifier.weight(1f))
+                MiniStat(TypingStatsText.count(dailyAvg), "日均", Modifier.weight(1f))
+                MiniStat(deltaText, "较上周", Modifier.weight(1f))
+                MiniStat("$activeDays/7", "活跃天数", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(12.dp))
+            val max = weekDays.maxOf { stats.chars(it) }.coerceAtLeast(1)
+            Canvas(Modifier.fillMaxWidth().height(64.dp)) {
+                val gap = 6.dp.toPx()
+                val w = (size.width - gap * 6) / 7
+                weekDays.forEachIndexed { i, d ->
+                    val v = stats.chars(d)
+                    val h = if (v == 0L) 2.dp.toPx() else (size.height * v / max).coerceAtLeast(4.dp.toPx())
+                    val color = when {
+                        v == 0L -> empty
+                        d == today -> accent
+                        else -> accent.copy(alpha = 0.45f)
+                    }
+                    drawRoundRect(color, Offset(i * (w + gap), size.height - h), Size(w, h), CornerRadius(3.dp.toPx()))
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                weekDays.forEach { d ->
+                    val wd = Math.floorMod(d + 3, 7)
+                    Text(weekdayNames[wd], style = MaterialTheme.typography.labelSmall,
+                        color = if (d == today) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            val bestText = bestSpeedDay?.let { (d, sp) ->
+                val name = if (d == today) "今天" else "周" + weekdayNames[Math.floorMod(d + 3, 7)]
+                " · 本周最快 $sp 字/分（$name）"
+            } ?: ""
+            Text("连续打卡 " + stats.streak(today) + " 天" + bestText, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     })
 }

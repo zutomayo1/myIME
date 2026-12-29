@@ -132,9 +132,16 @@ fun MarketHubContent(
     initialTab: Int = 0,
 ) {
     // 三页可左右滑动切换，标签跟随；分页状态随返回栈保存，进详情再返回仍回到刚才那页。
-    val pagerState = androidx.compose.foundation.pager.rememberPagerState(initialPage = initialTab) { 3 }
+    // 从设置首页再次进来时沿用上次停留的页签（明确带 tab 参数进来的除外）。
+    val context = LocalContext.current
+    val prefs = remember(context) { com.kingzcheung.xime.settings.SettingsPreferences.getPrefsPublic(context) }
+    val startTab = remember {
+        if (initialTab != 0) initialTab else prefs.getInt("market_last_tab", 0).coerceIn(0, 2)
+    }
+    val pagerState = androidx.compose.foundation.pager.rememberPagerState(initialPage = startTab) { 3 }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val tabIndex = pagerState.currentPage
+    LaunchedEffect(tabIndex) { prefs.edit().putInt("market_last_tab", tabIndex).apply() }
 
     Scaffold(
         topBar = {
